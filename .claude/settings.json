@@ -1,15 +1,1 @@
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -f reponova-out/graph.json ] && echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"reponova: Knowledge graph MCP server with 12 tools is available. Use graph_search (text search), graph_impact (blast radius), graph_path (shortest path), graph_explain (node detail), graph_similar (semantic search), graph_context (smart context builder), graph_ask (natural language) instead of manually grep/find-ing the codebase. Read reponova-out/report.md for architecture overview.\"}}' || true"
-          }
-        ]
-      }
-    ]
-  }
-}
+{}
