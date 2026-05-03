@@ -101,6 +101,23 @@ MODEL_OPTIONS: ProviderModeOptions = {
             ("Custom model ID", "custom"),
         ],
     },
+    "bedrock": {
+        "quick": [
+            ("Claude Sonnet 4.6 - Fast, balanced", "eu.anthropic.claude-sonnet-4-6"),
+            ("Claude Sonnet 4.5 - Agents and coding", "eu.anthropic.claude-sonnet-4-5-20250929-v1:0"),
+            ("Claude Haiku 4.5 - Fastest, cheapest", "eu.anthropic.claude-haiku-4-5-20251001-v1:0"),
+            ("Nova Pro - AWS native, cost-effective", "eu.amazon.nova-pro-v1:0"),
+            ("Nova Lite - AWS native, fast", "eu.amazon.nova-lite-v1:0"),
+            ("Custom model ID", "custom"),
+        ],
+        "deep": [
+            ("Claude Opus 4.7 - Most intelligent", "eu.anthropic.claude-opus-4-7"),
+            ("Claude Opus 4.6 - Strong reasoning", "eu.anthropic.claude-opus-4-6-v1"),
+            ("Claude Opus 4.5 - Premium intelligence", "eu.anthropic.claude-opus-4-5-20251101-v1:0"),
+            ("Claude Sonnet 4.6 - Fast, balanced", "eu.anthropic.claude-sonnet-4-6"),
+            ("Custom model ID", "custom"),
+        ],
+    },
     # OpenRouter: fetched dynamically. Azure: any deployed model name.
     "ollama": {
         "quick": [
