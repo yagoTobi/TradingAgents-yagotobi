@@ -1,5 +1,7 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from tradingagents.agents.utils.agent_utils import build_instrument_context, get_language_instruction, get_news
+from tradingagents.agents.utils.agent_utils import build_instrument_context, get_language_instruction
+from tradingagents.agents.utils.news_data_tools import get_news
+from tradingagents.agents.utils.social_media_tools import get_reddit_sentiment, get_twitter_sentiment
 from tradingagents.dataflows.config import get_config
 
 
@@ -9,6 +11,8 @@ def create_social_media_analyst(llm):
         instrument_context = build_instrument_context(state["company_of_interest"])
 
         tools = [
+            get_reddit_sentiment,
+            get_twitter_sentiment,
             get_news,
         ]
 

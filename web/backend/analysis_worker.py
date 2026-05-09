@@ -1,0 +1,251 @@
+"""Background worker that runs TradingAgentsGraph.graph.stream() in a thread."""
+
+from __future__ import annotations
+import time
+import traceback
+from pathlib import Path
+
+from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.graph.trading_graph import TradingAgentsGraph
+from tradingagents.storage.analysis_store import (
+    make_run_id,
+    open_db,
+    record_run_started,
+    record_run_completed,
+    record_run_failed,
+)
+from tradingagents.storage.parsing import (
+    extract_decision,
+    parse_horizon,
+    parse_price_target,
+)
+
+from cli.main import MessageBuffer
+from cli.stats_handler import StatsCallbackHandler
+
+from .job_manager import Job, job_manager
+from .sse_handler import WebSSECallback, translate_chunk_to_events, TEAM_MAP
+
+
+def run_analysis_worker(job: Job) -> None:
+    callback = WebSSECallback(job, provider=job.request.llm_provider)
+    stats_handler = StatsCallbackHandler(provider=job.request.llm_provider)
+
+    try:
+        job.status = "running"
+        run_started_at = time.time()
+        run_id = make_run_id(job.request.ticker, job.request.analysis_date, run_started_at)
+        job.run_id = run_id
+
+        # Index the run as 'running' immediately so the listing UI shows it
+        # while the analysis is in progress.
+        try:
+            with open_db() as conn:
+                record_run_started(
+                    conn,
+                    run_id=run_id,
+                    ticker=job.request.ticker,
+                    trade_date=job.request.analysis_date,
+                    started_at=run_started_at,
+                    job_id=job.job_id,
+                    source="web",
+                    llm_provider=job.request.llm_provider,
+                    deep_think_llm=job.request.deep_think_llm,
+                    quick_think_llm=job.request.quick_think_llm,
+                    analysts=list(job.request.analysts),
+                    research_depth=job.request.max_debate_rounds,
+                    output_language=job.request.output_language,
+                )
+        except Exception:
+            traceback.print_exc()
+
+        config = {**DEFAULT_CONFIG}
+        req = job.request
+        config["llm_provider"] = req.llm_provider
+        config["deep_think_llm"] = req.deep_think_llm
+        config["quick_think_llm"] = req.quick_think_llm
+        config["max_debate_rounds"] = req.max_debate_rounds
+        config["max_risk_discuss_rounds"] = req.max_risk_discuss_rounds
+        config["output_language"] = req.output_language
+        config["checkpoint_enabled"] = req.checkpoint_enabled
+        if req.backend_url:
+            config["backend_url"] = req.backend_url
+
+        graph = TradingAgentsGraph(
+            selected_analysts=list(req.analysts),
+            config=config,
+            callbacks=[callback, stats_handler],
+        )
+
+        buffer = MessageBuffer()
+        buffer.init_for_analysis(list(req.analysts))
+
+        # Emit initial pending status for all agents
+        for agent, status in buffer.agent_status.items():
+            team = TEAM_MAP.get(agent, "Unknown")
+            callback._emit({
+                "type": "agent_status",
+                "payload": {"agent": agent, "team": team, "status": status},
+            })
+
+        prev_statuses = dict(buffer.agent_status)
+        debate_tracker: dict = {}
+
+        init_state = graph.propagator.create_initial_state(req.ticker, req.analysis_date)
+        args = graph.propagator.get_graph_args(callbacks=[callback])
+
+        trace = []
+        start_time = time.time()
+
+        for chunk in graph.graph.stream(init_state, **args):
+            if job.cancelled:
+                callback._emit({"type": "error", "payload": {"message": "Analysis cancelled by user"}})
+                job_manager.fail_job(job.job_id, "cancelled")
+                try:
+                    with open_db() as conn:
+                        record_run_failed(conn, run_id=run_id, failed_at=time.time(), status="cancelled")
+                except Exception:
+                    traceback.print_exc()
+                return
+            events = translate_chunk_to_events(
+                chunk,
+                buffer,
+                list(req.analysts),
+                prev_statuses,
+                debate_tracker,
+                max_debate_rounds=req.max_debate_rounds,
+                max_risk_discuss_rounds=req.max_risk_discuss_rounds,
+            )
+            for e in events:
+                callback._emit(e)
+            callback._emit({
+                "type": "stats_update",
+                "payload": {"elapsed_seconds": round(time.time() - start_time, 1)},
+            })
+            trace.append(chunk)
+
+        if not trace:
+            raise RuntimeError("Graph produced no output chunks")
+
+        final_state = trace[-1]
+        decision = graph.process_signal(final_state["final_trade_decision"])
+
+        # Persist final state JSON for the saved-reports viewer.
+        run_completed_at = time.time()
+        stats_snapshot = stats_handler.get_stats()
+        meta = {
+            "run_id": run_id,
+            "run_started_at": run_started_at,
+            "run_completed_at": run_completed_at,
+            "duration_seconds": round(run_completed_at - run_started_at, 2),
+            "llm_provider": req.llm_provider,
+            "deep_think_llm": req.deep_think_llm,
+            "quick_think_llm": req.quick_think_llm,
+            "analysts": list(req.analysts),
+            "research_depth": req.max_debate_rounds,
+            "output_language": req.output_language,
+            "decision": decision,
+            "job_id": job.job_id,
+            "source": "web",
+            **stats_snapshot,
+        }
+        state_log_path_str = None
+        try:
+            graph._log_state(req.analysis_date, final_state, ticker=req.ticker, meta=meta)
+            # Reconstruct the path the graph wrote to so the DB can pin it.
+            state_log_path_str = str(
+                Path(graph.config["results_dir"]).expanduser()
+                / req.ticker
+                / "TradingAgentsStrategy_logs"
+                / f"full_states_log_{req.analysis_date}.json"
+            )
+        except Exception as log_err:
+            traceback.print_exc()
+            callback._emit({
+                "type": "message",
+                "payload": {
+                    "timestamp": time.strftime("%H:%M:%S"),
+                    "msg_type": "System",
+                    "content": f"Warning: state log not written ({type(log_err).__name__}: {log_err})",
+                },
+            })
+
+        # Index the completed run.
+        try:
+            final_decision_text = final_state.get("final_trade_decision") or ""
+            rating_raw, decision_bucket = extract_decision(final_decision_text)
+            if not rating_raw:
+                rating_raw, decision_bucket = decision, (decision or "").upper() or None
+            price_target = parse_price_target(final_decision_text)
+            h_min, h_max, h_raw = parse_horizon(final_decision_text)
+            reports_dir = (
+                Path(graph.config["results_dir"]).expanduser()
+                / req.ticker
+                / req.analysis_date
+                / "reports"
+            )
+            with open_db() as conn:
+                record_run_completed(
+                    conn,
+                    run_id=run_id,
+                    completed_at=run_completed_at,
+                    rating_raw=rating_raw,
+                    decision_bucket=decision_bucket,
+                    price_target=price_target,
+                    horizon_days_min=h_min,
+                    horizon_days_max=h_max,
+                    horizon_raw=h_raw,
+                    llm_calls=stats_snapshot.get("llm_calls", 0),
+                    tool_calls=stats_snapshot.get("tool_calls", 0),
+                    tokens_in=stats_snapshot.get("tokens_in", 0),
+                    tokens_out=stats_snapshot.get("tokens_out", 0),
+                    cost_usd=float(stats_snapshot.get("cost_usd", 0.0)),
+                    state_log_path=state_log_path_str,
+                    reports_dir=str(reports_dir) if reports_dir.exists() else None,
+                    pretty_report_dir=None,
+                    state_summary=None,
+                )
+        except Exception:
+            traceback.print_exc()
+
+        # Mark all remaining agents completed and emit final report sections
+        for agent in buffer.agent_status:
+            if buffer.agent_status[agent] != "completed":
+                buffer.update_agent_status(agent, "completed")
+                team = TEAM_MAP.get(agent, "Unknown")
+                callback._emit({
+                    "type": "agent_status",
+                    "payload": {"agent": agent, "team": team, "status": "completed"},
+                })
+
+        for section in buffer.report_sections.keys():
+            if section in final_state and final_state[section]:
+                callback._emit({
+                    "type": "report_update",
+                    "payload": {
+                        "section": section,
+                        "title": section,
+                        "content": final_state[section],
+                        "is_final": True,
+                    },
+                })
+
+        callback._emit({
+            "type": "analysis_complete",
+            "payload": {"decision": decision},
+        })
+        job_manager.complete_job(job.job_id, decision)
+
+    except Exception as e:
+        err = f"{type(e).__name__}: {e}"
+        callback._emit({"type": "error", "payload": {"message": err}})
+        job_manager.fail_job(job.job_id, err)
+        if job.run_id:
+            try:
+                with open_db() as conn:
+                    record_run_failed(conn, run_id=job.run_id, failed_at=time.time(), status="error")
+            except Exception:
+                traceback.print_exc()
+
+    finally:
+        callback._emit({"type": "stream_end", "payload": {}})

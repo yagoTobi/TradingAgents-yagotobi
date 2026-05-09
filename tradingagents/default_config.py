@@ -41,7 +41,8 @@ DEFAULT_CONFIG = {
         "core_stock_apis": "yfinance",       # Options: alpha_vantage, yfinance
         "technical_indicators": "yfinance",  # Options: alpha_vantage, yfinance
         "fundamental_data": "yfinance",      # Options: alpha_vantage, yfinance
-        "news_data": "yfinance",             # Options: alpha_vantage, yfinance
+        "news_data": "yfinance",             # Options: alpha_vantage, yfinance, finnhub, eodhd
+        "social_media": "reddit",            # Options: reddit, twitter
     },
     # Tool-level configuration (takes precedence over category-level)
     "tool_vendors": {

@@ -26,6 +26,18 @@ from rich.rule import Rule
 
 from tradingagents.graph.trading_graph import TradingAgentsGraph
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.storage.analysis_store import (
+    make_run_id,
+    open_db,
+    record_run_started,
+    record_run_completed,
+    record_run_failed,
+)
+from tradingagents.storage.parsing import (
+    extract_decision,
+    parse_horizon,
+    parse_price_target,
+)
 from cli.models import AnalystType
 from cli.utils import *
 from cli.announcements import fetch_announcements, display_announcements
@@ -444,6 +456,11 @@ def update_display(layout, spinner_text=None, stats_handler=None, start_time=Non
         else:
             tokens_str = "Tokens: --"
         stats_parts.append(tokens_str)
+
+        cost = stats.get("cost_usd", 0.0)
+        if cost > 0:
+            cost_str = f"${cost:.2f}" if cost >= 0.01 else f"${cost:.4f}"
+            stats_parts.append(f"Cost: {cost_str}")
 
     stats_parts.append(f"Reports: {reports_completed}/{reports_total}")
 
@@ -946,7 +963,7 @@ def run_analysis(checkpoint: bool = False):
     config["checkpoint_enabled"] = checkpoint
 
     # Create stats callback handler for tracking LLM/tool calls
-    stats_handler = StatsCallbackHandler()
+    stats_handler = StatsCallbackHandler(provider=config["llm_provider"])
 
     # Normalize analyst selection to predefined order (selection is a 'set', order is fixed)
     selected_set = {analyst.value for analyst in selections["analysts"]}
@@ -965,6 +982,28 @@ def run_analysis(checkpoint: bool = False):
 
     # Track start time for elapsed display
     start_time = time.time()
+
+    # Index this run in the storage layer (best-effort; never blocks analysis).
+    cli_run_id = make_run_id(selections["ticker"], selections["analysis_date"], start_time)
+    try:
+        with open_db() as _conn:
+            record_run_started(
+                _conn,
+                run_id=cli_run_id,
+                ticker=selections["ticker"],
+                trade_date=selections["analysis_date"],
+                started_at=start_time,
+                source="cli",
+                llm_provider=config["llm_provider"],
+                deep_think_llm=config["deep_think_llm"],
+                quick_think_llm=config["quick_think_llm"],
+                analysts=selected_analyst_keys,
+                research_depth=config["max_debate_rounds"],
+                output_language=config.get("output_language"),
+            )
+    except Exception:
+        import traceback
+        traceback.print_exc()
 
     # Create result directory
     results_dir = Path(config["results_dir"]) / selections["ticker"] / selections["analysis_date"]
@@ -1171,6 +1210,68 @@ def run_analysis(checkpoint: bool = False):
 
         update_display(layout, stats_handler=stats_handler, start_time=start_time)
 
+    # Persist final state JSON + index the completed run for the web viewer.
+    run_completed_at = time.time()
+    stats_snapshot = stats_handler.get_stats()
+    cli_meta = {
+        "run_id": cli_run_id,
+        "run_started_at": start_time,
+        "run_completed_at": run_completed_at,
+        "duration_seconds": round(run_completed_at - start_time, 2),
+        "llm_provider": config["llm_provider"],
+        "deep_think_llm": config["deep_think_llm"],
+        "quick_think_llm": config["quick_think_llm"],
+        "analysts": selected_analyst_keys,
+        "research_depth": config["max_debate_rounds"],
+        "output_language": config.get("output_language"),
+        "decision": decision,
+        "source": "cli",
+        **stats_snapshot,
+    }
+    state_log_path_str = None
+    try:
+        graph._log_state(selections["analysis_date"], final_state, ticker=selections["ticker"], meta=cli_meta)
+        state_log_path_str = str(
+            Path(config["results_dir"]).expanduser()
+            / selections["ticker"]
+            / "TradingAgentsStrategy_logs"
+            / f"full_states_log_{selections['analysis_date']}.json"
+        )
+    except Exception:
+        import traceback
+        traceback.print_exc()
+
+    try:
+        final_decision_text = final_state.get("final_trade_decision") or ""
+        rating_raw, decision_bucket = extract_decision(final_decision_text)
+        if not rating_raw:
+            rating_raw, decision_bucket = decision, (decision or "").upper() or None
+        price_target = parse_price_target(final_decision_text)
+        h_min, h_max, h_raw = parse_horizon(final_decision_text)
+        with open_db() as _conn:
+            record_run_completed(
+                _conn,
+                run_id=cli_run_id,
+                completed_at=run_completed_at,
+                rating_raw=rating_raw,
+                decision_bucket=decision_bucket,
+                price_target=price_target,
+                horizon_days_min=h_min,
+                horizon_days_max=h_max,
+                horizon_raw=h_raw,
+                llm_calls=stats_snapshot.get("llm_calls", 0),
+                tool_calls=stats_snapshot.get("tool_calls", 0),
+                tokens_in=stats_snapshot.get("tokens_in", 0),
+                tokens_out=stats_snapshot.get("tokens_out", 0),
+                state_log_path=state_log_path_str,
+                reports_dir=str(report_dir),
+                pretty_report_dir=None,  # filled below if user opts to save pretty report
+                state_summary=None,
+            )
+    except Exception:
+        import traceback
+        traceback.print_exc()
+
     # Post-analysis prompts (outside Live context for clean interaction)
     console.print("\n[bold cyan]Analysis Complete![/bold cyan]\n")
 
@@ -1188,6 +1289,15 @@ def run_analysis(checkpoint: bool = False):
             report_file = save_report_to_disk(final_state, selections["ticker"], save_path)
             console.print(f"\n[green]✓ Report saved to:[/green] {save_path.resolve()}")
             console.print(f"  [dim]Complete report:[/dim] {report_file.name}")
+            try:
+                with open_db() as _conn:
+                    _conn.execute(
+                        "UPDATE analyses SET pretty_report_dir = ? WHERE run_id = ?",
+                        (str(save_path.resolve()), cli_run_id),
+                    )
+            except Exception:
+                import traceback
+                traceback.print_exc()
         except Exception as e:
             console.print(f"[red]Error saving report: {e}[/red]")
 

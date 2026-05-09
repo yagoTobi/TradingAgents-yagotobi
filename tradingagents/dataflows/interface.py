@@ -23,6 +23,15 @@ from .alpha_vantage import (
     get_global_news as get_alpha_vantage_global_news,
 )
 from .alpha_vantage_common import AlphaVantageRateLimitError
+import requests as _requests
+from .finnhub_data import (
+    get_news_finnhub,
+    get_global_news_finnhub,
+    get_insider_transactions_finnhub,
+)
+from .eodhd_data import get_news_eodhd, get_global_news_eodhd
+from .reddit_data import get_reddit_sentiment as _get_reddit_sentiment
+from .twitter_data import get_twitter_sentiment as _get_twitter_sentiment
 
 # Configuration and routing logic
 from .config import get_config
@@ -57,12 +66,23 @@ TOOLS_CATEGORIES = {
             "get_global_news",
             "get_insider_transactions",
         ]
-    }
+    },
+    "social_media": {
+        "description": "Social media sentiment and discussions",
+        "tools": [
+            "get_reddit_sentiment",
+            "get_twitter_sentiment",
+        ]
+    },
 }
 
 VENDOR_LIST = [
     "yfinance",
     "alpha_vantage",
+    "finnhub",
+    "eodhd",
+    "reddit",
+    "twitter",
 ]
 
 # Mapping of methods to their vendor-specific implementations
@@ -98,14 +118,26 @@ VENDOR_METHODS = {
     "get_news": {
         "alpha_vantage": get_alpha_vantage_news,
         "yfinance": get_news_yfinance,
+        "finnhub": get_news_finnhub,
+        "eodhd": get_news_eodhd,
     },
     "get_global_news": {
         "yfinance": get_global_news_yfinance,
         "alpha_vantage": get_alpha_vantage_global_news,
+        "finnhub": get_global_news_finnhub,
+        "eodhd": get_global_news_eodhd,
     },
     "get_insider_transactions": {
         "alpha_vantage": get_alpha_vantage_insider_transactions,
         "yfinance": get_yfinance_insider_transactions,
+        "finnhub": get_insider_transactions_finnhub,
+    },
+    # social_media
+    "get_reddit_sentiment": {
+        "reddit": _get_reddit_sentiment,
+    },
+    "get_twitter_sentiment": {
+        "twitter": _get_twitter_sentiment,
     },
 }
 
@@ -154,9 +186,20 @@ def route_to_vendor(method: str, *args, **kwargs):
         vendor_impl = VENDOR_METHODS[method][vendor]
         impl_func = vendor_impl[0] if isinstance(vendor_impl, list) else vendor_impl
 
+        _TRANSIENT = (
+            AlphaVantageRateLimitError,
+            _requests.exceptions.Timeout,
+            _requests.exceptions.ConnectionError,
+            _requests.exceptions.HTTPError,
+            OSError,
+        )
         try:
             return impl_func(*args, **kwargs)
-        except AlphaVantageRateLimitError:
-            continue  # Only rate limits trigger fallback
+        except ValueError:
+            raise  # config error (missing key) — not transient, propagate
+        except _TRANSIENT:
+            continue  # network/rate-limit — try next vendor
+        except Exception:
+            continue  # unknown vendor error — fall through rather than crash agent
 
-    raise RuntimeError(f"No available vendor for '{method}'")
+    return f"[Data unavailable: all vendors for '{method}' failed or are unconfigured]"

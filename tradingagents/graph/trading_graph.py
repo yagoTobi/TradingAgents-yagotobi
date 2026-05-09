@@ -36,7 +36,11 @@ from tradingagents.agents.utils.agent_utils import (
     get_income_statement,
     get_news,
     get_insider_transactions,
-    get_global_news
+    get_global_news,
+)
+from tradingagents.agents.utils.social_media_tools import (
+    get_reddit_sentiment,
+    get_twitter_sentiment,
 )
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
@@ -165,8 +169,9 @@ class TradingAgentsGraph:
             ),
             "social": ToolNode(
                 [
-                    # News tools for social media analysis
                     get_news,
+                    get_reddit_sentiment,
+                    get_twitter_sentiment,
                 ]
             ),
             "news": ToolNode(
@@ -347,9 +352,16 @@ class TradingAgentsGraph:
 
         return final_state, self.process_signal(final_state["final_trade_decision"])
 
-    def _log_state(self, trade_date, final_state):
-        """Log the final state to a JSON file."""
-        self.log_states_dict[str(trade_date)] = {
+    def _log_state(self, trade_date, final_state, *, ticker=None, meta=None):
+        """Log the final state to a JSON file.
+
+        ``ticker`` overrides ``self.ticker`` so callers that bypass
+        :meth:`propagate` (e.g. the web worker streaming the graph directly)
+        can still write a state log. ``meta`` is an optional dict of run
+        provenance fields (provider, models, timing, stats) embedded under
+        a top-level ``meta`` key.
+        """
+        payload = {
             "company_of_interest": final_state["company_of_interest"],
             "trade_date": final_state["trade_date"],
             "market_report": final_state["market_report"],
@@ -378,16 +390,20 @@ class TradingAgentsGraph:
             "investment_plan": final_state["investment_plan"],
             "final_trade_decision": final_state["final_trade_decision"],
         }
+        if meta:
+            payload["meta"] = meta
+
+        self.log_states_dict[str(trade_date)] = payload
 
         # Save to file. Reject ticker values that would escape the
         # results directory when joined as a path component.
-        safe_ticker = safe_ticker_component(self.ticker)
+        safe_ticker = safe_ticker_component(ticker or self.ticker)
         directory = Path(self.config["results_dir"]) / safe_ticker / "TradingAgentsStrategy_logs"
         directory.mkdir(parents=True, exist_ok=True)
 
         log_path = directory / f"full_states_log_{trade_date}.json"
         with open(log_path, "w", encoding="utf-8") as f:
-            json.dump(self.log_states_dict[str(trade_date)], f, indent=4)
+            json.dump(payload, f, indent=4)
 
     def process_signal(self, full_signal):
         """Process a signal to extract the core decision."""
