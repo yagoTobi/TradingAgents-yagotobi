@@ -1,0 +1,5 @@
+# IBKR Activity Statement CSVs go here.
+#
+# Contents are gitignored — they contain real account id, ISINs, holdings,
+# P/L, and tax info. Used as a one-time bootstrap source for pre-Flex-token
+# history (see docs/IBKR-SETUP.md and tradingagents/storage/ledger_backfill_csv.py).

@@ -157,6 +157,14 @@ ENV/
 env.bak/
 venv.bak/
 
+# macOS junk
+.DS_Store
+**/.DS_Store
+
+# IBKR sample exports — contain real account id, ISINs, holdings, P/L (PII)
+IBKR-Sample/*
+!IBKR-Sample/.gitkeep
+
 # Spyder project settings
 .spyderproject
 .spyproject
