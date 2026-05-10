@@ -33,7 +33,11 @@ Three concerns, separated:
 
 ## Subsystem reference
 
-### M1 — Trade Ledger ✅ (in progress)
+### M1 — Trade Ledger ✅ shipped
+
+Branch: `feature/m1-trade-ledger`. Verification: 597 trades + 5,020 instruments + 3,588 FX rates pulled from live IBKR Flex Web Service; 63/64 positions reconcile clean against broker OpenPositions on 2026-05-08; single residual is a documented CSV-bootstrap limitation (Magallanes mutual fund opening balance).
+
+
 
 **Purpose.** Append-only ground truth of every execution, position, cash flow, and corporate action in the IBKR account. Every upper layer reads from this.
 
@@ -87,18 +91,31 @@ ledger_reconcile --as-of YYYY-MM-DD --from-pull <activity_run_id>
                                     # blocker => snapshot service refuses
 ```
 
-**Verification status.** End-to-end on the CSV bootstrap path:
-- Schema init clean (8 tables).
-- Idempotent bootstrap (re-run → 0 new rows).
-- BITCEUR position matches IBKR-reported within float rounding.
-- 46 positions reconciled clean for 2025-12-31 (0 BLOCKER).
-- Full Flex Web Service path **built but not yet exercised against live IBKR** — needs the token + query IDs to be set.
+**Verification status (live).**
+- Schema init clean (8 tables, user_version=1).
+- CSV bootstrap idempotent (re-run → 0 new rows).
+- Live YTD pull against account `U12126276`: 597 trades, 5,020 instruments, 3,588 FX rates persisted with raw-XML audit trail in `~/.tradingagents/ledger/flex_xml/`.
+- 63/64 positions reconcile clean for 2026-05-08 (0 INFO, 1 BLOCKER — Magallanes mutual fund opening balance pre-dates the Flex token).
+- Per-trade fields populated by live Flex pulls: `trade_dt`, `quantity_signed`, `trade_price`, `proceeds`, `ib_commission`, `fx_rate_to_base`, `currency`, `asset_class`, `isin`, `listing_exchange`, `buy_sell`, `open_close`. Settle date is in TCF (first observed pull was a Saturday so empty; populates on next trading day). `lot_id` is not exposed by IBKR's TCF; FIFO replay derives positions from `open_close` + chronological order. Per-trade taxes are not on the trade row by IBKR design — they appear in `ledger_cash_flows` as `WITHHOLDING_TAX` rows.
 
 ### M2 — Snapshot Service [planned]
 
-**Purpose.** A frozen, hashed, per-cycle view over `(ledger, market data, agent memory)` that the agent layer reads from. Snapshots are content-addressable; same inputs → same hash → deterministic replay.
+**Why it exists.** Agents in M3+ need a coherent view across four sources at one moment in time: the trade ledger (M1), market data (existing dataflows wrapped in a cache), agent memory (existing `analysis_store`), and broker-reported state (latest Activity Flex pull). Without a snapshot, each agent queries each source whenever it runs and the views drift apart, breaking determinism. With a snapshot, every agent in a cycle reads from the same `snapshot_id` — same inputs, same outputs, replayable from disk.
 
-**Contract sketch.** `snapshot_service.publish(as_of_date) → snapshot_id` reads the latest reconciled `positions_snapshot`, the market-data cache, and the agent-memory store; rejects publication if any unresolved BLOCKER row exists in `reconciliation_log`. `snapshot_service.read(snapshot_id) → Snapshot` returns an immutable bundle. To be fleshed out when M2 starts.
+**What it bundles.**
+
+- `portfolio_context` — holdings, cash, tax lots, mandate, risk budget. Derived from `positions_snapshot` + ledger.
+- `market_data` — close prices, intraday quotes, factor exposures, regime indicators for held instruments and the candidate universe. Sourced from a new market-data cache layer wrapping `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,...}`.
+- `agent_memory` — recent agent views, lessons learned, prior-cycle outcomes from `analysis_store.py`.
+- `broker_state` — latest broker-reported positions and cash from the most recent Activity Flex pull, used as a final cross-check.
+- `integrity` — flags showing the snapshot was built on reconciled data, prices are within the freshness window, no source missing.
+
+**Contract sketch.**
+- `snapshot_service.publish(as_of_date) → snapshot_id` — assembles the bundle, computes content hash, persists to a `snapshots` table + filesystem-canonical JSON. **Refuses to publish** if `reconciliation_log` has unresolved BLOCKER rows for the date.
+- `snapshot_service.read(snapshot_id) → Snapshot` — typed accessor returning an immutable bundle.
+- Market-data cache is the single fetch path for prices/factors during a cycle; agents never call vendors directly.
+
+**This is the contract between the data plane (M1, M2) and the agent plane (M3+).** Layer 1 ETF analysts, the tactic council, the synthesizer, and risk/execution all read from snapshots, not from raw sources.
 
 ### M3 — Portfolio Context (Orchestrator) [planned]
 

@@ -25,7 +25,16 @@ Milestones are executed in order. No jumping ahead. Each milestone has its own d
 
 ---
 
-## M1 — Trade Ledger (IBKR Flex Query) [in progress]
+## M1 — Trade Ledger (IBKR Flex Query) ✅ shipped
+
+Delivered on `feature/m1-trade-ledger`. End-to-end against live account `U12126276`:
+597 trades + 5,020 instruments + 3,588 FX rates ingested via the YTD Flex pull,
+63/64 positions reconcile clean against broker OpenPositions for 2026-05-08.
+The single residual delta (Magallanes mutual fund LU1330191542) is a documented
+CSV-bootstrap limitation — mutual-fund opening balances are not exposed in the
+Activity Statement Trades section.
+
+
 
 **Goal.** Pull broker truth from IBKR via Flex Web Service, persist it idempotently into an append-only SQLite ledger, derive positions, reconcile against IBKR-reported positions. Loud-fail on drift.
 
@@ -57,15 +66,34 @@ Milestones are executed in order. No jumping ahead. Each milestone has its own d
 
 ## M2 — Snapshot Service
 
-**Goal.** A frozen, hashed, per-cycle view over `(ledger, market data, agent memory)` that the agent layer reads from. Snapshots are content-addressable — same inputs produce same hash, enabling deterministic replay.
+**Why it exists.** Agents in M3+ make decisions across four data sources — trade ledger, market data, agent memory, broker positions. Without a snapshot service, each agent queries each source at whatever moment it runs, and the views drift. One agent sees Tuesday's prices, another sees Wednesday's positions. The snapshot service freezes a coherent view of all four at one moment, hashes it, and lets every agent in a cycle read from the same `snapshot_id`. Determinism, replay, and a safety gate for the reconciliation contract.
 
-**Scope-in.** Snapshot writer; snapshot reader; market-data cache wrapping existing `tradingagents/dataflows/`; refusal-to-publish if `reconciliation_log` has unresolved BLOCKER rows.
+**Goal.** A frozen, hashed, per-cycle bundle over `(portfolio context, market data, agent memory, broker state)` that the agent layer reads from. Content-addressable — same inputs produce same hash, enabling deterministic replay.
 
-**Scope-out.** Agent code that consumes the snapshot.
+**Concretely, a snapshot bundles:**
 
-**Dependencies.** M1.
+- `portfolio_context` — holdings, cash, tax lots, mandate, risk budget. Derived from `positions_snapshot` + ledger.
+- `market_data` — close prices, intraday quotes, factor exposures, regime indicators for every held instrument and the universe under consideration. Sourced from a new market-data cache that wraps existing `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,...}`.
+- `agent_memory` — recent agent views, lessons learned, prior-cycle outcomes. Sourced from `analysis_store.py` (already exists).
+- `broker_state` — broker-reported positions and cash (from latest Activity Flex pull) for one final cross-check.
+- `integrity` — flags showing the snapshot was built on reconciled data, prices are fresh, no source missing.
 
-**Exit criteria.** Two consecutive runs of the snapshot service over identical inputs produce identical hashes. A planted ledger drift produces a refused snapshot.
+**Scope-in.**
+- Snapshot writer — assembles the bundle, computes content hash, persists to a snapshots table + filesystem-canonical JSON.
+- Snapshot reader — typed accessor for downstream agents.
+- Market-data cache layer — single canonical fetch path; agents never call yfinance/alpha_vantage directly during a cycle.
+- **Safety gate** — refusal-to-publish if `reconciliation_log` has unresolved BLOCKER rows for the as-of date.
+- CLI entrypoints to publish, list, and inspect snapshots.
+
+**Scope-out.** Agent code that consumes the snapshot. That is M3+. The contract is what M2 ships; the consumers come later.
+
+**Dependencies.** M1 (ledger + reconciliation_log are the upstream).
+
+**Exit criteria.**
+- Two consecutive runs of the snapshot service over identical inputs produce identical hashes.
+- A planted reconciliation BLOCKER causes the snapshot service to refuse to publish.
+- Latest snapshot is reproducibly readable from disk + DB.
+- A target test of the form "given snapshot_id X, return portfolio context" works without re-pulling any source.
 
 ---
 
