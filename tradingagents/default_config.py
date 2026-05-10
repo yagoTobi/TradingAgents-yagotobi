@@ -48,4 +48,24 @@ DEFAULT_CONFIG = {
     "tool_vendors": {
         # Example: "get_stock_data": "alpha_vantage",  # Override category default
     },
+    # ----- IBKR Flex Query / ledger ingestion (M1) -----
+    # Trade ledger is broker-of-truth; lives in its own SQLite DB to isolate
+    # blast radius from the research analyses DB. Raw XML is preserved on
+    # disk under ``ledger_xml_dir`` keyed by pull run id.
+    "ledger_db_path": os.getenv(
+        "TRADINGAGENTS_LEDGER_DB_PATH",
+        os.path.join(_TRADINGAGENTS_HOME, "db", "ledger.db"),
+    ),
+    "ledger_xml_dir": os.getenv(
+        "TRADINGAGENTS_LEDGER_XML_DIR",
+        os.path.join(_TRADINGAGENTS_HOME, "ledger", "flex_xml"),
+    ),
+    # IBKR Flex Web Service. Token + three query IDs:
+    #   - TCF: Trade Confirmation Flex (intraday-only, primary trade ledger)
+    #   - Activity Daily: positions + cash + corp actions + FX (Last Business Day)
+    #   - Activity YTD: one-time historical seed
+    "ibkr_flex_token": os.getenv("IBKR_FLEX_TOKEN"),
+    "ibkr_flex_query_id_tcf": os.getenv("IBKR_FLEX_QUERY_ID_TCF"),
+    "ibkr_flex_query_id_activity_daily": os.getenv("IBKR_FLEX_QUERY_ID_ACTIVITY_DAILY"),
+    "ibkr_flex_query_id_activity_ytd": os.getenv("IBKR_FLEX_QUERY_ID_ACTIVITY_YTD"),
 }

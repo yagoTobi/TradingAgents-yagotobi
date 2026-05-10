@@ -1,7 +1,13 @@
-"""Storage layer: SQLite-backed index over filesystem-canonical analysis runs.
+"""Storage layer: two SQLite-backed stores.
 
-Public surface is :mod:`tradingagents.storage.analysis_store`. CLI tools live
-under :mod:`tradingagents.storage.backfill` and :mod:`tradingagents.storage.evaluate`.
+- :mod:`tradingagents.storage.analysis_store` — research run index (analyses.db).
+- :mod:`tradingagents.storage.ledger_store` — append-only IBKR trade ledger (ledger.db).
+
+Ledger CLIs:
+- :mod:`tradingagents.storage.ledger_pull` — Flex Web Service round-trip.
+- :mod:`tradingagents.storage.ledger_backfill_csv` — bootstrap from Activity Statement CSVs.
+- :mod:`tradingagents.storage.ledger_snapshot` — rebuild positions_snapshot.
+- :mod:`tradingagents.storage.ledger_reconcile` — diff ledger vs broker positions.
 """
 
 from tradingagents.storage.analysis_store import (
@@ -9,5 +15,7 @@ from tradingagents.storage.analysis_store import (
     open_db,
     make_run_id,
 )
+from tradingagents.storage import ledger_store
+from tradingagents.storage.ledger_store import LedgerStore
 
-__all__ = ["AnalysisStore", "open_db", "make_run_id"]
+__all__ = ["AnalysisStore", "LedgerStore", "open_db", "make_run_id", "ledger_store"]

@@ -1,0 +1,572 @@
+"""Parse IBKR Flex Query XML into typed models.
+
+Handles two query shapes:
+
+- **Trade Confirmation Flex (TCF)** — emits ``<TradeConfirm>`` rows under
+  ``FlexStatement/TradeConfirms``. One row per execution. Has ``ibExecID``,
+  ``conid``, ``isin``, ``listingExchange``, ``fxRateToBase``, ``buySell``,
+  ``openCloseIndicator``, ``lotID``.
+- **Activity Flex** — multi-section. We extract:
+    - ``Trades`` (cross-check of TCF; lossier without Audit Trail)
+    - ``OpenPositions`` (broker-reported positions for reconciliation)
+    - ``CashTransactions`` (deposits/withdrawals/interest/dividends/WHT)
+    - ``CorporateActions`` (splits/spinoffs/mergers/etc.)
+    - ``ConversionRates`` (daily FX rates)
+    - ``SecuritiesInfo`` (symbol → conid + ISIN map)
+
+Parsing tolerates missing fields by emitting ``None``; element-level errors
+are logged and skipped rather than aborting the pull.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Iterable, Iterator, Optional
+from xml.etree import ElementTree as ET
+
+from tradingagents.dataflows.ibkr.models import (
+    AssetClass,
+    BuySell,
+    CashFlow,
+    CashFlowType,
+    CorporateAction,
+    CorporateActionType,
+    FlexPullResult,
+    FxRate,
+    InstrumentInfo,
+    OpenClose,
+    Position,
+    TradeRow,
+)
+
+
+logger = logging.getLogger(__name__)
+
+
+# ---------- low-level helpers ----------
+
+
+def _get(elem: ET.Element, attr: str) -> Optional[str]:
+    v = elem.get(attr)
+    if v is None:
+        return None
+    v = v.strip()
+    if v == "" or v == "--":
+        return None
+    return v
+
+
+def _get_float(elem: ET.Element, attr: str) -> Optional[float]:
+    raw = _get(elem, attr)
+    if raw is None:
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def _get_int(elem: ET.Element, attr: str) -> Optional[int]:
+    raw = _get(elem, attr)
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        try:
+            return int(float(raw))
+        except ValueError:
+            return None
+
+
+def _parse_dt(elem: ET.Element, *attrs: str) -> Optional[str]:
+    """Pick first present attr, normalize to ISO 8601 best-effort.
+
+    IBKR may emit ``yyyyMMdd;HHmmss`` or ``yyyy-MM-dd;HH:mm:ss`` depending on
+    Flex query format settings. We collapse both to ``YYYY-MM-DD HH:MM:SS``.
+    """
+    for a in attrs:
+        raw = _get(elem, a)
+        if not raw:
+            continue
+        # Date-only forms (yyyyMMdd or yyyy-MM-dd)
+        if ";" not in raw:
+            if len(raw) == 8 and raw.isdigit():
+                return f"{raw[0:4]}-{raw[4:6]}-{raw[6:8]}"
+            return raw
+        date_part, time_part = raw.split(";", 1)
+        # Date
+        if len(date_part) == 8 and date_part.isdigit():
+            date_part = f"{date_part[0:4]}-{date_part[4:6]}-{date_part[6:8]}"
+        # Time
+        if len(time_part) == 6 and time_part.isdigit():
+            time_part = f"{time_part[0:2]}:{time_part[2:4]}:{time_part[4:6]}"
+        return f"{date_part} {time_part}"
+    return None
+
+
+def _account_id(stmt: ET.Element) -> str:
+    """Activity & TCF both expose accountId on FlexStatement element."""
+    aid = stmt.get("accountId")
+    if not aid:
+        # Fallback: scan first row that carries accountId
+        for child in stmt.iter():
+            v = child.get("accountId")
+            if v:
+                return v
+        raise ValueError("Could not determine accountId from Flex XML")
+    return aid
+
+
+# ---------- TCF parsing ----------
+
+
+def _trade_confirm_to_row(
+    elem: ET.Element,
+    *,
+    base_currency: str,
+    source: str,
+    source_run_id: str,
+    ingested_at: float,
+) -> Optional[TradeRow]:
+    try:
+        account_id = _get(elem, "accountId") or ""
+        ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or ""
+        con_id = _get_int(elem, "conid")
+        symbol = _get(elem, "symbol") or ""
+        if not (account_id and ib_exec_id and con_id is not None and symbol):
+            logger.debug("Skipping TradeConfirm with missing keys: %s", elem.attrib)
+            return None
+        qty = _get_float(elem, "quantity")
+        price = _get_float(elem, "price")
+        if qty is None or price is None:
+            return None
+
+        buy_sell_raw = (_get(elem, "buySell") or "").upper()
+        if buy_sell_raw == "BUY":
+            buy_sell = BuySell.BUY
+        elif buy_sell_raw == "SELL":
+            buy_sell = BuySell.SELL
+            if qty > 0:
+                qty = -qty  # IBKR sometimes emits unsigned magnitude on SELL
+        else:
+            buy_sell = BuySell.from_signed_qty(qty)
+
+        oc_raw = _get(elem, "openCloseIndicator")
+        open_close = OpenClose(oc_raw) if oc_raw in ("O", "C") else None
+
+        return TradeRow(
+            account_id=account_id,
+            ib_exec_id=ib_exec_id,
+            ib_order_id=_get(elem, "ibOrderID"),
+            con_id=con_id,
+            symbol=symbol,
+            isin=_get(elem, "isin"),
+            asset_class=AssetClass.from_ibkr(_get(elem, "assetCategory")),
+            listing_exchange=_get(elem, "listingExchange"),
+            executing_exchange=_get(elem, "exchange"),
+            currency=_get(elem, "currency") or base_currency,
+            base_currency=base_currency,
+            quantity_signed=qty,
+            trade_price=price,
+            proceeds=_get_float(elem, "proceeds") or 0.0,
+            ib_commission=_get_float(elem, "ibCommission") or 0.0,
+            taxes=_get_float(elem, "taxes") or 0.0,
+            other_fees=_get_float(elem, "netCash") and 0.0 or 0.0,
+            fx_rate_to_base=_get_float(elem, "fxRateToBase") or 1.0,
+            trade_dt=_parse_dt(elem, "dateTime", "tradeDate") or "",
+            settle_dt=_parse_dt(elem, "settleDate"),
+            order_dt=_parse_dt(elem, "orderTime"),
+            open_close=open_close,
+            lot_id=_get(elem, "lotID"),
+            buy_sell=buy_sell,
+            notes=_get(elem, "code") or _get(elem, "notes"),
+            source=source,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+        )
+    except Exception as e:  # noqa: BLE001 - parser robustness
+        logger.warning("Failed to parse TradeConfirm: %s (attribs=%s)", e, elem.attrib)
+        return None
+
+
+# ---------- Activity Flex parsing ----------
+
+
+def _trade_to_row(
+    elem: ET.Element,
+    *,
+    base_currency: str,
+    source: str,
+    source_run_id: str,
+    ingested_at: float,
+) -> Optional[TradeRow]:
+    try:
+        account_id = _get(elem, "accountId") or ""
+        ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or _get(elem, "transactionID") or ""
+        con_id = _get_int(elem, "conid")
+        symbol = _get(elem, "symbol") or ""
+        if not (account_id and ib_exec_id and con_id is not None and symbol):
+            return None
+        qty = _get_float(elem, "quantity")
+        price = _get_float(elem, "tradePrice") or _get_float(elem, "price")
+        if qty is None or price is None:
+            return None
+
+        buy_sell_raw = (_get(elem, "buySell") or "").upper()
+        if buy_sell_raw == "SELL" and qty > 0:
+            qty = -qty
+        buy_sell = BuySell.BUY if qty >= 0 else BuySell.SELL
+
+        oc_raw = _get(elem, "openCloseIndicator")
+        open_close = OpenClose(oc_raw) if oc_raw in ("O", "C") else None
+
+        return TradeRow(
+            account_id=account_id,
+            ib_exec_id=ib_exec_id,
+            ib_order_id=_get(elem, "ibOrderID"),
+            con_id=con_id,
+            symbol=symbol,
+            isin=_get(elem, "isin"),
+            asset_class=AssetClass.from_ibkr(_get(elem, "assetCategory")),
+            listing_exchange=_get(elem, "listingExchange"),
+            executing_exchange=_get(elem, "exchange"),
+            currency=_get(elem, "currency") or base_currency,
+            base_currency=base_currency,
+            quantity_signed=qty,
+            trade_price=price,
+            proceeds=_get_float(elem, "proceeds") or 0.0,
+            ib_commission=_get_float(elem, "ibCommission") or 0.0,
+            taxes=_get_float(elem, "taxes") or 0.0,
+            other_fees=0.0,
+            fx_rate_to_base=_get_float(elem, "fxRateToBase") or 1.0,
+            trade_dt=_parse_dt(elem, "dateTime", "tradeDate") or "",
+            settle_dt=_parse_dt(elem, "settleDate"),
+            order_dt=_parse_dt(elem, "orderTime"),
+            open_close=open_close,
+            lot_id=_get(elem, "lotID"),
+            buy_sell=buy_sell,
+            notes=_get(elem, "code") or _get(elem, "notes"),
+            source=source,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse Trade: %s", e)
+        return None
+
+
+def _open_position_to_model(elem: ET.Element) -> Optional[Position]:
+    try:
+        account_id = _get(elem, "accountId") or ""
+        con_id = _get_int(elem, "conid")
+        symbol = _get(elem, "symbol") or ""
+        if not (account_id and con_id is not None and symbol):
+            return None
+        qty = _get_float(elem, "position") or _get_float(elem, "quantity") or 0.0
+        report_date = _parse_dt(elem, "reportDate")
+        # Normalise to YYYY-MM-DD; reportDate is date-only in practice.
+        if report_date and " " in report_date:
+            report_date = report_date.split(" ")[0]
+        return Position(
+            account_id=account_id,
+            con_id=con_id,
+            symbol=symbol,
+            asset_class=AssetClass.from_ibkr(_get(elem, "assetCategory")),
+            currency=_get(elem, "currency") or "",
+            quantity=qty,
+            cost_price=_get_float(elem, "costBasisPrice"),
+            cost_basis=_get_float(elem, "costBasisMoney"),
+            close_price=_get_float(elem, "markPrice") or _get_float(elem, "closePrice"),
+            market_value=_get_float(elem, "positionValue") or _get_float(elem, "value"),
+            unrealized_pnl=_get_float(elem, "fifoPnlUnrealized") or _get_float(elem, "unrealizedPnl"),
+            report_date=report_date,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse OpenPosition: %s", e)
+        return None
+
+
+def _classify_cash_flow(t: Optional[str], description: Optional[str]) -> CashFlowType:
+    desc = (description or "").lower()
+    raw = (t or "").lower()
+    if "deposit" in raw or "deposit" in desc:
+        return CashFlowType.DEPOSIT
+    if "withdraw" in raw or "withdraw" in desc:
+        return CashFlowType.WITHDRAWAL
+    if "interest" in raw or "interest" in desc:
+        return CashFlowType.INTEREST_RECEIVED
+    if "withholding" in raw or "withholding" in desc:
+        return CashFlowType.WITHHOLDING_TAX
+    if "dividend" in raw or "dividend" in desc:
+        return CashFlowType.DIVIDEND
+    if "fee" in raw or "fee" in desc:
+        return CashFlowType.FEE
+    if "transfer" in raw or "transfer" in desc:
+        return CashFlowType.TRANSFER
+    return CashFlowType.OTHER
+
+
+def _cash_tx_to_flow(
+    elem: ET.Element,
+    *,
+    source: str,
+    source_run_id: str,
+    ingested_at: float,
+) -> Optional[CashFlow]:
+    try:
+        account_id = _get(elem, "accountId") or ""
+        amount = _get_float(elem, "amount")
+        if not account_id or amount is None:
+            return None
+        flow_dt = _parse_dt(elem, "dateTime", "settleDate", "reportDate") or ""
+        currency = _get(elem, "currency") or ""
+        type_raw = _get(elem, "type")
+        description = _get(elem, "description")
+        flow_type = _classify_cash_flow(type_raw, description)
+        native_id = _get(elem, "transactionID")
+        from tradingagents.storage.ledger_store import make_cash_flow_id
+
+        return CashFlow(
+            account_id=account_id,
+            flow_id=make_cash_flow_id(account_id, currency, flow_dt, amount, flow_type, native_id),
+            currency=currency,
+            amount=amount,
+            flow_type=flow_type,
+            flow_dt=flow_dt,
+            description=description,
+            fx_rate_to_base=_get_float(elem, "fxRateToBase"),
+            source=source,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse CashTransaction: %s", e)
+        return None
+
+
+def _classify_corp_action(t: Optional[str], description: Optional[str]) -> CorporateActionType:
+    raw = (t or "").lower()
+    desc = (description or "").lower()
+    if "split" in raw or "split" in desc:
+        return CorporateActionType.SPLIT
+    if "spinoff" in raw or "spin-off" in desc:
+        return CorporateActionType.SPINOFF
+    if "merger" in raw or "merg" in desc:
+        return CorporateActionType.MERGER
+    if "rights" in raw or "rights" in desc:
+        return CorporateActionType.RIGHTS
+    if "name" in raw and "change" in desc:
+        return CorporateActionType.NAME_CHANGE
+    if "stock dividend" in desc or "div_stock" in raw:
+        return CorporateActionType.DIV_STOCK
+    if "dividend" in raw or "dividend" in desc:
+        return CorporateActionType.DIV_CASH
+    return CorporateActionType.OTHER
+
+
+def _corp_action_to_model(
+    elem: ET.Element,
+    *,
+    source: str,
+    source_run_id: str,
+    ingested_at: float,
+) -> Optional[CorporateAction]:
+    try:
+        account_id = _get(elem, "accountId") or ""
+        con_id = _get_int(elem, "conid")
+        symbol = _get(elem, "symbol") or ""
+        if not (account_id and con_id is not None and symbol):
+            return None
+        ex_date = _parse_dt(elem, "dateTime", "reportDate") or ""
+        # ex_date may include time; we want date only for the PK
+        ex_date_only = ex_date.split(" ")[0] if ex_date else ""
+        return CorporateAction(
+            account_id=account_id,
+            con_id=con_id,
+            symbol=symbol,
+            isin=_get(elem, "isin"),
+            action_type=_classify_corp_action(_get(elem, "type"), _get(elem, "description")),
+            ex_date=ex_date_only,
+            pay_date=_parse_dt(elem, "settleDate"),
+            ratio=None,
+            cash_per_share=None,
+            currency=_get(elem, "currency"),
+            quantity_delta=_get_float(elem, "quantity"),
+            cash_delta=_get_float(elem, "proceeds"),
+            fx_rate_to_base=_get_float(elem, "fxRateToBase"),
+            description=_get(elem, "description"),
+            source=source,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse CorporateAction: %s", e)
+        return None
+
+
+def _conversion_rate_to_model(elem: ET.Element, base_currency: str) -> Optional[FxRate]:
+    try:
+        date = _parse_dt(elem, "reportDate", "date")
+        currency = _get(elem, "fromCurrency") or _get(elem, "currency")
+        rate = _get_float(elem, "rate")
+        if not (date and currency and rate is not None):
+            return None
+        date_only = date.split(" ")[0]
+        return FxRate(date=date_only, currency=currency, base_currency=base_currency, rate=rate)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse ConversionRate: %s", e)
+        return None
+
+
+def _sec_info_to_model(elem: ET.Element) -> Optional[InstrumentInfo]:
+    try:
+        symbol = _get(elem, "symbol")
+        con_id = _get_int(elem, "conid")
+        if not symbol:
+            return None
+        return InstrumentInfo(
+            symbol=symbol,
+            asset_class=AssetClass.from_ibkr(_get(elem, "assetCategory")),
+            description=_get(elem, "description"),
+            con_id=con_id,
+            isin=_get(elem, "isin"),
+            listing_exchange=_get(elem, "listingExchange"),
+            multiplier=_get_float(elem, "multiplier"),
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse SecuritiesInfo: %s", e)
+        return None
+
+
+# ---------- top-level entrypoints ----------
+
+
+def _detect_base_currency(stmt: ET.Element) -> str:
+    """Activity Flex puts AccountInformation as a child; TCF rarely does."""
+    info = stmt.find("AccountInformation")
+    if info is not None:
+        bc = info.get("currency") or info.get("baseCurrency")
+        if bc:
+            return bc
+    # Fallback: most-frequent currency on TradeConfirms (keeps TCF working
+    # without AccountInformation; default EUR for our setup).
+    return stmt.get("baseCurrency") or "EUR"
+
+
+def parse_tcf_xml(
+    xml_bytes: bytes,
+    *,
+    run_id: str,
+    query_id: int,
+    pulled_at: float,
+    xml_path: str,
+    xml_sha256: str,
+) -> FlexPullResult:
+    root = ET.fromstring(xml_bytes)
+    result = FlexPullResult(
+        run_id=run_id,
+        query_id=query_id,
+        pulled_at=pulled_at,
+        period_from=root.get("fromDate"),
+        period_to=root.get("toDate"),
+        xml_path=xml_path,
+        xml_sha256=xml_sha256,
+    )
+
+    ingested_at = time.time()
+    source = "flex_tcf"
+
+    for stmt in root.iter("FlexStatement"):
+        base_currency = _detect_base_currency(stmt)
+        if result.period_from is None:
+            result.period_from = stmt.get("fromDate") or stmt.get("period")
+            result.period_to = stmt.get("toDate")
+        for elem in stmt.iter("TradeConfirm"):
+            row = _trade_confirm_to_row(
+                elem,
+                base_currency=base_currency,
+                source=source,
+                source_run_id=run_id,
+                ingested_at=ingested_at,
+            )
+            if row is not None:
+                result.trades.append(row)
+        for elem in stmt.iter("SecurityInfo"):
+            info = _sec_info_to_model(elem)
+            if info is not None:
+                result.instruments.append(info)
+    return result
+
+
+def parse_activity_xml(
+    xml_bytes: bytes,
+    *,
+    run_id: str,
+    query_id: int,
+    pulled_at: float,
+    xml_path: str,
+    xml_sha256: str,
+) -> FlexPullResult:
+    root = ET.fromstring(xml_bytes)
+    result = FlexPullResult(
+        run_id=run_id,
+        query_id=query_id,
+        pulled_at=pulled_at,
+        period_from=root.get("fromDate"),
+        period_to=root.get("toDate"),
+        xml_path=xml_path,
+        xml_sha256=xml_sha256,
+    )
+
+    ingested_at = time.time()
+    source = "flex_activity"
+
+    for stmt in root.iter("FlexStatement"):
+        base_currency = _detect_base_currency(stmt)
+        if result.period_from is None:
+            result.period_from = stmt.get("fromDate") or stmt.get("period")
+            result.period_to = stmt.get("toDate")
+
+        for elem in stmt.iter("Trade"):
+            row = _trade_to_row(
+                elem,
+                base_currency=base_currency,
+                source=source,
+                source_run_id=run_id,
+                ingested_at=ingested_at,
+            )
+            if row is not None:
+                result.trades.append(row)
+
+        for elem in stmt.iter("OpenPosition"):
+            pos = _open_position_to_model(elem)
+            if pos is not None:
+                result.positions.append(pos)
+
+        for elem in stmt.iter("CashTransaction"):
+            flow = _cash_tx_to_flow(
+                elem, source=source, source_run_id=run_id, ingested_at=ingested_at,
+            )
+            if flow is not None:
+                result.cash_flows.append(flow)
+
+        for elem in stmt.iter("CorporateAction"):
+            ca = _corp_action_to_model(
+                elem, source=source, source_run_id=run_id, ingested_at=ingested_at,
+            )
+            if ca is not None:
+                result.corporate_actions.append(ca)
+
+        for elem in stmt.iter("ConversionRate"):
+            rate = _conversion_rate_to_model(elem, base_currency)
+            if rate is not None:
+                result.fx_rates.append(rate)
+
+        for elem in stmt.iter("SecurityInfo"):
+            info = _sec_info_to_model(elem)
+            if info is not None:
+                result.instruments.append(info)
+
+    return result
