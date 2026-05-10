@@ -2,13 +2,13 @@
 
 This is the durable record of where TradingAgents is going. The current codebase is a single-asset, single-decision research tool (the paper pipeline). The target is a fully-managed agentic portfolio system that handles stocks **and** ETFs, ingests broker truth from IBKR, and produces a rebalancing plan plus trade list per cycle.
 
-The data plane comes first. Without a real trade ledger, none of the upper layers (snapshot service, portfolio context, ETF module, tactic council, synthesizer, risk, execution) have anything real to operate on.
+The data plane comes first. Without a real trade ledger, none of the upper layers (cycle context, portfolio context, ETF module, tactic council, synthesizer, risk, execution) have anything real to operate on.
 
 ```
-[Trade ledger]   [Agent memory]   [Market data]
-        \             |               /
-         \            v              /
-          ----> Snapshot service <----
+[Trade ledger (M1)]      [Market data cache (M2)]      [Agent memory (existing)]
+        \                          |                              /
+         \                         v                             /
+          ----> CycleContext (assembled per cycle, M2) <---------
                        |
             [Stock module] | [ETF module]
                        v
@@ -20,6 +20,8 @@ The data plane comes first. Without a real trade ledger, none of the upper layer
                        v
                      Broker
 ```
+
+**Why this shape (KISS).** The earlier sketch had a four-source "snapshot service" with hash-addressable immutable bundles. For one user, one account, one cycle a day, that's over-engineered. We need *coherence within a cycle* and a *reconciliation safety gate* — not yet a versioned, replayable artifact store. The leaner design: one assembled-per-cycle dataclass, one new market-data cache, two read-throughs into things that already exist (ledger, agent memory). When a future consumer actually needs to replay a past cycle (M9 reflection or M10 backtest harness), we add hashing + persistence then.
 
 Milestones are executed in order. No jumping ahead. Each milestone has its own detailed plan in `.planning/` when it becomes active.
 
@@ -64,42 +66,62 @@ Activity Statement Trades section.
 
 ---
 
-## M2 — Snapshot Service
+## M2 — Cycle Context (KISS) [planned]
 
-**Why it exists.** Agents in M3+ make decisions across four data sources — trade ledger, market data, agent memory, broker positions. Without a snapshot service, each agent queries each source at whatever moment it runs, and the views drift. One agent sees Tuesday's prices, another sees Wednesday's positions. The snapshot service freezes a coherent view of all four at one moment, hashes it, and lets every agent in a cycle read from the same `snapshot_id`. Determinism, replay, and a safety gate for the reconciliation contract.
+**Why it exists.** Agents in M3+ need a coherent view across the data sources at one moment in time — ledger, prices, prior agent memory. If each agent queries each source whenever it runs, the views drift (one agent sees Tuesday's prices, another sees Wednesday's positions). The fix is *one* assembled object per cycle that every agent reads from. That's it.
 
-**Goal.** A frozen, hashed, per-cycle bundle over `(portfolio context, market data, agent memory, broker state)` that the agent layer reads from. Content-addressable — same inputs produce same hash, enabling deterministic replay.
+**Why this scope, not the originally-sketched "snapshot service".** The earlier framing had a four-source service with hash-addressable immutable bundles, a snapshots table, persisted JSON, and replay-from-disk. For one user, one account, one cycle a day, that is over-engineered. We need:
 
-**Concretely, a snapshot bundles:**
+1. Coherence within a cycle.
+2. A safety gate that refuses to dispatch agents on bad data.
+3. A price cache so 12+ Layer-1 ETF analysts don't each re-hit yfinance.
 
-- `portfolio_context` — holdings, cash, tax lots, mandate, risk budget. Derived from `positions_snapshot` + ledger.
-- `market_data` — close prices, intraday quotes, factor exposures, regime indicators for every held instrument and the universe under consideration. Sourced from a new market-data cache that wraps existing `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,...}`.
-- `agent_memory` — recent agent views, lessons learned, prior-cycle outcomes. Sourced from `analysis_store.py` (already exists).
-- `broker_state` — broker-reported positions and cash (from latest Activity Flex pull) for one final cross-check.
-- `integrity` — flags showing the snapshot was built on reconciled data, prices are fresh, no source missing.
+That is a small dataclass plus a memoizing fetcher, not a service. When a real consumer needs to replay a past cycle (M9 reflection / M10 backtest harness), we promote it then. **YAGNI is the design principle here, not the excuse.**
+
+**Goal.** A `CycleContext` dataclass, assembled fresh each cycle, that bundles:
+
+```python
+@dataclass(frozen=True)
+class CycleContext:
+    as_of_date: str
+    portfolio: PortfolioContext   # holdings, cash, tax lots — from ledger.db
+    prices: PriceCache            # memoizing wrapper over tradingagents/dataflows/
+    memory: MemoryView            # read-only handle into analysis_store.py
+    reconciled: bool              # safety flag — False blocks dispatch
+```
+
+- `portfolio` — read from `positions_snapshot` + `ledger_trades`. M1 already provides everything.
+- `prices` — new thin layer wrapping `dataflows/{yfinance,alpha_vantage,eodhd,finnhub}` with per-cycle memoization on `(ticker, field)`.
+- `memory` — straight read-through into the existing `analysis_store.py`. No new storage.
+- `reconciled` — `True` iff `reconciliation_log` has zero unresolved `BLOCKER` rows for `as_of_date`. Orchestrator (M3) refuses to dispatch agents when `False`.
 
 **Scope-in.**
-- Snapshot writer — assembles the bundle, computes content hash, persists to a snapshots table + filesystem-canonical JSON.
-- Snapshot reader — typed accessor for downstream agents.
-- Market-data cache layer — single canonical fetch path; agents never call yfinance/alpha_vantage directly during a cycle.
-- **Safety gate** — refusal-to-publish if `reconciliation_log` has unresolved BLOCKER rows for the as-of date.
-- CLI entrypoints to publish, list, and inspect snapshots.
+- `tradingagents/cycle/context.py` — the dataclass + `build_cycle_context(as_of_date) -> CycleContext` factory.
+- `tradingagents/cycle/prices.py` — `PriceCache` class, memoizes vendor calls per cycle, single fetch path.
+- A small CLI to materialise a cycle context for inspection: `python -m tradingagents.cycle.show --as-of YYYY-MM-DD`.
+- Reconciliation gate logic (already half-implemented in M1's `reconciliation_log`).
 
-**Scope-out.** Agent code that consumes the snapshot. That is M3+. The contract is what M2 ships; the consumers come later.
+**Scope-out.**
+- Persisting cycle contexts to disk or DB. They are ephemeral.
+- Content-hashing / replay. Deferred.
+- A separate "broker_state" view. The reconciliation gate already covers the only thing we'd use broker state for.
+- Agent code that consumes the context. That is M3+.
 
-**Dependencies.** M1 (ledger + reconciliation_log are the upstream).
+**Dependencies.** M1.
 
 **Exit criteria.**
-- Two consecutive runs of the snapshot service over identical inputs produce identical hashes.
-- A planted reconciliation BLOCKER causes the snapshot service to refuse to publish.
-- Latest snapshot is reproducibly readable from disk + DB.
-- A target test of the form "given snapshot_id X, return portfolio context" works without re-pulling any source.
+- `build_cycle_context(as_of_date)` returns a populated `CycleContext` for a date with no unresolved BLOCKER rows.
+- Same date called twice in one process returns equivalent objects (price cache hit on the second call).
+- A planted BLOCKER row in `reconciliation_log` flips `reconciled` to `False` without raising; the M3 orchestrator (when it lands) is the one that refuses to proceed.
+- Two consecutive sub-process runs produce identical `portfolio` payloads (determinism over the ledger half; prices may differ between runs and that is fine).
+
+**Future direction (not M2).** When a real consumer needs replay — likely M9 reflection or M10 backtest — we add: (a) content hashing of the dataclass, (b) a `cycle_snapshots` table keyed by hash, (c) filesystem-canonical JSON. That promotes `CycleContext` from ephemeral-per-process to versioned-per-cycle. Could even become its own project. For now, KISS.
 
 ---
 
 ## M3 — Portfolio Context (Orchestrator)
 
-**Goal.** Materialize the orchestrator's portfolio context block — holdings, mandate, risk budget, cash, tax lots — fed from the snapshot. Skeleton orchestrator that loads context but does not yet dispatch agents.
+**Goal.** Materialize the orchestrator's portfolio context block — holdings, mandate, risk budget, cash, tax lots — fed from `CycleContext`. Skeleton orchestrator that loads context but does not yet dispatch agents.
 
 **Scope-in.** Portfolio context model; mandate config (target weights, allowed asset classes, risk budget); cash + tax lot derivation from ledger; orchestrator entrypoint that loads + validates context.
 
@@ -107,7 +129,7 @@ Activity Statement Trades section.
 
 **Dependencies.** M1, M2.
 
-**Exit criteria.** Orchestrator loads a complete portfolio context for the live account from a snapshot and validates it against the mandate.
+**Exit criteria.** Orchestrator builds a `CycleContext` for the live account, derives a complete portfolio context, and validates it against the mandate.
 
 ---
 

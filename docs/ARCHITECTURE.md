@@ -9,10 +9,10 @@ A fully-managed agentic portfolio system. Stocks **and** ETFs. Pulls broker trut
 ## Target architecture
 
 ```
-[Trade ledger]   [Agent memory]   [Market data]
-        \             |               /
-         \            v              /
-          ----> Snapshot service <----
+[Trade ledger (M1)]      [Market data cache (M2)]      [Agent memory (existing)]
+        \                          |                              /
+         \                         v                             /
+          ----> CycleContext (assembled per cycle, M2) <---------
                        |
             [Stock module] | [ETF module]
                        v
@@ -25,9 +25,11 @@ A fully-managed agentic portfolio system. Stocks **and** ETFs. Pulls broker trut
                      Broker
 ```
 
+**Why this shape (KISS).** The original sketch imagined a four-source "Snapshot Service" with hash-addressable, immutable, persisted bundles. For one user, one account, one cycle a day, that is over-engineered. We need (1) coherence within a cycle, (2) a safety gate that refuses to dispatch agents on bad data, and (3) a price cache so 12+ Layer-1 ETF analysts don't each re-hit yfinance. That is a small dataclass plus a memoizing fetcher, not a service. When a real consumer needs to replay a past cycle (M9 reflection or M10 backtest harness), we promote `CycleContext` from ephemeral-per-process to versioned-per-cycle then. Could even spin out as its own project. For now, KISS.
+
 Three concerns, separated:
 
-1. **Data plane** — broker truth, market data, agent memory, snapshots. M1, M2 cover this.
+1. **Data plane** — broker truth (M1) and per-cycle assembly (M2). Cycle context is ephemeral; the ledger is the only persisted truth.
 2. **Agent plane** — per-asset analysis (stock, ETF), tactic council, synthesizer, risk, execution. M3–M6 cover this.
 3. **Operations plane** — live API, scheduler, reflection, observability. M7–M10 cover this.
 
@@ -88,7 +90,7 @@ ledger_pull --kind tcf              # today's executions
 ledger_pull --kind activity-daily   # yesterday's positions + FX
 ledger_snapshot --as-of YYYY-MM-DD  # rebuild FIFO snapshot
 ledger_reconcile --as-of YYYY-MM-DD --from-pull <activity_run_id>
-                                    # blocker => snapshot service refuses
+                                    # blocker => CycleContext.reconciled = False
 ```
 
 **Verification status (live).**
@@ -98,28 +100,41 @@ ledger_reconcile --as-of YYYY-MM-DD --from-pull <activity_run_id>
 - 63/64 positions reconcile clean for 2026-05-08 (0 INFO, 1 BLOCKER — Magallanes mutual fund opening balance pre-dates the Flex token).
 - Per-trade fields populated by live Flex pulls: `trade_dt`, `quantity_signed`, `trade_price`, `proceeds`, `ib_commission`, `fx_rate_to_base`, `currency`, `asset_class`, `isin`, `listing_exchange`, `buy_sell`, `open_close`. Settle date is in TCF (first observed pull was a Saturday so empty; populates on next trading day). `lot_id` is not exposed by IBKR's TCF; FIFO replay derives positions from `open_close` + chronological order. Per-trade taxes are not on the trade row by IBKR design — they appear in `ledger_cash_flows` as `WITHHOLDING_TAX` rows.
 
-### M2 — Snapshot Service [planned]
+### M2 — Cycle Context (KISS) [planned]
 
-**Why it exists.** Agents in M3+ need a coherent view across four sources at one moment in time: the trade ledger (M1), market data (existing dataflows wrapped in a cache), agent memory (existing `analysis_store`), and broker-reported state (latest Activity Flex pull). Without a snapshot, each agent queries each source whenever it runs and the views drift apart, breaking determinism. With a snapshot, every agent in a cycle reads from the same `snapshot_id` — same inputs, same outputs, replayable from disk.
+**Why it exists.** Agents in M3+ need a coherent view across the data sources at one moment in time. If each agent queries each source whenever it runs, the views drift — one sees Tuesday's prices, another sees Wednesday's positions, and decisions are made on inconsistent data. The fix: one assembled object per cycle that every agent reads from. Coherence within a cycle, plus a safety gate against bad data, plus a price cache. That's the entire job.
+
+**Why not a full Snapshot Service yet.** The earlier framing had hash-addressable bundles, a `snapshots` table, persisted JSON, and replay-from-disk. For one user, one cycle a day, that is premature. We do not yet have a consumer that needs replay. M9 (reflection) and M10 (backtest harness) are the realistic candidates — when they show up, we promote `CycleContext` then. Until then, KISS.
 
 **What it bundles.**
 
-- `portfolio_context` — holdings, cash, tax lots, mandate, risk budget. Derived from `positions_snapshot` + ledger.
-- `market_data` — close prices, intraday quotes, factor exposures, regime indicators for held instruments and the candidate universe. Sourced from a new market-data cache layer wrapping `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,...}`.
-- `agent_memory` — recent agent views, lessons learned, prior-cycle outcomes from `analysis_store.py`.
-- `broker_state` — latest broker-reported positions and cash from the most recent Activity Flex pull, used as a final cross-check.
-- `integrity` — flags showing the snapshot was built on reconciled data, prices are within the freshness window, no source missing.
+```python
+@dataclass(frozen=True)
+class CycleContext:
+    as_of_date: str
+    portfolio: PortfolioContext   # from ledger.db
+    prices: PriceCache            # memoizing wrapper over dataflows
+    memory: MemoryView            # read-through into analysis_store.py
+    reconciled: bool              # safety flag — False blocks dispatch
+```
+
+- `portfolio` — read directly from `positions_snapshot` + `ledger_trades`. M1 already provides everything needed.
+- `prices` — new thin layer wrapping `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,finnhub}` with per-cycle memoization on `(ticker, field)`. Single fetch path; agents never call vendors directly during a cycle.
+- `memory` — straight read-through into the existing `analysis_store.py`. No new storage.
+- `reconciled` — `True` iff `reconciliation_log` has zero unresolved `BLOCKER` rows for `as_of_date`. The M3 orchestrator (when it lands) refuses to dispatch agents when this is `False`.
 
 **Contract sketch.**
-- `snapshot_service.publish(as_of_date) → snapshot_id` — assembles the bundle, computes content hash, persists to a `snapshots` table + filesystem-canonical JSON. **Refuses to publish** if `reconciliation_log` has unresolved BLOCKER rows for the date.
-- `snapshot_service.read(snapshot_id) → Snapshot` — typed accessor returning an immutable bundle.
-- Market-data cache is the single fetch path for prices/factors during a cycle; agents never call vendors directly.
+- `build_cycle_context(as_of_date) -> CycleContext` — the factory. Pure assembly of existing data, no new persistence.
+- `CycleContext` is **ephemeral per process**. Not hashed, not stored, not replayable. That is a feature: lifecycle is obvious, no stale-snapshot bugs.
+- `tradingagents/cycle/show` CLI for human inspection of a freshly-built context.
 
-**This is the contract between the data plane (M1, M2) and the agent plane (M3+).** Layer 1 ETF analysts, the tactic council, the synthesizer, and risk/execution all read from snapshots, not from raw sources.
+**This is the contract between the data plane (M1, M2) and the agent plane (M3+).** Layer 1 ETF analysts, the tactic council, the synthesizer, and risk/execution all read from a single `CycleContext` instance per cycle, not from raw sources.
+
+**Future direction.** When a consumer needs replay (M9 reflection feeding back into agent memory, or M10 backtest replaying historical cycles deterministically), we add: (a) content hashing of `CycleContext`, (b) a `cycle_snapshots` table keyed by hash, (c) filesystem-canonical JSON bundle on disk. That promotes the type from ephemeral to versioned without breaking any caller — the dataclass shape stays the same. This is left as an explicit deferred decision, not a forgotten one.
 
 ### M3 — Portfolio Context (Orchestrator) [planned]
 
-**Purpose.** Materialize the orchestrator's portfolio context block — holdings, mandate, risk budget, cash, tax lots — fed from a snapshot. Skeleton orchestrator that loads context but does not yet dispatch agents.
+**Purpose.** Materialize the orchestrator's portfolio context block — holdings, mandate, risk budget, cash, tax lots — fed from `CycleContext`. Skeleton orchestrator that builds a `CycleContext`, validates it against the mandate, and refuses to dispatch when `cycle.reconciled is False`. Does not yet invoke agents.
 
 ### M4 — ETF Module (Layer 1 + 2) [planned]
 
@@ -191,7 +206,7 @@ All amounts persist twice when relevant: native currency at the trade, plus base
 
 - Flex token expired or revoked → `flex_client` raises `FlexError`, `flex_pulls.status = error`, no rows written.
 - Statement not yet ready (HTTP 200 with `Status=Warn ErrorCode=1019`) → `flex_client` polls with backoff, default ~1 minute.
-- Reconciliation BLOCKER → `ledger_reconcile` exits non-zero and writes BLOCKER rows; M2 snapshot service refuses to publish until resolved.
+- Reconciliation BLOCKER → `ledger_reconcile` exits non-zero and writes BLOCKER rows; M2 `build_cycle_context` returns a `CycleContext` with `reconciled=False`, and the M3 orchestrator refuses to dispatch agents on it.
 - Parser encounters malformed row → log + skip, do not abort the pull. Per-row resilience.
 
 ### Security model
@@ -261,7 +276,7 @@ TradingAgents-yagotobi/
 
 - Pull fails → `~/.tradingagents/ledger/flex_xml/<run_id>.xml` (raw response) + `flex_pulls.error_message`.
 - Ledger looks wrong → `sqlite3 ~/.tradingagents/db/ledger.db "SELECT * FROM ledger_trades WHERE symbol = '...'"`.
-- Snapshot disagrees with IBKR → `reconciliation_log` rows for the as-of date; root cause is usually a missed corporate action or a CSV-bootstrap gap.
+- Position snapshot disagrees with IBKR → `reconciliation_log` rows for the as-of date; root cause is usually a missed corporate action or a CSV-bootstrap gap.
 - Flex query returning no data → re-check the query in IBKR Account Management; it's user-configured and can be edited mid-flight.
 
 ## Living document
