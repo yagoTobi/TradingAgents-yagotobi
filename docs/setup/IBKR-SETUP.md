@@ -200,12 +200,47 @@ This is sensitive data (financial PII), but the token does **not** put assets at
 
 The token is bounded harm — read-only, no fund movement — but financial-data exposure is still serious. Treat leaks as P1.
 
+## Drift & Reconciliation
+
+The ledger is built two ways: by **replaying `ledger_trades` through FIFO** (→ `positions_snapshot`), and by **trusting the `OpenPositions` section of an Activity Flex pull** (broker-of-truth). These two should agree. When they don't, that's *drift*.
+
+### Why drift happens
+
+The IBKR Flex Web Service has a **365-day lookback cap**. No query, no token tier removes it. Anything you bought before that window is **never delivered as a trade row** — only as a position. FIFO replay therefore can't reconstruct it. Common scenarios:
+
+- Position purchased 2+ years ago — broker reports 732 shares, ledger shows 0 (no buy trade exists).
+- CSV backfill covered only one year — broker reports more than ledger replay can derive.
+- Symbol transferred in from another broker — IBKR has no buy trade for it at all.
+
+### Inspecting drift
+
+```bash
+tradingagents ledger show drift             # diff vs latest activity pull
+tradingagents ledger show drift --json      # machine-readable
+tradingagents ledger show drift --date 2026-05-08
+```
+
+The output classifies each mismatched symbol with a likely cause: `no trades in ledger (pre-Flex purchase?)`, `trade history incomplete`, `broker only — no ledger trades`, `ledger only — broker doesn't report`.
+
+### Fixing drift (in order of preference)
+
+1. **Drop a multi-year Activity Statement CSV in `IBKR-Sample/`** and re-run `tradingagents/storage/ledger_backfill_csv.py`. Pull from IBKR Client Portal → Reports → Statements → Activity → custom date range covering pre-Flex history. Idempotent — natural keys collide and `INSERT OR IGNORE` skips duplicates.
+2. **Manual opening-balance trade rows** with `source=manual` for orphan positions the CSV doesn't cover. See M1 residual notes in `.planning/PROJECT.md`.
+3. **Wait for M7** (`ib_async` via TWS / IB Gateway). The Flex 365-day cap goes away there — TWS exposes full account history.
+
+### Operational guidance
+
+Drift is **expected** for accounts older than ~1 year. The reconciliation flag (`reconciled=True/False`) only blocks orchestrator dispatch when integrity is broken, not when historical cost basis is incomplete. M2's `CycleContext` and M3's orchestrator both treat current broker positions as authoritative regardless of replay state — see `docs/ARCHITECTURE.md`.
+
+For agent-level analysis (M4+), the broker `positions_snapshot` is the source of truth. Cost-basis accuracy from FIFO replay is only required when realized P/L attribution matters (M9 reflection, M10 backtest).
+
 ## Reference: file paths
 
 - `.env` — local secrets (gitignored).
 - `.env.example` — template (committed).
 - `tradingagents/dataflows/ibkr/flex_client.py` — connector, redaction, polling.
 - `tradingagents/storage/ledger_pull.py` — CLI entrypoint.
+- `cli/ledger.py` — `tradingagents ledger {pull,snapshot,reconcile,refresh,show}` user-facing CLI.
 - `~/.tradingagents/db/ledger.db` — append-only ledger.
 - `~/.tradingagents/ledger/flex_xml/` — raw XML archive.
 - `flex_pulls` table — per-pull audit trail.

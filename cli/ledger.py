@@ -249,20 +249,7 @@ def show_drift(
             "WHERE status = 'ok' AND query_id != 0 AND position_count > 0 "
             "ORDER BY pulled_at DESC LIMIT 1"
         ).fetchone()
-        # latest snapshot date is needed only as fallback when broker XML has no report_date
         latest_snap_date = _latest_snapshot_date(conn, account)
-
-        zero_trade_symbols = {
-            r["symbol"]
-            for r in conn.execute(
-                "SELECT DISTINCT p.symbol FROM positions_snapshot p "
-                "WHERE p.as_of_date = ? AND NOT EXISTS ("
-                "  SELECT 1 FROM ledger_trades t "
-                "  WHERE t.con_id = p.con_id AND t.account_id = p.account_id"
-                ")",
-                (as_of,),
-            ).fetchall()
-        }
 
     if not pull_row:
         console.print(
@@ -568,6 +555,32 @@ def _latest_activity_pull_run_id(conn: sqlite3.Connection, daily_query_id: Optio
     return row["run_id"] if row else None
 
 
+def _pull_kinds(
+    kinds: list[str],
+    *,
+    query_id: Optional[int] = None,
+    dry_run: bool = False,
+    verbose: bool = False,
+    abort_on_failure: bool = False,
+) -> int:
+    """Run ledger_pull.main for each kind. Returns OR'd rc (or first nonzero if abort_on_failure)."""
+    rc_total = 0
+    for k in kinds:
+        argv = ["--kind", k]
+        if query_id is not None:
+            argv += ["--query-id", str(query_id)]
+        if dry_run:
+            argv += ["--dry-run"]
+        if verbose:
+            argv += ["--verbose"]
+        console.rule(f"[bold cyan]pull --kind {k}")
+        rc = _ledger_pull_mod.main(argv)
+        if rc != 0 and abort_on_failure:
+            return rc
+        rc_total |= rc
+    return rc_total
+
+
 @ledger_app.command("pull")
 def cmd_pull(
     kind: Optional[str] = typer.Option(
@@ -585,19 +598,8 @@ def cmd_pull(
     else:
         kinds = [kind]
 
-    rc_total = 0
-    for k in kinds:
-        argv = ["--kind", k]
-        if query_id is not None:
-            argv += ["--query-id", str(query_id)]
-        if dry_run:
-            argv += ["--dry-run"]
-        if verbose:
-            argv += ["--verbose"]
-        console.rule(f"[bold cyan]pull --kind {k}")
-        rc = _ledger_pull_mod.main(argv)
-        rc_total |= rc
-    raise typer.Exit(code=rc_total)
+    rc = _pull_kinds(kinds, query_id=query_id, dry_run=dry_run, verbose=verbose)
+    raise typer.Exit(code=rc)
 
 
 @ledger_app.command("snapshot")
@@ -677,15 +679,10 @@ def cmd_refresh(
     as_of = as_of or _dt.date.today().isoformat()
 
     if not skip_pull:
-        for k in ("tcf", "activity-daily"):
-            console.rule(f"[bold cyan]pull --kind {k}")
-            argv = ["--kind", k]
-            if verbose:
-                argv += ["--verbose"]
-            rc = _ledger_pull_mod.main(argv)
-            if rc != 0:
-                console.print(f"[red]pull --kind {k} failed (rc={rc}). Aborting refresh.[/red]")
-                raise typer.Exit(code=rc)
+        rc = _pull_kinds(["tcf", "activity-daily"], verbose=verbose, abort_on_failure=True)
+        if rc != 0:
+            console.print(f"[red]pull failed (rc={rc}). Aborting refresh.[/red]")
+            raise typer.Exit(code=rc)
 
     console.rule(f"[bold cyan]snapshot --account {account} --as-of {as_of}")
     rc = _ledger_snapshot_mod.main(["--account", account, "--as-of", as_of] + (["--verbose"] if verbose else []))

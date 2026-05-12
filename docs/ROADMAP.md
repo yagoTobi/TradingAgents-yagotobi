@@ -6,7 +6,7 @@ Data plane first, agents second. IBKR broker truth flows through a reconciliatio
 
 ## Phases
 
-- [x] **Phase 1: Trade Ledger (M1)** - IBKR Flex ingestion, append-only ledger, FIFO lot tracking — SHIPPED
+- [x] **Phase 1: Trade Ledger (M1)** - IBKR Flex ingestion, append-only ledger, FIFO lot tracking — SHIPPED (drift residual deferred to M7, see `.planning/SIDEQUESTS.md` SQ-0)
 - [ ] **Phase 2: Cycle Context (M2)** - Ephemeral `CycleContext` dataclass + factory + `cycle/show` CLI
 - [ ] **Phase 3: Orchestrator & Mandate (M3)** - Reconciliation gate, mandate validation, dispatch guard
 - [ ] **Phase 4: ETF Analyst Pool (M4)** - 6-analyst parallel council per ETF + Layer 2 tactic aggregation

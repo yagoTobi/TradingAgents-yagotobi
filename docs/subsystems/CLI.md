@@ -2,7 +2,7 @@
 # CLI
 
 **Status**: shipped
-**Graph communities**: 9 (CLI User Selection), 18 (Position Snapshot Replay), 22 (Ledger Position Reconcile), 24 (Flex Pull CLI), 28 (Activity CSV Backfill CLI)
+**Graph communities**: 4 (CLI Run Loop & MessageBuffer), 10 (CLI User Selection), 17 (Ledger CLI + LedgerStore — same community since `cli/ledger.py` mounted), 24 (Flex Pull CLI), 28 (Activity CSV Backfill CLI)
 
 ## Purpose
 
@@ -11,7 +11,7 @@ The CLI is the primary interface to TradingAgents. The web UI (`tradingagents-we
 There are two CLI families:
 
 - **Interactive analysis CLI** — `tradingagents` (Typer app). Wizard-style prompts for ticker, date, analysts, LLM provider, and depth, then runs the multi-agent graph under a Rich live layout.
-- **Ledger CLIs** — four `python -m` entrypoints (`ledger_pull`, `ledger_backfill_csv`, `ledger_snapshot`, `ledger_reconcile`) plus a read-only inspection CLI mounted under `tradingagents ledger show ...`.
+- **Ledger CLI** — `tradingagents ledger ...` Typer sub-app for the daily IBKR workflow (`pull`, `snapshot`, `reconcile`, `refresh`, `show {positions,trades,drift,summary}`). Each write subcommand delegates to the corresponding `tradingagents.storage.ledger_*` module's `main(argv)` so behavior is identical to the older `python -m` invocations, which remain supported.
 
 ## CLI surface map
 
@@ -19,14 +19,19 @@ There are two CLI families:
 |---------|--------|---------|
 | `tradingagents` | `cli.main:app` | Typer root app (entry point in `pyproject.toml [project.scripts]`). |
 | `tradingagents analyze [TICKER]` | `cli.main.analyze` | Run a multi-agent analysis. Optional ticker positional skips the ticker prompt. |
+| `tradingagents ledger pull [--kind ...]` | `cli.ledger.cmd_pull` | Pull Flex Query into `ledger.db`. Default: `tcf` + `activity-daily`. |
+| `tradingagents ledger snapshot --as-of ...` | `cli.ledger.cmd_snapshot` | Rebuild `positions_snapshot` for one `(account, as-of)` via FIFO replay. |
+| `tradingagents ledger reconcile --as-of ...` | `cli.ledger.cmd_reconcile` | Diff ledger-derived vs broker-reported positions. |
+| `tradingagents ledger refresh [--as-of ...]` | `cli.ledger.cmd_refresh` | One-shot: pull → snapshot → reconcile (default `--as-of` is today). |
 | `tradingagents ledger show positions` | `cli.ledger.show_positions` | Read-only: open positions from latest (or `--date`) snapshot. |
 | `tradingagents ledger show trades` | `cli.ledger.show_trades` | Read-only: rows from `ledger_trades` with optional symbol/since/account filters. |
+| `tradingagents ledger show drift` | `cli.ledger.show_drift` | Read-only: ledger-derived vs latest broker positions diff with cause hints. |
 | `tradingagents ledger show summary` | `cli.ledger.show_summary` | One-screen overview: NAV (cost basis), allocation, last pull, last reconciliation. |
 | `tradingagents-web` | `web.backend.main:start` | FastAPI server for the secondary web viewer. |
-| `python -m tradingagents.storage.ledger_pull --kind tcf\|activity-daily\|activity-ytd` | `tradingagents/storage/ledger_pull.py` | Pull a Flex Query from IBKR and persist to `ledger.db`. |
-| `python -m tradingagents.storage.ledger_backfill_csv --path ...` | `tradingagents/storage/ledger_backfill_csv.py` | One-time bootstrap from Activity Statement CSVs. |
-| `python -m tradingagents.storage.ledger_snapshot --account U... --as-of ...` | `tradingagents/storage/ledger_snapshot.py` | Replay FIFO into `positions_snapshot` for one (account, date). |
-| `python -m tradingagents.storage.ledger_reconcile --account U... --as-of ... --from-pull RUN_ID` | `tradingagents/storage/ledger_reconcile.py` | Diff ledger-derived vs broker-reported positions. |
+| `python -m tradingagents.storage.ledger_pull --kind tcf\|activity-daily\|activity-ytd` | `tradingagents/storage/ledger_pull.py` | Direct module entrypoint (still supported; cron-friendly). |
+| `python -m tradingagents.storage.ledger_backfill_csv --path ...` | `tradingagents/storage/ledger_backfill_csv.py` | One-time bootstrap from Activity Statement CSVs. Not exposed via the `tradingagents ledger` sub-app — bootstrap is a deliberate one-shot operation. |
+| `python -m tradingagents.storage.ledger_snapshot --account U... --as-of ...` | `tradingagents/storage/ledger_snapshot.py` | Direct module entrypoint. |
+| `python -m tradingagents.storage.ledger_reconcile --account U... --as-of ... --from-pull RUN_ID` | `tradingagents/storage/ledger_reconcile.py` | Direct module entrypoint. |
 
 The two `[project.scripts]` entries (`tradingagents`, `tradingagents-web`) are installed by `pip install -e .` against `pyproject.toml`.
 
@@ -66,19 +71,31 @@ The graph is streamed via `graph.graph.stream(init_agent_state, **args)`. `updat
 
 The `MessageBuffer` class is the single source of truth for live UI state. Its `init_for_analysis(selected_analysts)` builds `agent_status` and `report_sections` dynamically from the chosen analyst keys plus four fixed teams; `_processed_message_ids` deduplicates LangChain message IDs so a chunk replayed twice doesn't double-count.
 
-### Read-only ledger inspection (`tradingagents ledger show ...`)
+### Ledger sub-app (`tradingagents ledger ...`)
 
-`cli/ledger.py` defines a `ledger_app` Typer sub-app mounted onto the root via `app.add_typer(ledger_app, name="ledger")` at the bottom of `cli/main.py`. It opens `ledger.db` through the shared `tradingagents.storage.ledger_store.open_db()` and never writes. Three commands:
+`cli/ledger.py` defines a `ledger_app` Typer sub-app mounted onto the root via `app.add_typer(ledger_app, name="ledger")` at the bottom of `cli/main.py`. It opens `ledger.db` through the shared `tradingagents.storage.ledger_store.open_db()`. The graph confirms `cli/ledger.py` clusters in community 17 with `ledger_store.py` — the read commands query SQL directly, and the write commands delegate to the storage-layer `main(argv)` entrypoints to keep behavior identical to `python -m`.
+
+**Account resolution.** Write commands resolve the account id in this order: `--account` flag → `IBKR_ACCOUNT_ID` env var → most-traded `account_id` inferred from `ledger_trades`. None of those resolving exits with code 2 and a loud red error so the user can never silently operate on the wrong account. Read commands accept `--account` as an optional filter only.
+
+**Read commands** (`tradingagents ledger show ...`):
 
 - `show positions [--date YYYY-MM-DD] [--account U...] [--top N] [--json]` — pulls from `positions_snapshot`, sorted by cost basis. Defaults to the latest snapshot date.
 - `show trades [--symbol X] [--since YYYY-MM-DD] [--account U...] [--limit N] [--json]` — paged window over `ledger_trades`, default limit 50, newest first.
+- `show drift [--date ...] [--account ...] [--json]` — re-parses the latest Activity Flex pull's `OpenPositions` against `positions_snapshot` and lists symbols where qty disagrees, with a cause hint (`broker only`, `ledger only`, `no trades in ledger (pre-Flex purchase?)`, `trade history incomplete`). Pure inspection; writes nothing.
 - `show summary [--date ...] [--account ...] [--json]` — single-screen NAV (cost basis), allocation by asset class, last `flex_pulls` row, and reconciliation status for the date.
 
-All three accept `--json` for programmatic consumption.
+All four accept `--json` for programmatic consumption.
 
-## Ledger CLIs
+**Write commands** (delegated to storage-layer `main()` so flags map 1:1 with the `python -m` form):
 
-Each ledger CLI is invoked via `python -m tradingagents.storage.<name>`. They all call `load_dotenv()` before any imports that touch `default_config`, so `.env` values for the IBKR token and three query IDs are picked up automatically. See [M1-LEDGER.md](M1-LEDGER.md) for storage internals and [`docs/setup/IBKR-SETUP.md`](../setup/IBKR-SETUP.md) for env wiring.
+- `pull [--kind {tcf|activity-daily|activity-ytd}] [--query-id N] [--dry-run] [-v]` — when `--kind` is omitted, pulls the daily set (`tcf` + `activity-daily`) by calling `_pull_kinds()` once.
+- `snapshot --as-of YYYY-MM-DD [--account U...] [-v]` — invokes `tradingagents.storage.ledger_snapshot.main(argv)`.
+- `reconcile --as-of YYYY-MM-DD [--account U...] [--from-pull RUN_ID | --from-csv PATH] [-v]` — when neither `--from-pull` nor `--from-csv` is given, the CLI auto-resolves to the latest successful Activity Daily pull from `flex_pulls` and prints the chosen `run_id` for transparency.
+- `refresh [--as-of YYYY-MM-DD] [--account U...] [--skip-pull] [-v]` — one-shot: `_pull_kinds(["tcf", "activity-daily"], abort_on_failure=True)` → `ledger_snapshot.main` → `ledger_reconcile.main` against the just-pulled `run_id`. Default `--as-of` is today.
+
+## Ledger CLIs (`python -m`)
+
+The four `python -m tradingagents.storage.<name>` entrypoints predate the sub-app and remain supported — they are what the sub-app delegates to. They all call `load_dotenv()` before any imports that touch `default_config`, so `.env` values for the IBKR token and three query IDs are picked up automatically. See [M1-LEDGER.md](M1-LEDGER.md) for storage internals and [`docs/setup/IBKR-SETUP.md`](../setup/IBKR-SETUP.md) for env wiring.
 
 ### `ledger_pull` (community 24)
 
@@ -136,9 +153,13 @@ python -m tradingagents.storage.ledger_reconcile --account U... --as-of YYYY-MM-
 | `--checkpoint` | `tradingagents analyze` | Sets `config["checkpoint_enabled"] = True`; LangGraph saves state after each node so a crashed run can resume. |
 | `--clear-checkpoints` | `tradingagents analyze` | Calls `clear_all_checkpoints(DEFAULT_CONFIG["data_cache_dir"])` before starting; prints `Cleared N checkpoint(s).` |
 | `--quick` | `tradingagents analyze` | Skips every prompt that has a sensible default (today, all four analysts, depth 1, English, default LLM). |
-| `--dry-run` | `ledger_pull`, `ledger_backfill_csv` | Parse-only; never opens a write transaction. |
-| `--verbose` / `-v` | every ledger CLI | Logging level `DEBUG` instead of `INFO`. |
-| `--db` | every ledger CLI | Override the ledger DB path (forwarded to `ledger_store.open_db`); useful for tests against a tmpfile DB. |
+| `--dry-run` | `tradingagents ledger pull`, `python -m ... ledger_pull`, `python -m ... ledger_backfill_csv` | Parse-only; never opens a write transaction. |
+| `--verbose` / `-v` | every ledger command (sub-app and `python -m`) | Logging level `DEBUG` instead of `INFO`. |
+| `--db` | every `python -m` ledger entrypoint | Override the ledger DB path (forwarded to `ledger_store.open_db`); useful for tests against a tmpfile DB. The sub-app currently uses the default DB path. |
+| `--account` / `-a` | every `tradingagents ledger` command | Read commands: optional filter. Write commands: explicit override of the resolution chain (`--account` → `IBKR_ACCOUNT_ID` → DB inference). |
+| `--as-of` / `-d` | `ledger snapshot/reconcile/refresh`, `ledger show positions/drift/summary` | Date scope. Required for snapshot/reconcile, defaults to latest/today elsewhere. |
+| `--from-pull` / `--from-csv` | `ledger reconcile` | Source for broker positions. Mutually exclusive; auto-resolves to the latest activity-daily pull when both are omitted. |
+| `--skip-pull` | `ledger refresh` | Skip step 1 (Flex pull); only re-run snapshot + reconcile. |
 | `--json` | `tradingagents ledger show *` | Emit JSON instead of a Rich table. |
 
 ## Code map
@@ -151,7 +172,7 @@ python -m tradingagents.storage.ledger_reconcile --account U... --as-of YYYY-MM-
 | `cli/config.py` | `CLI_CONFIG` dict — announcements URL, timeout, fallback. |
 | `cli/models.py` | `AnalystType` enum (`market`/`social`/`news`/`fundamentals`). |
 | `cli/stats_handler.py` | `StatsCallbackHandler` — LangChain callback that counts LLM calls, tool calls, tokens, and USD cost via `tradingagents.llm_clients.pricing.compute_cost`. |
-| `cli/ledger.py` | `ledger_app` Typer sub-app: `show positions`, `show trades`, `show summary`. Read-only. |
+| `cli/ledger.py` | `ledger_app` Typer sub-app. Read commands (`show positions/trades/drift/summary`) query `ledger.db` directly; write commands (`pull`, `snapshot`, `reconcile`, `refresh`) delegate to `tradingagents.storage.ledger_*.main(argv)`. Account resolution via `_resolve_account()`; multi-kind pulls via `_pull_kinds()`. |
 | `cli/static/welcome.txt` | ASCII banner rendered at the top of `get_user_selections`. |
 | `cli/__init__.py` | Suppresses LangChain pending-deprecation warnings on import. |
 | `tradingagents/storage/ledger_pull.py` | Live Flex pull CLI. |
@@ -164,27 +185,33 @@ python -m tradingagents.storage.ledger_reconcile --account U... --as-of YYYY-MM-
 
 The expected daily sequence is shown below; M8 will eventually schedule it but today it is run by hand. See [`docs/setup/IBKR-SETUP.md`](../setup/IBKR-SETUP.md) for the env vars these commands rely on and [M1-LEDGER.md](M1-LEDGER.md) for what each step writes to the database.
 
+The one-shot form (recommended for interactive use):
+
 ```
-# 1. Today's executions (if any)
-python -m tradingagents.storage.ledger_pull --kind tcf
-
-# 2. Yesterday's positions, cash flows, FX
-python -m tradingagents.storage.ledger_pull --kind activity-daily
-
-# 3. Rebuild FIFO snapshot for the as-of date
-python -m tradingagents.storage.ledger_snapshot \
-    --account U12126276 --as-of YYYY-MM-DD
-
-# 4. Reconcile against broker positions from the activity-daily pull
-python -m tradingagents.storage.ledger_reconcile \
-    --account U12126276 --as-of YYYY-MM-DD \
-    --from-pull <activity_run_id_from_step_2>
-
-# 5. Sanity-check from the same shell
-tradingagents ledger show summary --account U12126276
+tradingagents ledger refresh
+# pull tcf + activity-daily → snapshot --as-of today → reconcile against the new pull
 ```
 
-A non-zero exit from step 4 (`BLOCKER` rows) is intentionally loud — downstream M2 `build_cycle_context` returns `reconciled=False` when the `reconciliation_log` rows for that date are anything other than all-OK.
+The expanded form (still the only path for cron until M8 lands a scheduler):
+
+```
+# 1. Today's executions (if any) + yesterday's positions, cash flows, FX
+tradingagents ledger pull            # default kinds: tcf + activity-daily
+
+# 2. Rebuild FIFO snapshot for the as-of date
+tradingagents ledger snapshot --as-of YYYY-MM-DD
+
+# 3. Reconcile against broker positions from the activity-daily pull
+tradingagents ledger reconcile --as-of YYYY-MM-DD     # auto-resolves --from-pull
+
+# 4. Sanity-check from the same shell
+tradingagents ledger show summary
+tradingagents ledger show drift              # explains any residual mismatches
+```
+
+The `python -m tradingagents.storage.ledger_*` forms remain supported and behave identically — the sub-app delegates to them. Use whichever is more convenient.
+
+A non-zero exit from step 3 (`BLOCKER` rows) is intentionally loud — downstream M2 `build_cycle_context` returns `reconciled=False` when the `reconciliation_log` rows for that date are anything other than all-OK.
 
 ## Where to look when something breaks
 

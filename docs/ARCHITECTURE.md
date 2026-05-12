@@ -4,7 +4,7 @@ This is the global system reference. It explains what each subsystem does, how t
 
 ## What we are building
 
-A fully-managed agentic portfolio system. Stocks **and** ETFs. Pulls broker truth from Interactive Brokers. Produces a rebalancing plan plus trade list per cycle. Today's TradingAgents codebase (single-asset, single-decision research pipeline) is the seed; the ten roadmap milestones expand it into the target system.
+A fully-managed agentic portfolio system. Stocks **and** ETFs. Pulls broker truth from Interactive Brokers. Produces a rebalancing plan plus trade list per cycle. Today's TradingAgents codebase (single-asset, single-decision research pipeline) is the seed; six roadmap milestones (M1–M6, see [`ROADMAP.md`](ROADMAP.md)) expand it into the v1 data+agent MVP. Live broker, scheduling, reflection, and observability are explicit deferred work — listed under [Beyond v1](#beyond-v1) below, not yet milestone-scoped.
 
 ## Target architecture
 
@@ -31,7 +31,7 @@ Three concerns, separated:
 
 1. **Data plane** — broker truth (M1) and per-cycle assembly (M2). Cycle context is ephemeral; the ledger is the only persisted truth.
 2. **Agent plane** — per-asset analysis (stock, ETF), tactic council, synthesizer, risk, execution. M3–M6 cover this.
-3. **Operations plane** — live API, scheduler, reflection, observability. M7–M10 cover this.
+3. **Operations plane** — live API, scheduler, reflection, observability. Not in v1; see [Beyond v1](#beyond-v1).
 
 ## Subsystem reference
 
@@ -45,7 +45,7 @@ Branch: `feature/m1-trade-ledger`. Append-only IBKR ground truth: trades, positi
 
 **Why it exists.** Agents in M3+ need a coherent view across the data sources at one moment in time. If each agent queries each source whenever it runs, the views drift — one sees Tuesday's prices, another sees Wednesday's positions, and decisions are made on inconsistent data. The fix: one assembled object per cycle that every agent reads from. Coherence within a cycle, plus a safety gate against bad data, plus a price cache. That's the entire job.
 
-**Why not a full Snapshot Service yet.** The earlier framing had hash-addressable bundles, a `snapshots` table, persisted JSON, and replay-from-disk. For one user, one cycle a day, that is premature. We do not yet have a consumer that needs replay. M9 (reflection) and M10 (backtest harness) are the realistic candidates — when they show up, we promote `CycleContext` then. Until then, KISS.
+**Why not a full Snapshot Service yet.** The earlier framing had hash-addressable bundles, a `snapshots` table, persisted JSON, and replay-from-disk. For one user, one cycle a day, that is premature. We do not yet have a consumer that needs replay. The realistic candidates are post-v1 reflection (cross-cycle learning) and a backtest harness — when those show up under [Beyond v1](#beyond-v1), we promote `CycleContext` then. Until then, KISS.
 
 **What it bundles.**
 
@@ -71,7 +71,7 @@ class CycleContext:
 
 **This is the contract between the data plane (M1, M2) and the agent plane (M3+).** Layer 1 ETF analysts, the tactic council, the synthesizer, and risk/execution all read from a single `CycleContext` instance per cycle, not from raw sources.
 
-**Future direction.** When a consumer needs replay (M9 reflection feeding back into agent memory, or M10 backtest replaying historical cycles deterministically), we add: (a) content hashing of `CycleContext`, (b) a `cycle_snapshots` table keyed by hash, (c) filesystem-canonical JSON bundle on disk. That promotes the type from ephemeral to versioned without breaking any caller — the dataclass shape stays the same. This is left as an explicit deferred decision, not a forgotten one.
+**Future direction.** When a consumer needs replay (post-v1 reflection feeding back into agent memory, or a backtest harness replaying historical cycles deterministically), we add: (a) content hashing of `CycleContext`, (b) a `cycle_snapshots` table keyed by hash, (c) filesystem-canonical JSON bundle on disk. That promotes the type from ephemeral to versioned without breaking any caller — the dataclass shape stays the same. This is left as an explicit deferred decision, not a forgotten one. See [Beyond v1](#beyond-v1).
 
 ### M3 — Portfolio Context (Orchestrator) [planned]
 
@@ -95,21 +95,14 @@ The existing single-asset pipeline (`tradingagents/agents/`, `tradingagents/grap
 
 **Purpose.** Risk council stress-tests the proposed portfolio (Aggressive / Neutral / Safe perspectives); execution agent produces a rebalancing plan + trade list with cost estimates. Paper-only — no orders sent.
 
-### M7 — IBKR Live API [planned]
+## Beyond v1
 
-**Purpose.** Replace nightly Flex pull as ledger truth source with live TWS / IB Gateway via `ib_async`. Live fills, position events, real-time reconciliation. Live order submission gated behind explicit toggle.
+These are explicit deferred concerns, not yet milestone-scoped in [`ROADMAP.md`](ROADMAP.md). Listed here so they are not forgotten and so v1 design choices keep the door open.
 
-### M8 — Cycle Cadence & Triggering [planned]
-
-**Purpose.** Decide when the system runs. Calendar trigger? Drift threshold? Event-driven (large flow, regime shift, mandate breach)? Wires the daily flow above into a scheduler.
-
-### M9 — Memory & Reflection Extension [planned]
-
-**Purpose.** Cross-cycle learning over portfolio outcomes (not just per-stock), feeding back into agent memory.
-
-### M10 — Observability & Quality [planned]
-
-**Purpose.** Eval harness for portfolio decisions. Metrics, dashboards, alerting on drift / tracking error / mandate breaches. Backtest harness against historical ledger.
+- **Live IBKR API.** Replace nightly Flex pull as ledger truth source with live TWS / IB Gateway via `ib_async`. Live fills, position events, real-time reconciliation. Live order submission gated behind explicit toggle. Tracked in `.planning/SIDEQUESTS.md` (SQ-0 drift residual is the first symptom this would solve).
+- **Cycle cadence & triggering.** Decide when the system runs. Calendar trigger, drift threshold, or event-driven (large flow, regime shift, mandate breach). Wires the daily flow into a scheduler.
+- **Memory & reflection extension.** Cross-cycle learning over portfolio outcomes (not just per-stock), feeding back into agent memory. First realistic consumer of a versioned `CycleContext`.
+- **Observability & quality.** Eval harness for portfolio decisions. Metrics, dashboards, alerting on drift / tracking error / mandate breaches. Backtest harness against historical ledger. Second realistic consumer of versioned `CycleContext`.
 
 ## Cross-cutting concerns
 
@@ -117,7 +110,7 @@ The existing single-asset pipeline (`tradingagents/agents/`, `tradingagents/grap
 
 Two SQLite DBs:
 
-- `~/.tradingagents/db/analyses.db` — research run index (M0 / pre-existing). Read/write churn from agent runs. Overwriting rows here is fine.
+- `~/.tradingagents/db/analyses.db` — research run index (pre-existing upstream). Read/write churn from agent runs. Overwriting rows here is fine.
 - `~/.tradingagents/db/ledger.db` — broker-of-truth ledger. Append-only. Audit-sensitive. Mutations require compensating rows, not UPDATEs.
 
 Separation limits blast radius. A bug in agent code cannot corrupt the ledger; a ledger-schema migration cannot break agent runs.
@@ -165,13 +158,11 @@ See `docs/setup/IBKR-SETUP.md` for full security guidance.
 ```
 TradingAgents-yagotobi/
 ├── docs/
-│   ├── ROADMAP.md                   # M1–M10 milestone scoping (durable)
+│   ├── ROADMAP.md                   # M1–M6 milestone scoping (durable)
 │   ├── ARCHITECTURE.md              # this file — global system reference
 │   ├── ONBOARDING.md                # day-1 setup → first run → first Flex pull
-│   ├── GLOSSARY.md                  # domain & code terminology
 │   ├── subsystems/                  # per-subsystem deep dives
-│   ├── setup/IBKR-SETUP.md          # token + query ID setup, security notes
-│   └── decisions/                   # ADRs (see ADR-001-cyclecontext-vs-snapshot.md)
+│   └── setup/IBKR-SETUP.md          # token + query ID setup, security notes
 ├── .env.example                     # all env-var slots (committed)
 ├── .env                             # actual secrets (gitignored)
 ├── IBKR-Sample/                     # historical Activity Statement CSVs (bootstrap fixtures)
