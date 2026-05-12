@@ -52,6 +52,7 @@ from cli.utils import (
 )
 from cli.announcements import fetch_announcements, display_announcements
 from cli.stats_handler import StatsCallbackHandler
+from cli.ledger import ledger_app
 
 console = Console()
 
@@ -487,8 +488,17 @@ def update_display(layout, spinner_text=None, stats_handler=None, start_time=Non
     layout["footer"].update(Panel(stats_table, border_style="grey50"))
 
 
-def get_user_selections():
-    """Get all user selections before starting the analysis display."""
+def get_user_selections(
+    preset_ticker: Optional[str] = None,
+    quick: bool = False,
+):
+    """Get all user selections before starting the analysis display.
+
+    ``preset_ticker`` skips the ticker prompt. ``quick`` skips every prompt
+    that has a sensible default and uses today's date, the four-analyst
+    team, medium research depth, English output, and the configured default
+    LLM provider/models.
+    """
     # Display ASCII art welcome message
     with open(Path(__file__).parent / "static" / "welcome.txt", "r", encoding="utf-8") as f:
         welcome_ascii = f.read()
@@ -527,70 +537,109 @@ def get_user_selections():
         return Panel(box_content, border_style="blue", padding=(1, 2))
 
     # Step 1: Ticker symbol
-    console.print(
-        create_question_box(
-            "Step 1: Ticker Symbol",
-            "Enter the exact ticker symbol to analyze, including exchange suffix when needed (examples: SPY, CNC.TO, 7203.T, 0700.HK)",
-            "SPY",
+    if preset_ticker:
+        selected_ticker = preset_ticker.upper()
+        console.print(f"[green]Ticker:[/green] {selected_ticker} [dim](from CLI argument)[/dim]")
+    else:
+        console.print(
+            create_question_box(
+                "Step 1: Ticker Symbol",
+                "Enter the exact ticker symbol to analyze, including exchange suffix when needed (examples: SPY, CNC.TO, 7203.T, 0700.HK)",
+                "SPY",
+            )
         )
-    )
-    selected_ticker = get_ticker()
+        selected_ticker = get_ticker()
 
     # Step 2: Analysis date
     default_date = datetime.datetime.now().strftime("%Y-%m-%d")
-    console.print(
-        create_question_box(
-            "Step 2: Analysis Date",
-            "Enter the analysis date (YYYY-MM-DD)",
-            default_date,
+    if quick:
+        analysis_date = default_date
+        console.print(f"[green]Analysis date:[/green] {analysis_date} [dim](--quick default)[/dim]")
+    else:
+        console.print(
+            create_question_box(
+                "Step 2: Analysis Date",
+                "Enter the analysis date (YYYY-MM-DD)",
+                default_date,
+            )
         )
-    )
-    analysis_date = get_analysis_date()
+        analysis_date = get_analysis_date()
 
     # Step 3: Output language
-    console.print(
-        create_question_box(
-            "Step 3: Output Language",
-            "Select the language for analyst reports and final decision"
+    if quick:
+        output_language = "English"
+        console.print(f"[green]Output language:[/green] {output_language} [dim](--quick default)[/dim]")
+    else:
+        console.print(
+            create_question_box(
+                "Step 3: Output Language",
+                "Select the language for analyst reports and final decision"
+            )
         )
-    )
-    output_language = ask_output_language()
+        output_language = ask_output_language()
 
     # Step 4: Select analysts
-    console.print(
-        create_question_box(
-            "Step 4: Analysts Team", "Select your LLM analyst agents for the analysis"
+    if quick:
+        selected_analysts = [
+            AnalystType.MARKET,
+            AnalystType.SOCIAL,
+            AnalystType.NEWS,
+            AnalystType.FUNDAMENTALS,
+        ]
+        console.print(
+            f"[green]Selected analysts:[/green] {', '.join(a.value for a in selected_analysts)} [dim](--quick default: all)[/dim]"
         )
-    )
-    selected_analysts = select_analysts()
-    console.print(
-        f"[green]Selected analysts:[/green] {', '.join(analyst.value for analyst in selected_analysts)}"
-    )
+    else:
+        console.print(
+            create_question_box(
+                "Step 4: Analysts Team", "Select your LLM analyst agents for the analysis"
+            )
+        )
+        selected_analysts = select_analysts()
+        console.print(
+            f"[green]Selected analysts:[/green] {', '.join(analyst.value for analyst in selected_analysts)}"
+        )
 
     # Step 5: Research depth
-    console.print(
-        create_question_box(
-            "Step 5: Research Depth", "Select your research depth level"
+    if quick:
+        selected_research_depth = 1
+        console.print(f"[green]Research depth:[/green] {selected_research_depth} [dim](--quick default)[/dim]")
+    else:
+        console.print(
+            create_question_box(
+                "Step 5: Research Depth", "Select your research depth level"
+            )
         )
-    )
-    selected_research_depth = select_research_depth()
+        selected_research_depth = select_research_depth()
 
     # Step 6: LLM Provider
-    console.print(
-        create_question_box(
-            "Step 6: LLM Provider", "Select your LLM provider"
+    if quick:
+        selected_llm_provider = DEFAULT_CONFIG["llm_provider"]
+        backend_url = DEFAULT_CONFIG.get("backend_url")
+        console.print(f"[green]LLM provider:[/green] {selected_llm_provider} [dim](--quick default)[/dim]")
+    else:
+        console.print(
+            create_question_box(
+                "Step 6: LLM Provider", "Select your LLM provider"
+            )
         )
-    )
-    selected_llm_provider, backend_url = select_llm_provider()
+        selected_llm_provider, backend_url = select_llm_provider()
 
     # Step 7: Thinking agents
-    console.print(
-        create_question_box(
-            "Step 7: Thinking Agents", "Select your thinking agents for analysis"
+    if quick:
+        selected_shallow_thinker = DEFAULT_CONFIG["quick_think_llm"]
+        selected_deep_thinker = DEFAULT_CONFIG["deep_think_llm"]
+        console.print(
+            f"[green]Thinking agents:[/green] quick={selected_shallow_thinker} · deep={selected_deep_thinker} [dim](--quick defaults)[/dim]"
         )
-    )
-    selected_shallow_thinker = select_shallow_thinking_agent(selected_llm_provider)
-    selected_deep_thinker = select_deep_thinking_agent(selected_llm_provider)
+    else:
+        console.print(
+            create_question_box(
+                "Step 7: Thinking Agents", "Select your thinking agents for analysis"
+            )
+        )
+        selected_shallow_thinker = select_shallow_thinking_agent(selected_llm_provider)
+        selected_deep_thinker = select_deep_thinking_agent(selected_llm_provider)
 
     # Step 8: Provider-specific thinking configuration
     thinking_level = None
@@ -598,7 +647,9 @@ def get_user_selections():
     anthropic_effort = None
 
     provider_lower = selected_llm_provider.lower()
-    if provider_lower == "google":
+    if quick:
+        pass
+    elif provider_lower == "google":
         console.print(
             create_question_box(
                 "Step 8: Thinking Mode",
@@ -953,9 +1004,13 @@ def format_tool_args(args, max_length=80) -> str:
         return result[:max_length - 3] + "..."
     return result
 
-def run_analysis(checkpoint: bool = False):
+def run_analysis(
+    checkpoint: bool = False,
+    preset_ticker: Optional[str] = None,
+    quick: bool = False,
+):
     # First get all user selections
-    selections = get_user_selections()
+    selections = get_user_selections(preset_ticker=preset_ticker, quick=quick)
 
     # Create config with selected research depth
     config = DEFAULT_CONFIG.copy()
@@ -1319,6 +1374,10 @@ def run_analysis(checkpoint: bool = False):
 
 @app.command()
 def analyze(
+    ticker: Optional[str] = typer.Argument(
+        None,
+        help="Ticker to analyze (e.g. AAPL, SPY, 7203.T). Skips the ticker prompt when given.",
+    ),
     checkpoint: bool = typer.Option(
         False,
         "--checkpoint",
@@ -1329,12 +1388,20 @@ def analyze(
         "--clear-checkpoints",
         help="Delete all saved checkpoints before running (force fresh start).",
     ),
+    quick: bool = typer.Option(
+        False,
+        "--quick",
+        help="Skip every prompt with a sensible default: today, all four analysts, depth 1, default LLM.",
+    ),
 ):
     if clear_checkpoints:
         from tradingagents.graph.checkpointer import clear_all_checkpoints
         n = clear_all_checkpoints(DEFAULT_CONFIG["data_cache_dir"])
         console.print(f"[yellow]Cleared {n} checkpoint(s).[/yellow]")
-    run_analysis(checkpoint=checkpoint)
+    run_analysis(checkpoint=checkpoint, preset_ticker=ticker, quick=quick)
+
+
+app.add_typer(ledger_app, name="ledger")
 
 
 if __name__ == "__main__":

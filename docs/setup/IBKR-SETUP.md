@@ -36,7 +36,7 @@ Three queries are saved:
 | Activity Flex Daily | Yesterday's positions, cash, corp actions, FX rates | Last Business Day | XML |
 | Activity Flex YTD | One-time historical seed | Year to Date | XML |
 
-Each query's settings (sections ticked, date format, audit-trail flags, etc.) are documented in `Roadmap.md` under M1 and were applied during the user-side setup.
+Each query's settings (sections ticked, date format, audit-trail flags, etc.) are documented in `docs/ROADMAP.md` under M1 and were applied during the user-side setup.
 
 ## Step 2 — Generate the Flex Web Service token
 

@@ -27,6 +27,17 @@
 
 # TradingAgents: Multi-Agents LLM Financial Trading Framework
 
+> **This is a personal fork** that extends upstream TradingAgents into a fully-managed portfolio system (IBKR ledger, cycle context, ETF analysts, risk + paper execution). New here? Start with [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+>
+> Fork-specific docs:
+> - [`docs/ONBOARDING.md`](docs/ONBOARDING.md) — day-1 setup, first run, first Flex pull
+> - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — three-plane system reference
+> - [`docs/ROADMAP.md`](docs/ROADMAP.md) — six-milestone plan (M1 shipped, M2 active)
+> - [`docs/subsystems/`](docs/subsystems/) — per-subsystem deep dives
+> - [`docs/setup/IBKR-SETUP.md`](docs/setup/IBKR-SETUP.md) — Flex Web Service token + queries
+>
+> The rest of this README is the upstream project's overview.
+
 ## News
 - [2026-04] **TradingAgents v0.2.4** released with structured-output agents (Research Manager, Trader, Portfolio Manager), LangGraph checkpoint resume, persistent decision log, DeepSeek/Qwen/GLM/Azure provider support, Docker, and a Windows UTF-8 encoding fix. See [CHANGELOG.md](CHANGELOG.md) for the full list.
 - [2026-03] **TradingAgents v0.2.3** released with multi-language support, GPT-5.4 family models, unified model catalog, backtesting date fidelity, and proxy support.

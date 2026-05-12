@@ -1,7 +1,7 @@
 """IBKR data ingestion: Flex Web Service client, XML parser, CSV bootstrap.
 
 The Flex Web Service is the primary path. CSV parsing exists only to bootstrap
-historical periods that predate the Flex token. See ``Roadmap.md`` (M1) and
+historical periods that predate the Flex token. See ``docs/ROADMAP.md`` (M1) and
 ``tradingagents/storage/ledger_store.py`` for the persistence contract.
 """
 
