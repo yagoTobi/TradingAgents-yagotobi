@@ -35,8 +35,23 @@ app.include_router(reports_router, prefix="/api")
 
 
 def start():
+    import os
     import uvicorn
-    uvicorn.run("web.backend.main:app", host="127.0.0.1", port=8000, reload=True)
+
+    # reload watches CWD by default. Lazy imports during a run write .pyc files
+    # into __pycache__/ which trip the watcher and kill in-flight SSE streams
+    # mid-analysis (browser sees CORS-null, connection dropped). Scope the
+    # watcher to source dirs and exclude pyc/cache noise.
+    reload_enabled = os.environ.get("TRADINGAGENTS_WEB_RELOAD", "1") == "1"
+    uvicorn.run(
+        "web.backend.main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=reload_enabled,
+        reload_dirs=["web/backend", "tradingagents", "cli"] if reload_enabled else None,
+        reload_includes=["*.py"] if reload_enabled else None,
+        reload_excludes=["__pycache__/*", "*.pyc", "*.pyo"] if reload_enabled else None,
+    )
 
 
 if __name__ == "__main__":

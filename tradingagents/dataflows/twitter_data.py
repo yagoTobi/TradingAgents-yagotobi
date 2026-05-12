@@ -1,26 +1,26 @@
+import logging
 import os
 import requests
 from datetime import datetime, timedelta, timezone
 
+logger = logging.getLogger(__name__)
 
-def _get_bearer_token() -> str:
-    token = os.getenv("TWITTER_BEARER_TOKEN")
-    if not token:
-        raise ValueError(
-            "TWITTER_BEARER_TOKEN environment variable is not set. "
-            "X/Twitter requires a paid API tier for meaningful access. "
-            "Set the token or use Reddit as the social media vendor instead."
-        )
-    return token
+
+_UNAVAILABLE_MSG = (
+    "Twitter/X sentiment unavailable: TWITTER_BEARER_TOKEN not set. "
+    "X/Twitter requires a paid API tier. "
+    "Skipping Twitter — proceed using Reddit sentiment and other available sources."
+)
 
 
 def get_twitter_sentiment(ticker: str, start_date: str, end_date: str) -> str:
-    token = _get_bearer_token()
+    token = os.getenv("TWITTER_BEARER_TOKEN")
+    if not token:
+        return _UNAVAILABLE_MSG
 
     start_dt = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
     end_dt = datetime.strptime(end_date, "%Y-%m-%d").replace(hour=23, minute=59, tzinfo=timezone.utc)
 
-    # Twitter API only allows searching last 7 days on basic tier
     now = datetime.now(timezone.utc)
     if start_dt < now - timedelta(days=7):
         return (
@@ -37,13 +37,21 @@ def get_twitter_sentiment(ticker: str, start_date: str, end_date: str) -> str:
         "tweet.fields": "created_at,public_metrics,text",
     }
 
-    response = requests.get(
-        "https://api.twitter.com/2/tweets/search/recent",
-        headers=headers,
-        params=params,
-    )
-    response.raise_for_status()
-    data = response.json()
+    try:
+        response = requests.get(
+            "https://api.twitter.com/2/tweets/search/recent",
+            headers=headers,
+            params=params,
+            timeout=20,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except requests.RequestException as e:
+        logger.warning("Twitter API call failed for %s: %s", ticker, e)
+        return (
+            f"Twitter/X sentiment unavailable for {ticker}: API error ({type(e).__name__}). "
+            "Proceed using Reddit sentiment and other available sources."
+        )
 
     tweets = data.get("data", [])
     if not tweets:

@@ -269,11 +269,12 @@ class TestRedditIntegration:
 
 @pytest.mark.unit
 class TestTwitterUnit:
-    def test_raises_without_bearer_token(self, monkeypatch):
+    def test_returns_unavailable_without_bearer_token(self, monkeypatch):
         monkeypatch.delenv("TWITTER_BEARER_TOKEN", raising=False)
-        from tradingagents.dataflows.twitter_data import _get_bearer_token
-        with pytest.raises(ValueError, match="TWITTER_BEARER_TOKEN"):
-            _get_bearer_token()
+        from tradingagents.dataflows.twitter_data import get_twitter_sentiment
+        result = get_twitter_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        assert "TWITTER_BEARER_TOKEN" in result
+        assert "unavailable" in result.lower()
 
     def test_old_date_range_returns_range_error(self, monkeypatch):
         monkeypatch.setenv("TWITTER_BEARER_TOKEN", "test_token")
@@ -364,10 +365,13 @@ class TestVendorRouting:
         with pytest.raises(ValueError):
             _get_api_key()
 
+        # Twitter intentionally soft-fails (returns unavailable string) instead
+        # of raising — token is optional, paid tier, and a hard raise would
+        # crash the whole graph mid-run when Reddit could carry the slot.
         monkeypatch.delenv("TWITTER_BEARER_TOKEN", raising=False)
-        from tradingagents.dataflows.twitter_data import _get_bearer_token
-        with pytest.raises(ValueError):
-            _get_bearer_token()
+        from tradingagents.dataflows.twitter_data import get_twitter_sentiment
+        result = get_twitter_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        assert "unavailable" in result.lower()
 
 
 # ---------------------------------------------------------------------------

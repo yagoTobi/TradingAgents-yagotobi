@@ -1,0 +1,279 @@
+"""Parser tests for IBKR Flex XML (TCF + Activity).
+
+These are unit tests over synthetic XML fixtures — no network, no real
+account data. They cover the contract that downstream ledger writes
+depend on: typed-model shape, signed-quantity coercion, date
+normalisation, classification of cash flows / corporate actions, and
+silent-skip of malformed rows.
+"""
+from __future__ import annotations
+
+import pytest
+
+from tradingagents.dataflows.ibkr import flex_parser
+from tradingagents.dataflows.ibkr.models import (
+    AssetClass,
+    BuySell,
+    CashFlowType,
+    CorporateActionType,
+    OpenClose,
+)
+
+
+def _tcf_xml(trade_attrs: str = "", account_attrs: str = "") -> bytes:
+    return f"""<?xml version="1.0"?>
+<FlexQueryResponse>
+  <FlexStatements count="1">
+    <FlexStatement accountId="U12345" baseCurrency="EUR" {account_attrs}>
+      <AccountInformation accountId="U12345" currency="EUR"/>
+      <TradeConfirms>
+        <TradeConfirm
+            accountId="U12345"
+            ibExecID="EX-1"
+            ibOrderID="ORD-1"
+            conid="265598"
+            symbol="AAPL"
+            isin="US0378331005"
+            assetCategory="STK"
+            listingExchange="NASDAQ"
+            exchange="NASDAQ"
+            currency="USD"
+            quantity="10"
+            price="150.0"
+            proceeds="-1500.0"
+            ibCommission="-1.0"
+            taxes="0"
+            fxRateToBase="0.92"
+            dateTime="20260424;143015"
+            settleDate="20260426"
+            buySell="BUY"
+            openCloseIndicator="O"
+            lotID="LOT-1"
+            {trade_attrs}/>
+      </TradeConfirms>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>""".encode()
+
+
+@pytest.mark.unit
+def test_tcf_parses_one_trade_with_full_fields():
+    result = flex_parser.parse_tcf_xml(
+        _tcf_xml(),
+        run_id="run-1", query_id=111, pulled_at=1.0,
+        xml_path="/tmp/x.xml", xml_sha256="deadbeef",
+    )
+    assert len(result.trades) == 1
+    t = result.trades[0]
+    assert t.account_id == "U12345"
+    assert t.ib_exec_id == "EX-1"
+    assert t.con_id == 265598
+    assert t.symbol == "AAPL"
+    assert t.isin == "US0378331005"
+    assert t.asset_class == AssetClass.STK
+    assert t.currency == "USD"
+    assert t.base_currency == "EUR"
+    assert t.quantity_signed == 10.0
+    assert t.trade_price == 150.0
+    assert t.fx_rate_to_base == 0.92
+    assert t.buy_sell == BuySell.BUY
+    assert t.open_close == OpenClose.OPEN
+    assert t.lot_id == "LOT-1"
+    # Date normalised from yyyyMMdd;HHmmss
+    assert t.trade_dt == "2026-04-24 14:30:15"
+    assert t.settle_dt == "2026-04-26"
+    assert t.source == "flex_tcf"
+    assert t.source_run_id == "run-1"
+
+
+@pytest.mark.unit
+def test_tcf_sell_with_positive_qty_is_signed_negative():
+    """IBKR sometimes emits unsigned magnitude on SELL; parser must sign it."""
+    xml = _tcf_xml().replace(b'quantity="10"', b'quantity="5"').replace(
+        b'buySell="BUY"', b'buySell="SELL"'
+    )
+    result = flex_parser.parse_tcf_xml(
+        xml, run_id="r", query_id=1, pulled_at=0.0,
+        xml_path="x", xml_sha256="",
+    )
+    t = result.trades[0]
+    assert t.quantity_signed == -5.0
+    assert t.buy_sell == BuySell.SELL
+
+
+@pytest.mark.unit
+def test_tcf_missing_required_fields_is_skipped_not_raised():
+    """Malformed TradeConfirm should drop silently — pull-level robustness."""
+    xml = _tcf_xml().replace(b'conid="265598"', b'conid=""')
+    result = flex_parser.parse_tcf_xml(
+        xml, run_id="r", query_id=1, pulled_at=0.0, xml_path="x", xml_sha256="",
+    )
+    assert result.trades == []
+
+
+@pytest.mark.unit
+def test_tcf_dash_treated_as_null():
+    xml = _tcf_xml().replace(b'isin="US0378331005"', b'isin="--"')
+    result = flex_parser.parse_tcf_xml(
+        xml, run_id="r", query_id=1, pulled_at=0.0, xml_path="x", xml_sha256="",
+    )
+    assert result.trades[0].isin is None
+
+
+def _activity_xml() -> bytes:
+    return b"""<?xml version="1.0"?>
+<FlexQueryResponse>
+  <FlexStatements count="1">
+    <FlexStatement accountId="U12345" fromDate="20260101" toDate="20260424">
+      <AccountInformation accountId="U12345" currency="EUR"/>
+      <Trades>
+        <Trade
+            accountId="U12345"
+            ibExecID="A-1"
+            conid="265598"
+            symbol="AAPL"
+            assetCategory="Stocks"
+            currency="USD"
+            quantity="3"
+            tradePrice="100.0"
+            proceeds="-300.0"
+            ibCommission="-1.0"
+            fxRateToBase="0.9"
+            dateTime="2026-02-15;103000"
+            buySell="BUY"
+            openCloseIndicator="O"/>
+      </Trades>
+      <OpenPositions>
+        <OpenPosition
+            accountId="U12345"
+            conid="265598"
+            symbol="AAPL"
+            assetCategory="Stocks"
+            currency="USD"
+            position="3"
+            costBasisPrice="100.5"
+            costBasisMoney="301.5"
+            markPrice="120"
+            positionValue="360"
+            reportDate="2026-04-24"/>
+        <OpenPosition
+            accountId="U12345"
+            conid="265598"
+            symbol="AAPL"
+            assetCategory="Stocks"
+            currency="USD"
+            position="3"
+            reportDate="2026-04-23"/>
+      </OpenPositions>
+      <CashTransactions>
+        <CashTransaction
+            accountId="U12345"
+            currency="EUR"
+            amount="500.0"
+            type="Deposits/Withdrawals"
+            description="EUR DEPOSIT"
+            dateTime="2026-03-01"
+            transactionID="TX-1"/>
+        <CashTransaction
+            accountId="U12345"
+            currency="USD"
+            amount="-12.5"
+            type="Withholding Tax"
+            description="AAPL WHT"
+            dateTime="2026-03-15"
+            fxRateToBase="0.9"
+            transactionID="TX-2"/>
+      </CashTransactions>
+      <CorporateActions>
+        <CorporateAction
+            accountId="U12345"
+            conid="265598"
+            symbol="AAPL"
+            type="Forward Split"
+            description="AAPL 4:1 FORWARD SPLIT"
+            dateTime="2026-02-01"/>
+      </CorporateActions>
+      <ConversionRates>
+        <ConversionRate fromCurrency="USD" rate="0.91" reportDate="2026-04-24"/>
+      </ConversionRates>
+      <SecuritiesInfo>
+        <SecurityInfo conid="265598" symbol="AAPL" assetCategory="Stocks"
+                      isin="US0378331005" listingExchange="NASDAQ"/>
+      </SecuritiesInfo>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>"""
+
+
+@pytest.mark.unit
+def test_activity_parses_all_sections():
+    r = flex_parser.parse_activity_xml(
+        _activity_xml(),
+        run_id="run-act", query_id=222, pulled_at=2.0,
+        xml_path="/tmp/a.xml", xml_sha256="ff",
+    )
+    assert len(r.trades) == 1
+    assert r.trades[0].asset_class == AssetClass.STK  # "Stocks" maps to STK
+    assert r.trades[0].source == "flex_activity"
+    assert r.trades[0].trade_dt == "2026-02-15 10:30:00"
+
+    # OpenPositions: both rows kept; reconciler filters by report_date later
+    assert len(r.positions) == 2
+    dates = {p.report_date for p in r.positions}
+    assert dates == {"2026-04-24", "2026-04-23"}
+
+    # CashTransactions: deposit + withholding tax
+    types = {f.flow_type for f in r.cash_flows}
+    assert CashFlowType.DEPOSIT in types
+    assert CashFlowType.WITHHOLDING_TAX in types
+
+    # CorporateActions: forward split classified
+    assert len(r.corporate_actions) == 1
+    assert r.corporate_actions[0].action_type == CorporateActionType.SPLIT
+
+    # ConversionRates: date stripped to YYYY-MM-DD; base=EUR from AccountInfo
+    assert len(r.fx_rates) == 1
+    fx = r.fx_rates[0]
+    assert fx.date == "2026-04-24"
+    assert fx.currency == "USD"
+    assert fx.base_currency == "EUR"
+    assert fx.rate == 0.91
+
+    # SecuritiesInfo
+    assert len(r.instruments) == 1
+    assert r.instruments[0].con_id == 265598
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("desc,expected", [
+    ("Cash Dividend", CashFlowType.DIVIDEND),
+    ("Withholding Tax", CashFlowType.WITHHOLDING_TAX),
+    ("Credit Interest", CashFlowType.INTEREST_RECEIVED),
+    ("Commission Adjustment Fee", CashFlowType.FEE),
+    ("Internal Transfer", CashFlowType.TRANSFER),
+    ("Random Other Thing", CashFlowType.OTHER),
+])
+def test_classify_cash_flow_buckets(desc, expected):
+    assert flex_parser._classify_cash_flow(None, desc) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("typ,desc,expected", [
+    ("Forward Split", "", CorporateActionType.SPLIT),
+    ("", "Spin-off Distribution", CorporateActionType.SPINOFF),
+    ("Merger", "", CorporateActionType.MERGER),
+    ("", "Stock Dividend", CorporateActionType.DIV_STOCK),
+    ("", "Cash Dividend", CorporateActionType.DIV_CASH),
+    ("Random", "Random", CorporateActionType.OTHER),
+])
+def test_classify_corp_action_buckets(typ, desc, expected):
+    assert flex_parser._classify_corp_action(typ, desc) == expected
+
+
+@pytest.mark.unit
+def test_asset_class_maps_known_ibkr_strings():
+    assert AssetClass.from_ibkr("Stocks") == AssetClass.STK
+    assert AssetClass.from_ibkr("ETF") == AssetClass.ETF
+    assert AssetClass.from_ibkr("Forex") == AssetClass.CASH
+    assert AssetClass.from_ibkr(None) == AssetClass.OTHER
+    assert AssetClass.from_ibkr("UnknownThing") == AssetClass.OTHER

@@ -237,6 +237,7 @@ def run_analysis_worker(job: Job) -> None:
         job_manager.complete_job(job.job_id, decision)
 
     except Exception as e:
+        traceback.print_exc()
         err = f"{type(e).__name__}: {e}"
         callback._emit({"type": "error", "payload": {"message": err}})
         job_manager.fail_job(job.job_id, err)

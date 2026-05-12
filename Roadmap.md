@@ -1,227 +1,116 @@
-# TradingAgents Roadmap
-
-This is the durable record of where TradingAgents is going. The current codebase is a single-asset, single-decision research tool (the paper pipeline). The target is a fully-managed agentic portfolio system that handles stocks **and** ETFs, ingests broker truth from IBKR, and produces a rebalancing plan plus trade list per cycle.
-
-The data plane comes first. Without a real trade ledger, none of the upper layers (cycle context, portfolio context, ETF module, tactic council, synthesizer, risk, execution) have anything real to operate on.
-
-```
-[Trade ledger (M1)]      [Market data cache (M2)]      [Agent memory (existing)]
-        \                          |                              /
-         \                         v                             /
-          ----> CycleContext (assembled per cycle, M2) <---------
-                       |
-            [Stock module] | [ETF module]
-                       v
-                Tactic council
-                       v
-              Portfolio synthesizer
-                       v
-              Risk council | Execution agent
-                       v
-                     Broker
-```
-
-**Why this shape (KISS).** The earlier sketch had a four-source "snapshot service" with hash-addressable immutable bundles. For one user, one account, one cycle a day, that's over-engineered. We need *coherence within a cycle* and a *reconciliation safety gate* — not yet a versioned, replayable artifact store. The leaner design: one assembled-per-cycle dataclass, one new market-data cache, two read-throughs into things that already exist (ledger, agent memory). When a future consumer actually needs to replay a past cycle (M9 reflection or M10 backtest harness), we add hashing + persistence then.
-
-Milestones are executed in order. No jumping ahead. Each milestone has its own detailed plan in `.planning/` when it becomes active.
-
----
-
-## M1 — Trade Ledger (IBKR Flex Query) ✅ shipped
-
-Delivered on `feature/m1-trade-ledger`. End-to-end against live account `U12126276`:
-597 trades + 5,020 instruments + 3,588 FX rates ingested via the YTD Flex pull,
-63/64 positions reconcile clean against broker OpenPositions for 2026-05-08.
-The single residual delta (Magallanes mutual fund LU1330191542) is a documented
-CSV-bootstrap limitation — mutual-fund opening balances are not exposed in the
-Activity Statement Trades section.
-
-
-
-**Goal.** Pull broker truth from IBKR via Flex Web Service, persist it idempotently into an append-only SQLite ledger, derive positions, reconcile against IBKR-reported positions. Loud-fail on drift.
-
-**Scope-in.**
-- Flex Web Service client (token + queryId, XML, stateless).
-- Two query types pulled nightly: Trade Confirmation Flex (TCF, intraday-only) for per-execution rows; Activity Flex (Last Business Day) for positions, cash, corp actions, FX rates, financial instrument metadata.
-- One-time YTD Activity Flex pull for historical seed.
-- Fallback Activity Statement CSV parser for pre-token history (samples in `IBKR-Sample/`).
-- Append-only ledger schema (`ledger_trades`, `ledger_corporate_actions`, `ledger_cash_flows`, `flex_pulls`, `positions_snapshot`, `fx_rates_daily`, `reconciliation_log`).
-- FIFO lot tracking derived from `OpenCloseIndicator` + `LotID`.
-- Position derivation + reconciliation contract.
-- CLI: `ledger_pull`, `ledger_backfill_csv`, `ledger_snapshot`, `ledger_reconcile`.
-
-**Scope-out.**
-- IBKR TWS/IB Gateway live API. Deferred to M7.
-- Any UI work. Backend-only.
-- Agent consumption of the ledger. That is M3.
-
-**Dependencies.** None. First milestone.
-
-**Exit criteria.**
-- `ledger.db` populated from a successful Flex pull.
-- `positions_snapshot` quantities match IBKR-reported positions for at least one as-of date.
-- `reconciliation_log` shows zero `BLOCKER` rows on that date.
-- Idempotent reruns of all CLI commands produce zero new rows.
-- All raw XML preserved on disk with sha256 audit trail in `flex_pulls`.
-
----
-
-## M2 — Cycle Context (KISS) [planned]
-
-**Why it exists.** Agents in M3+ need a coherent view across the data sources at one moment in time — ledger, prices, prior agent memory. If each agent queries each source whenever it runs, the views drift (one agent sees Tuesday's prices, another sees Wednesday's positions). The fix is *one* assembled object per cycle that every agent reads from. That's it.
-
-**Why this scope, not the originally-sketched "snapshot service".** The earlier framing had a four-source service with hash-addressable immutable bundles, a snapshots table, persisted JSON, and replay-from-disk. For one user, one account, one cycle a day, that is over-engineered. We need:
-
-1. Coherence within a cycle.
-2. A safety gate that refuses to dispatch agents on bad data.
-3. A price cache so 12+ Layer-1 ETF analysts don't each re-hit yfinance.
-
-That is a small dataclass plus a memoizing fetcher, not a service. When a real consumer needs to replay a past cycle (M9 reflection / M10 backtest harness), we promote it then. **YAGNI is the design principle here, not the excuse.**
-
-**Goal.** A `CycleContext` dataclass, assembled fresh each cycle, that bundles:
-
-```python
-@dataclass(frozen=True)
-class CycleContext:
-    as_of_date: str
-    portfolio: PortfolioContext   # holdings, cash, tax lots — from ledger.db
-    prices: PriceCache            # memoizing wrapper over tradingagents/dataflows/
-    memory: MemoryView            # read-only handle into analysis_store.py
-    reconciled: bool              # safety flag — False blocks dispatch
-```
-
-- `portfolio` — read from `positions_snapshot` + `ledger_trades`. M1 already provides everything.
-- `prices` — new thin layer wrapping `dataflows/{yfinance,alpha_vantage,eodhd,finnhub}` with per-cycle memoization on `(ticker, field)`.
-- `memory` — straight read-through into the existing `analysis_store.py`. No new storage.
-- `reconciled` — `True` iff `reconciliation_log` has zero unresolved `BLOCKER` rows for `as_of_date`. Orchestrator (M3) refuses to dispatch agents when `False`.
-
-**Scope-in.**
-- `tradingagents/cycle/context.py` — the dataclass + `build_cycle_context(as_of_date) -> CycleContext` factory.
-- `tradingagents/cycle/prices.py` — `PriceCache` class, memoizes vendor calls per cycle, single fetch path.
-- A small CLI to materialise a cycle context for inspection: `python -m tradingagents.cycle.show --as-of YYYY-MM-DD`.
-- Reconciliation gate logic (already half-implemented in M1's `reconciliation_log`).
-
-**Scope-out.**
-- Persisting cycle contexts to disk or DB. They are ephemeral.
-- Content-hashing / replay. Deferred.
-- A separate "broker_state" view. The reconciliation gate already covers the only thing we'd use broker state for.
-- Agent code that consumes the context. That is M3+.
-
-**Dependencies.** M1.
-
-**Exit criteria.**
-- `build_cycle_context(as_of_date)` returns a populated `CycleContext` for a date with no unresolved BLOCKER rows.
-- Same date called twice in one process returns equivalent objects (price cache hit on the second call).
-- A planted BLOCKER row in `reconciliation_log` flips `reconciled` to `False` without raising; the M3 orchestrator (when it lands) is the one that refuses to proceed.
-- Two consecutive sub-process runs produce identical `portfolio` payloads (determinism over the ledger half; prices may differ between runs and that is fine).
-
-**Future direction (not M2).** When a real consumer needs replay — likely M9 reflection or M10 backtest — we add: (a) content hashing of the dataclass, (b) a `cycle_snapshots` table keyed by hash, (c) filesystem-canonical JSON. That promotes `CycleContext` from ephemeral-per-process to versioned-per-cycle. Could even become its own project. For now, KISS.
-
----
-
-## M3 — Portfolio Context (Orchestrator)
-
-**Goal.** Materialize the orchestrator's portfolio context block — holdings, mandate, risk budget, cash, tax lots — fed from `CycleContext`. Skeleton orchestrator that loads context but does not yet dispatch agents.
-
-**Scope-in.** Portfolio context model; mandate config (target weights, allowed asset classes, risk budget); cash + tax lot derivation from ledger; orchestrator entrypoint that loads + validates context.
-
-**Scope-out.** Stock module / ETF module / tactic council. Orchestrator only dispatches in M4.
-
-**Dependencies.** M1, M2.
-
-**Exit criteria.** Orchestrator builds a `CycleContext` for the live account, derives a complete portfolio context, and validates it against the mandate.
-
----
-
-## M4 — ETF Module (Layer 1 + 2)
-
-**Goal.** Per-ETF analyst pool emitting structured exposure reports, plus the tactic council that consumes them.
-
-**Scope-in.**
-- Layer 1 analysts (parallel per ETF): Holdings (look-through), Flows & Premium, Macro/Regime, Technical, Cost & Structure, Factor.
-- Layer 2 tactic council: Strategic, Tactical, Factor Tilt, Trend Follow, Carry/Yield, Risk Parity. Each emits a target portfolio + confidence.
-- Stock module integration: existing single-asset pipeline reshaped to emit structured per-stock analysis (Conviction, View, Factors), not decisions.
-
-**Scope-out.** Synthesizer (M5), risk/execution (M6).
-
-**Dependencies.** M3.
-
-**Exit criteria.** Given a portfolio context, the ETF module produces per-ETF exposure reports for every ETF held; the tactic council emits 6 candidate target portfolios with confidence scores.
-
----
-
-## M5 — Portfolio Synthesizer
-
-**Goal.** Blend tactic council outputs with current holdings + costs into a single target weight vector.
-
-**Scope-in.** Synthesizer that takes (current holdings, tactic-council target portfolios + confidences, transaction costs) and outputs target weights. Conflict resolution between competing tactics.
-
-**Scope-out.** Risk validation (M6).
-
-**Dependencies.** M4.
-
-**Exit criteria.** Given a fixed seed, the synthesizer produces a deterministic target weight vector that respects the mandate's risk budget.
-
----
-
-## M6 — Risk & Execution (Paper)
-
-**Goal.** Risk council stress-tests the proposed portfolio; execution agent plans trades, costs, taxes. Paper-only — no orders sent.
-
-**Scope-in.** Risk council (Aggressive / Neutral / Safe perspectives); execution agent that produces a rebalancing plan and trade list with cost estimates.
-
-**Scope-out.** Live order placement.
-
-**Dependencies.** M5.
-
-**Exit criteria.** End-to-end run produces a valid trade list whose deltas match the target weight vector within rounding tolerance.
-
----
-
-## M7 — IBKR Live API
-
-**Goal.** Replace nightly Flex pull as the ledger truth source with live TWS / IB Gateway via `ib_async`. Live fills, position events, real-time reconciliation.
-
-**Scope-in.** `ib_async` client; live execution stream → `ledger_trades`; position event stream → reconciliation; heartbeat / reconnection.
-
-**Scope-out.** Live order placement (still paper through M8).
-
-**Dependencies.** M6, stable ledger contract.
-
-**Exit criteria.** A live trading day's executions land in `ledger_trades` from the API stream, match a parallel Flex pull at end of day.
-
----
-
-## M8 — Cycle Cadence & Triggering
-
-**Goal.** Decide when the system runs. Daily close? Event-driven (large flow, regime shift, mandate breach)? Manual?
-
-**Scope-in.** Scheduler; trigger conditions (calendar, drift threshold, news event); dry-run vs live mode; and the toggle from paper execution to live order submission.
-
-**Dependencies.** M7.
-
-**Exit criteria.** A cycle runs autonomously on its trigger, with safety gates (manual approval for live submission).
-
----
-
-## M9 — Memory & Reflection Extension
-
-**Goal.** Cross-cycle learning over portfolio outcomes (not just per-stock), feeding back into agent memory.
-
-**Scope-in.** Reflection over portfolio P/L, attribution by tactic, regime/factor performance. Lessons stored in agent memory and surfaced in the next cycle's context.
-
-**Dependencies.** Several closed cycles in M8.
-
-**Exit criteria.** A measurable lesson from cycle N influences cycle N+1's tactic council weighting.
-
----
-
-## M10 — Observability & Quality
-
-**Goal.** Eval harness for portfolio decisions. Metrics, dashboards, alerting on drift / tracking error / mandate breaches.
-
-**Scope-in.** Metrics emission; dashboards; alerts; backtest harness against historical ledger.
-
-**Dependencies.** M8.
-
-**Exit criteria.** Live-portfolio dashboard showing P/L, attribution, mandate compliance, reconciliation health.
+# Roadmap: TradingAgents — Personal Portfolio System
+
+## Overview
+
+Data plane first, agents second. IBKR broker truth flows through a reconciliation-gated `CycleContext` into a multi-analyst LangGraph orchestration that produces a paper rebalancing plan. Six phases (M1–M6) build the v1 data+agent MVP. M1 is shipped and live-verified (597 trades, 63/64 positions clean). M2 is active.
+
+## Phases
+
+- [x] **Phase 1: Trade Ledger (M1)** - IBKR Flex ingestion, append-only ledger, FIFO lot tracking — SHIPPED
+- [ ] **Phase 2: Cycle Context (M2)** - Ephemeral `CycleContext` dataclass + factory + `cycle/show` CLI
+- [ ] **Phase 3: Orchestrator & Mandate (M3)** - Reconciliation gate, mandate validation, dispatch guard
+- [ ] **Phase 4: ETF Analyst Pool (M4)** - 6-analyst parallel council per ETF + Layer 2 tactic aggregation
+- [ ] **Phase 5: Portfolio Synthesizer (M5)** - Target weight vector from tactic council outputs
+- [ ] **Phase 6: Risk & Paper Execution (M6)** - Risk council + paper trade list, no live orders
+
+## Phase Details
+
+### Phase 1: Trade Ledger (M1)
+**Goal**: Broker ground truth is ingested, reconciled, and queryable as an append-only ledger
+**Depends on**: Nothing (first phase)
+**Requirements**: LEDG-01, LEDG-02, LEDG-03, LEDG-04, LEDG-05, LEDG-06, LEDG-07, LEDG-08, LEDG-09, LEDG-10, DINT-01, DINT-02, DINT-03, DINT-04, ERRH-01, ERRH-02
+**Success Criteria** (what must be TRUE):
+  1. `ledger_pull` ingests trades from IBKR Flex and writes them to `ledger.db` idempotently
+  2. `ledger_reconcile` produces a human-readable diff between ledger-derived and broker-reported positions
+  3. `ledger.db` rejects any `UPDATE` on core tables; corrections require compensating rows
+  4. FIFO lot tracking derives open positions matching broker-reported positions within tolerance
+**Plans**: Complete
+
+### Phase 2: Cycle Context (M2)
+**Goal**: A single ephemeral `CycleContext` can be assembled for any date and inspected via CLI before any agent runs
+**Depends on**: Phase 1
+**Requirements**: CYCL-01, CYCL-02, CYCL-03, CYCL-04, CYCL-05, CYCL-06, CYCL-07, CYCL-08, CYCL-09, CYCL-10, ERRH-03, ERRH-05
+**Success Criteria** (what must be TRUE):
+  1. `build_cycle_context(as_of_date)` returns a `CycleContext` with portfolio positions, prices, memory stub, and `reconciled` flag — no external state required
+  2. `cycle/show` CLI prints reconciliation status, position count, portfolio NAV, and price cache coverage for any given date
+  3. `cycle/show` exits with code 1 when `reconciled=False`
+  4. `PriceCache` fetches each symbol at most once per process and logs a warning (not exception) for missing prices
+  5. `reconciled=False` does not raise — context is returned and the caller decides what to do
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: `CycleContext` dataclass + `build_cycle_context` factory (`cycle/context.py`)
+- [ ] 02-02: `PriceCache` with per-date memoization over yfinance (`cycle/prices.py`)
+- [ ] 02-03: `cycle/show` CLI (typer + rich)
+
+### Phase 3: Orchestrator & Mandate (M3)
+**Goal**: The orchestrator enforces the reconciliation gate and mandate rules before dispatching any agent
+**Depends on**: Phase 2
+**Requirements**: ORCH-01, ORCH-02, ORCH-03, ORCH-04, ORCH-05, ERRH-04
+**Success Criteria** (what must be TRUE):
+  1. Orchestrator run with `reconciled=False` halts before any agent is dispatched and logs the reason
+  2. Dry-run mode verifies ledger + context health without consuming LLM tokens
+  3. Mandate validation rejects a run when `PortfolioContext` is empty or `as_of_date` is not a business day
+  4. Every orchestrator run records cycle start, reconciliation status, and dispatch decision in `analyses.db`
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: Orchestrator skeleton + `CycleContext` injection + reconciliation gate
+- [ ] 03-02: Mandate validation + dry-run mode + `analyses.db` audit logging
+
+### Phase 4: ETF Analyst Pool (M4)
+**Goal**: Each ETF in the portfolio is evaluated by six parallel analyst agents whose views are aggregated by a tactic council
+**Depends on**: Phase 3
+**Requirements**: ETFA-01, ETFA-02, ETFA-03, ETFA-04, ETFA-05, ETFA-06
+**Success Criteria** (what must be TRUE):
+  1. For each portfolio ETF, six analyst agents (Holdings, Flows, Macro, Technical, Cost, Factor) run in parallel and produce a structured view + confidence score
+  2. Technical analyst reads prices exclusively from `CycleContext.prices` — no independent fetch
+  3. Tactic council aggregates six per-ETF views into a single ETF-level recommendation persisted to `analyses.db`
+  4. A single analyst failure records `None` for that view and the council proceeds without it
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: Six analyst agent nodes (LangGraph parallel branches)
+- [ ] 04-02: Layer 2 tactic council aggregation + `analyses.db` persistence
+
+### Phase 5: Portfolio Synthesizer (M5)
+**Goal**: Tactic council outputs are blended into a single target weight vector with confidence scores
+**Depends on**: Phase 4
+**Requirements**: SYNT-01, SYNT-02, SYNT-03, SYNT-04, SYNT-05
+**Success Criteria** (what must be TRUE):
+  1. Synthesizer reads council outputs for `cycle_date` from `analyses.db` and produces `{symbol: weight}` summing to ≤ 1.0
+  2. Each weight is accompanied by a confidence score derived from analyst agreement
+  3. Synthesizer refuses to produce a weight vector if fewer than half the portfolio's ETFs have council outputs
+  4. Target weight vector is persisted to `analyses.db` with `cycle_date`
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: Synthesizer agent + weight blending + confidence derivation + persistence
+
+### Phase 6: Risk & Paper Execution (M6)
+**Goal**: Target weights pass a risk council, producing a human- and machine-readable paper trade list — no live orders
+**Depends on**: Phase 5
+**Requirements**: EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05
+**Success Criteria** (what must be TRUE):
+  1. Risk council evaluates target weights against mandate constraints (concentration, asset class bounds) and flags violations
+  2. Execution agent computes a signed rebalancing delta `{symbol: quantity}` from current positions to target weights
+  3. Trade list is output as human-readable text and machine-readable JSON with symbol, direction, quantity, and EUR notional
+  4. No order placement exists in M6 — explicitly blocked; `analyses.db` records status as `paper`
+**Plans**: TBD
+
+Plans:
+- [ ] 06-01: Risk council (3-debater + judge) + `TradeListValidator`
+- [ ] 06-02: Execution agent + JSON/text trade list output + paper persistence
+
+## Progress
+
+**Execution Order:** 1 → 2 → 3 → 4 → 5 → 6
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Trade Ledger (M1) | -/- | Complete | 2026-05-08 |
+| 2. Cycle Context (M2) | 0/3 | Not started | - |
+| 3. Orchestrator & Mandate (M3) | 0/2 | Not started | - |
+| 4. ETF Analyst Pool (M4) | 0/2 | Not started | - |
+| 5. Portfolio Synthesizer (M5) | 0/1 | Not started | - |
+| 6. Risk & Paper Execution (M6) | 0/2 | Not started | - |
