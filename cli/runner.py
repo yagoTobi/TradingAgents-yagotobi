@@ -270,9 +270,9 @@ def _post_run_save_prompt(final_state, ticker, cli_run_id):
 def run_analysis(
     checkpoint: bool = False,
     preset_ticker: Optional[str] = None,
-    quick: bool = False,
+    use_defaults: bool = False,
 ):
-    selections = get_user_selections(preset_ticker=preset_ticker, quick=quick)
+    selections = get_user_selections(preset_ticker=preset_ticker, use_defaults=use_defaults)
     config = _build_config(selections, checkpoint)
 
     stats_handler = StatsCallbackHandler(provider=config["llm_provider"])

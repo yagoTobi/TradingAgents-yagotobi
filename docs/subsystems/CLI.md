@@ -37,11 +37,11 @@ The two `[project.scripts]` entries (`tradingagents`, `tradingagents-web`) are i
 
 ## Interactive analysis CLI
 
-`tradingagents analyze` is implemented in `cli/main.py`. The command body delegates to `run_analysis(checkpoint, preset_ticker, quick)`, which runs an eight-step prompt sequence in `get_user_selections()` and then streams the LangGraph run inside a Rich `Live` layout.
+`tradingagents analyze` is implemented in `cli/main.py`. The command body delegates to `run_analysis(checkpoint, preset_ticker, use_defaults)` (in `cli/runner.py`), which runs an eight-step prompt sequence in `get_user_selections()` and then streams the LangGraph run inside a Rich `Live` layout.
 
 ### Prompt flow (`cli/utils.py`)
 
-`get_user_selections()` walks these prompts in order. Every step is skipped when `--quick` is set; the first is also skipped when a positional ticker is supplied to `analyze`.
+`get_user_selections()` walks these prompts in order. Every step is skipped when `--default` is set; the first is also skipped when a positional ticker is supplied to `analyze`.
 
 1. **Ticker symbol** — `get_ticker()` (`questionary.text`, validated non-empty, normalized to upper-case). Examples shown: `SPY, CNC.TO, 7203.T, 0700.HK`.
 2. **Analysis date** — `get_analysis_date()`, validated against `YYYY-MM-DD` and rejected if in the future.
@@ -152,7 +152,7 @@ python -m tradingagents.storage.ledger_reconcile --account U... --as-of YYYY-MM-
 |------|-------|--------|
 | `--checkpoint` | `tradingagents analyze` | Sets `config["checkpoint_enabled"] = True`; LangGraph saves state after each node so a crashed run can resume. |
 | `--clear-checkpoints` | `tradingagents analyze` | Calls `clear_all_checkpoints(DEFAULT_CONFIG["data_cache_dir"])` before starting; prints `Cleared N checkpoint(s).` |
-| `--quick` | `tradingagents analyze` | Skips every prompt that has a sensible default (today, all four analysts, depth 1, English, default LLM). |
+| `--default` | `tradingagents analyze` | Skips every prompt that has a sensible default (today, all four analysts, `default_*` config values for depth/language/provider/thinkers). |
 | `--dry-run` | `tradingagents ledger pull`, `python -m ... ledger_pull`, `python -m ... ledger_backfill_csv` | Parse-only; never opens a write transaction. |
 | `--verbose` / `-v` | every ledger command (sub-app and `python -m`) | Logging level `DEBUG` instead of `INFO`. |
 | `--db` | every `python -m` ledger entrypoint | Override the ledger DB path (forwarded to `ledger_store.open_db`); useful for tests against a tmpfile DB. The sub-app currently uses the default DB path. |

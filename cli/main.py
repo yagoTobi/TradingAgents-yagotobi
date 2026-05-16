@@ -39,10 +39,10 @@ def analyze(
         "--clear-checkpoints",
         help="Delete all saved checkpoints before running (force fresh start).",
     ),
-    quick: bool = typer.Option(
+    use_defaults: bool = typer.Option(
         False,
-        "--quick",
-        help="Skip every prompt; use DEFAULT_CONFIG['quick_*'] (override via TRADINGAGENTS_QUICK_* env vars).",
+        "--default",
+        help="Skip every prompt; use DEFAULT_CONFIG['default_*'] (override via TRADINGAGENTS_DEFAULT_* env vars).",
     ),
 ):
     if clear_checkpoints:
@@ -50,7 +50,7 @@ def analyze(
 
         n = clear_all_checkpoints(DEFAULT_CONFIG["data_cache_dir"])
         console.print(f"[yellow]Cleared {n} checkpoint(s).[/yellow]")
-    run_analysis(checkpoint=checkpoint, preset_ticker=ticker, quick=quick)
+    run_analysis(checkpoint=checkpoint, preset_ticker=ticker, use_defaults=use_defaults)
 
 
 app.add_typer(ledger_app, name="ledger")

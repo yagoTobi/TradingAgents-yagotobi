@@ -35,18 +35,18 @@ DEFAULT_CONFIG = {
     "max_debate_rounds": 1,
     "max_risk_discuss_rounds": 1,
     "max_recur_limit": 100,
-    # ----- `tradingagents analyze --quick` defaults -----
+    # ----- `tradingagents analyze --default` defaults -----
     # Override per-user via env vars without code changes. Empty/unset env
     # vars fall through to the literals below.
-    "quick_output_language": os.getenv("TRADINGAGENTS_QUICK_LANGUAGE", "Spanish"),
-    "quick_research_depth": int(os.getenv("TRADINGAGENTS_QUICK_RESEARCH_DEPTH", "3")),
-    "quick_llm_provider": os.getenv("TRADINGAGENTS_QUICK_LLM_PROVIDER", "bedrock"),
-    "quick_backend_url": os.getenv("TRADINGAGENTS_QUICK_BACKEND_URL") or None,
-    "quick_deep_think_llm": os.getenv(
-        "TRADINGAGENTS_QUICK_DEEP_THINK_LLM", "eu.anthropic.claude-opus-4-7"
+    "default_output_language": os.getenv("TRADINGAGENTS_DEFAULT_LANGUAGE", "Spanish"),
+    "default_research_depth": int(os.getenv("TRADINGAGENTS_DEFAULT_RESEARCH_DEPTH", "3")),
+    "default_llm_provider": os.getenv("TRADINGAGENTS_DEFAULT_LLM_PROVIDER", "bedrock"),
+    "default_backend_url": os.getenv("TRADINGAGENTS_DEFAULT_BACKEND_URL") or None,
+    "default_deep_think_llm": os.getenv(
+        "TRADINGAGENTS_DEFAULT_DEEP_THINK_LLM", "eu.anthropic.claude-opus-4-7"
     ),
-    "quick_quick_think_llm": os.getenv(
-        "TRADINGAGENTS_QUICK_QUICK_THINK_LLM", "eu.anthropic.claude-sonnet-4-6"
+    "default_quick_think_llm": os.getenv(
+        "TRADINGAGENTS_DEFAULT_QUICK_THINK_LLM", "eu.anthropic.claude-sonnet-4-6"
     ),
     # Data vendor configuration
     # Category-level configuration (default for all tools in category)

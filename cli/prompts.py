@@ -59,9 +59,15 @@ def _question_box(title, prompt, default=None):
 
 def get_user_selections(
     preset_ticker: Optional[str] = None,
-    quick: bool = False,
+    use_defaults: bool = False,
 ):
-    """Drive all interactive prompts and return the selection dict."""
+    """Drive all interactive prompts and return the selection dict.
+
+    When ``use_defaults`` is set, every prompt with a sensible default is
+    skipped: today's date, all four analysts, and ``DEFAULT_CONFIG['default_*']``
+    (research depth, output language, LLM provider, deep/quick thinkers).
+    Override per-user via ``TRADINGAGENTS_DEFAULT_*`` env vars.
+    """
     welcome_path = Path(__file__).parent / "static" / "welcome.txt"
     welcome_ascii = welcome_path.read_text(encoding="utf-8")
 
@@ -101,9 +107,9 @@ def get_user_selections(
 
     # Step 2: Date
     default_date = datetime.datetime.now().strftime("%Y-%m-%d")
-    if quick:
+    if use_defaults:
         analysis_date = default_date
-        console.print(f"[green]Analysis date:[/green] {analysis_date} [dim](--quick default)[/dim]")
+        console.print(f"[green]Analysis date:[/green] {analysis_date} [dim](--default)[/dim]")
     else:
         console.print(
             _question_box("Step 2: Analysis Date", "Enter the analysis date (YYYY-MM-DD)", default_date)
@@ -111,9 +117,9 @@ def get_user_selections(
         analysis_date = get_analysis_date()
 
     # Step 3: Output language
-    if quick:
-        output_language = DEFAULT_CONFIG["quick_output_language"]
-        console.print(f"[green]Output language:[/green] {output_language} [dim](--quick default)[/dim]")
+    if use_defaults:
+        output_language = DEFAULT_CONFIG["default_output_language"]
+        console.print(f"[green]Output language:[/green] {output_language} [dim](--default)[/dim]")
     else:
         console.print(
             _question_box("Step 3: Output Language", "Select the language for analyst reports and final decision")
@@ -121,7 +127,7 @@ def get_user_selections(
         output_language = ask_output_language()
 
     # Step 4: Analysts
-    if quick:
+    if use_defaults:
         selected_analysts = [
             AnalystType.MARKET,
             AnalystType.SOCIAL,
@@ -129,7 +135,7 @@ def get_user_selections(
             AnalystType.FUNDAMENTALS,
         ]
         console.print(
-            f"[green]Selected analysts:[/green] {', '.join(a.value for a in selected_analysts)} [dim](--quick default: all)[/dim]"
+            f"[green]Selected analysts:[/green] {', '.join(a.value for a in selected_analysts)} [dim](--default: all)[/dim]"
         )
     else:
         console.print(
@@ -141,28 +147,28 @@ def get_user_selections(
         )
 
     # Step 5: Research depth
-    if quick:
-        selected_research_depth = DEFAULT_CONFIG["quick_research_depth"]
-        console.print(f"[green]Research depth:[/green] {selected_research_depth} [dim](--quick default)[/dim]")
+    if use_defaults:
+        selected_research_depth = DEFAULT_CONFIG["default_research_depth"]
+        console.print(f"[green]Research depth:[/green] {selected_research_depth} [dim](--default)[/dim]")
     else:
         console.print(_question_box("Step 5: Research Depth", "Select your research depth level"))
         selected_research_depth = select_research_depth()
 
     # Step 6: LLM provider
-    if quick:
-        selected_llm_provider = DEFAULT_CONFIG["quick_llm_provider"]
-        backend_url = DEFAULT_CONFIG["quick_backend_url"]
-        console.print(f"[green]LLM provider:[/green] {selected_llm_provider} [dim](--quick default)[/dim]")
+    if use_defaults:
+        selected_llm_provider = DEFAULT_CONFIG["default_llm_provider"]
+        backend_url = DEFAULT_CONFIG["default_backend_url"]
+        console.print(f"[green]LLM provider:[/green] {selected_llm_provider} [dim](--default)[/dim]")
     else:
         console.print(_question_box("Step 6: LLM Provider", "Select your LLM provider"))
         selected_llm_provider, backend_url = select_llm_provider()
 
     # Step 7: Thinking agents
-    if quick:
-        selected_shallow_thinker = DEFAULT_CONFIG["quick_quick_think_llm"]
-        selected_deep_thinker = DEFAULT_CONFIG["quick_deep_think_llm"]
+    if use_defaults:
+        selected_shallow_thinker = DEFAULT_CONFIG["default_quick_think_llm"]
+        selected_deep_thinker = DEFAULT_CONFIG["default_deep_think_llm"]
         console.print(
-            f"[green]Thinking agents:[/green] quick={selected_shallow_thinker} · deep={selected_deep_thinker} [dim](--quick defaults)[/dim]"
+            f"[green]Thinking agents:[/green] quick={selected_shallow_thinker} · deep={selected_deep_thinker} [dim](--default)[/dim]"
         )
     else:
         console.print(_question_box("Step 7: Thinking Agents", "Select your thinking agents for analysis"))
@@ -175,7 +181,7 @@ def get_user_selections(
     anthropic_effort = None
 
     provider_lower = selected_llm_provider.lower()
-    if quick:
+    if use_defaults:
         pass
     elif provider_lower == "google":
         console.print(_question_box("Step 8: Thinking Mode", "Configure Gemini thinking mode"))
