@@ -20,7 +20,7 @@ from tradingagents.storage.parsing import (
     parse_price_target,
 )
 
-from cli.main import MessageBuffer
+from cli.buffer import MessageBuffer
 from cli.stats_handler import StatsCallbackHandler
 
 from .job_manager import Job, job_manager

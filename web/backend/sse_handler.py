@@ -16,7 +16,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import LLMResult
 
-from cli.main import (
+from cli.buffer import (
     MessageBuffer,
     ANALYST_ORDER,
     ANALYST_AGENT_NAMES,
