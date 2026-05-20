@@ -6,6 +6,7 @@ Integration tests: real calls — skipped when API key env var is absent.
 """
 
 import os
+from datetime import datetime, timezone
 import pytest
 from unittest.mock import MagicMock, patch
 
@@ -609,3 +610,249 @@ class TestRedditThreadFetch:
                 get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07", enrich_threads=False)
 
         mock_ft.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Reddit (PRAW) — unit
+# ---------------------------------------------------------------------------
+
+def _mk_praw_submission(
+    sid: str,
+    title: str,
+    score: int,
+    ratio: float,
+    selftext: str,
+    permalink: str,
+    created_utc: float,
+    comments: list | None = None,
+):
+    """Build a MagicMock submission shaped like a praw.models.Submission."""
+    sub = MagicMock()
+    sub.id = sid
+    sub.title = title
+    sub.score = score
+    sub.upvote_ratio = ratio
+    sub.selftext = selftext
+    sub.permalink = permalink
+    sub.created_utc = created_utc
+
+    comment_mocks = []
+    for c in comments or []:
+        cm = MagicMock()
+        cm.body = c["body"]
+        cm.score = c["score"]
+        cm.author = c["author"]
+        comment_mocks.append(cm)
+
+    sub.comments = MagicMock()
+    sub.comments.replace_more = MagicMock()
+    sub.comments.__iter__ = lambda self: iter(comment_mocks)
+    return sub
+
+
+@pytest.mark.unit
+class TestRedditPrawUnit:
+    def test_raises_without_credentials(self, monkeypatch):
+        monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+        monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
+        from tradingagents.dataflows.reddit_praw import _get_client
+        with pytest.raises(ValueError, match="REDDIT_CLIENT_ID"):
+            _get_client()
+
+    def test_returns_formatted_string(self, monkeypatch):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        # 2024-01-02 12:00 UTC
+        created = datetime(2024, 1, 2, 12, 0, tzinfo=timezone.utc).timestamp()
+        submission = _mk_praw_submission(
+            sid="abc",
+            title="AAPL to the moon",
+            score=1500,
+            ratio=0.92,
+            selftext="Strong fundamentals, buying calls.",
+            permalink="/r/wallstreetbets/comments/abc/aapl/",
+            created_utc=created,
+            comments=[
+                {"body": "Great analysis!", "score": 200, "author": "user1"},
+                {"body": "Disagree, bearish.", "score": 50, "author": "user2"},
+            ],
+        )
+
+        mock_reddit = MagicMock()
+        # Only the first subreddit returns posts; rest are empty.
+        def search_side_effect(*_args, **_kw):
+            return iter([submission])
+        wsb_sub = MagicMock()
+        wsb_sub.search = MagicMock(side_effect=search_side_effect)
+        empty_sub = MagicMock()
+        empty_sub.search = MagicMock(return_value=iter([]))
+        mock_reddit.subreddit.side_effect = lambda name: (
+            wsb_sub if name == "wallstreetbets" else empty_sub
+        )
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            result = get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+
+        assert "AAPL to the moon" in result
+        assert "wallstreetbets" in result
+        assert "1500" in result
+        assert "92%" in result
+        assert "Great analysis!" in result
+        assert "https://www.reddit.com/r/wallstreetbets/comments/abc/aapl/" in result
+
+    def test_no_posts_returns_no_posts_message(self, monkeypatch):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        mock_reddit = MagicMock()
+        empty_sub = MagicMock()
+        empty_sub.search = MagicMock(return_value=iter([]))
+        mock_reddit.subreddit.return_value = empty_sub
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            result = get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        assert "No Reddit posts found" in result
+
+    def test_posts_outside_date_range_excluded(self, monkeypatch):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        # Outside window: 2023-11-01
+        created = datetime(2023, 11, 1, tzinfo=timezone.utc).timestamp()
+        old_post = _mk_praw_submission(
+            sid="old",
+            title="Old AAPL",
+            score=10,
+            ratio=0.5,
+            selftext="",
+            permalink="/r/stocks/comments/old/x/",
+            created_utc=created,
+        )
+        mock_reddit = MagicMock()
+        sub_mock = MagicMock()
+        sub_mock.search = MagicMock(return_value=iter([old_post]))
+        mock_reddit.subreddit.return_value = sub_mock
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            result = get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        assert "No Reddit posts found" in result
+
+    def test_search_failure_per_subreddit_does_not_crash(self, monkeypatch):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        from tradingagents.dataflows.reddit_praw import PrawcoreException
+
+        created = datetime(2024, 1, 2, tzinfo=timezone.utc).timestamp()
+        good = _mk_praw_submission(
+            sid="g1", title="AAPL ok", score=50, ratio=0.7,
+            selftext="", permalink="/r/stocks/comments/g1/x/", created_utc=created,
+        )
+
+        mock_reddit = MagicMock()
+        def subreddit_factory(name):
+            s = MagicMock()
+            if name == "wallstreetbets":
+                s.search = MagicMock(side_effect=PrawcoreException("rate limited"))
+            else:
+                s.search = MagicMock(return_value=iter([good]) if name == "stocks" else iter([]))
+            return s
+        mock_reddit.subreddit.side_effect = subreddit_factory
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            result = get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        # Result still rendered from the surviving subreddit.
+        assert "AAPL ok" in result
+
+    def test_all_subreddits_fail_raises_to_trigger_fallback(self, monkeypatch):
+        """When every subreddit search fails, raise so route_to_vendor falls through."""
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        from tradingagents.dataflows.reddit_praw import PrawcoreException
+
+        mock_reddit = MagicMock()
+        bad_sub = MagicMock()
+        bad_sub.search = MagicMock(side_effect=PrawcoreException("401 Unauthorized"))
+        mock_reddit.subreddit.return_value = bad_sub
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            with pytest.raises(PrawcoreException):
+                get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+
+    def test_comment_fetch_failure_still_renders_post(self, monkeypatch):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "id")
+        monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+
+        created = datetime(2024, 1, 2, tzinfo=timezone.utc).timestamp()
+        sub = _mk_praw_submission(
+            sid="c1", title="AAPL discuss", score=100, ratio=0.8,
+            selftext="Some body", permalink="/r/stocks/comments/c1/x/", created_utc=created,
+        )
+        # Force replace_more to blow up.
+        sub.comments.replace_more = MagicMock(side_effect=RuntimeError("boom"))
+
+        mock_reddit = MagicMock()
+        sub_mock = MagicMock()
+        sub_mock.search = MagicMock(side_effect=lambda *a, **k: iter([sub]))
+        mock_reddit.subreddit.return_value = sub_mock
+
+        with patch("tradingagents.dataflows.reddit_praw._get_client", return_value=mock_reddit):
+            from tradingagents.dataflows.reddit_praw import get_reddit_sentiment
+            result = get_reddit_sentiment("AAPL", "2024-01-01", "2024-01-07")
+        assert "AAPL discuss" in result
+        # No crash, just no comments rendered.
+        assert "**Top comments:**" not in result
+
+
+# ---------------------------------------------------------------------------
+# Vendor routing — PRAW + RSS fallback
+# ---------------------------------------------------------------------------
+
+@pytest.mark.unit
+class TestRedditPrawRouting:
+    def test_praw_registered_for_reddit_sentiment(self):
+        from tradingagents.dataflows.interface import VENDOR_METHODS
+        assert "reddit_praw" in VENDOR_METHODS["get_reddit_sentiment"]
+        assert "reddit" in VENDOR_METHODS["get_reddit_sentiment"]
+
+    def test_praw_in_vendor_list(self):
+        from tradingagents.dataflows.interface import VENDOR_LIST
+        assert "reddit_praw" in VENDOR_LIST
+
+    def test_praw_failure_falls_back_to_rss(self):
+        from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
+        import requests as req
+
+        praw_fn = MagicMock(side_effect=req.exceptions.ConnectionError("praw down"))
+        rss_fn = MagicMock(return_value="rss result")
+
+        with patch.dict(VENDOR_METHODS, {
+            "get_reddit_sentiment": {"reddit_praw": praw_fn, "reddit": rss_fn}
+        }):
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw, reddit"):
+                with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="social_media"):
+                    result = route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
+        assert result == "rss result"
+        praw_fn.assert_called_once()
+        rss_fn.assert_called_once()
+
+    def test_praw_missing_creds_propagates_value_error(self):
+        """ValueError from missing creds must NOT silently fall through."""
+        from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
+
+        praw_fn = MagicMock(side_effect=ValueError("REDDIT_CLIENT_ID required"))
+
+        with patch.dict(VENDOR_METHODS, {
+            "get_reddit_sentiment": {"reddit_praw": praw_fn}
+        }):
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw"):
+                with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="social_media"):
+                    with pytest.raises(ValueError, match="REDDIT_CLIENT_ID"):
+                        route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")

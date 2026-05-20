@@ -20,7 +20,8 @@ The abstraction has two halves: a **routing dispatcher** (`route_to_vendor` in `
 | `alpha_vantage` | core_stock_apis, technical_indicators, fundamental_data, news_data | Yes | `ALPHA_VANTAGE_API_KEY` | Free tier: 25 req/day. Raises `AlphaVantageRateLimitError` when exhausted. |
 | `finnhub` | news_data (per-ticker, global, insider_transactions) | Yes | `FINNHUB_API_KEY` | Free tier: ~60 req/min. Uses the official `finnhub-python` client. |
 | `eodhd` | news_data (per-ticker, global) | Yes | `EODHD_API_KEY` | Paid (~$20/mo). News-only here; OHLCV not wired in. |
-| `reddit` | social_media (`get_reddit_sentiment`) | No | `REDDIT_USER_AGENT` (recommended) | RSS-based; no OAuth. Optional thread enrichment via `.json` endpoint. |
+| `reddit_praw` | social_media (`get_reddit_sentiment`) | Yes | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | OAuth via PRAW (read-only script app). Default primary. Single call per subreddit returns score, upvote ratio, selftext, and top comments — no separate enrichment request. |
+| `reddit` | social_media (`get_reddit_sentiment`) | No | `REDDIT_USER_AGENT` (recommended) | RSS-based fallback. Two-step: search RSS feed, then enrich top 5 posts via `<post>.json`. Used automatically if PRAW fails (auth, rate limit, network). |
 | `twitter` | social_media (`get_twitter_sentiment`) | Yes | `TWITTER_BEARER_TOKEN` | X API v2 `tweets/search/recent`. Basic tier covers last 7 days only. Returns a polite "unavailable" string when token is missing. |
 
 The canonical list lives in `VENDOR_LIST` in `tradingagents/dataflows/interface.py`. A vendor only needs to appear in `VENDOR_METHODS` for the methods it actually supports — partial coverage is fine and is exactly how Finnhub and EODHD work today (news-only).
@@ -85,7 +86,8 @@ The technical-indicators wrapper does one extra thing: it accepts a comma-separa
 | Alpha Vantage | `dataflows/alpha_vantage.py` (re-exports), `alpha_vantage_common.py`, `alpha_vantage_stock.py`, `alpha_vantage_indicator.py`, `alpha_vantage_fundamentals.py`, `alpha_vantage_news.py` | OHLCV (`TIME_SERIES_DAILY_ADJUSTED`), indicators (`SMA`, `EMA`, `MACD`, `RSI`, `BBANDS`, `ATR`), fundamentals (`OVERVIEW`, `BALANCE_SHEET`, `CASH_FLOW`, `INCOME_STATEMENT`), news (`NEWS_SENTIMENT`), insider (`INSIDER_TRANSACTIONS`) |
 | Finnhub | `dataflows/finnhub_data.py` | per-ticker news, general/global news, insider transactions |
 | EODHD | `dataflows/eodhd_data.py` | per-ticker news, global news |
-| Reddit | `dataflows/reddit_data.py` | RSS search across `wallstreetbets`, `stocks`, `investing`, `StockMarket`; optional per-thread enrichment via `<post>.json` |
+| Reddit (PRAW) | `dataflows/reddit_praw.py` | Authenticated search across `wallstreetbets`, `stocks`, `investing`, `StockMarket` via `praw.Reddit().subreddit().search(...)`; comments fetched via `submission.comments.replace_more(limit=0)` |
+| Reddit (RSS, fallback) | `dataflows/reddit_data.py` | RSS search across the same four subreddits; optional per-thread enrichment via `<post>.json` |
 | Twitter/X | `dataflows/twitter_data.py` | `tweets/search/recent` cashtag query |
 | Shared | `dataflows/utils.py` (`safe_ticker_component`, date helpers), `dataflows/config.py` (singleton config getter/setter), `dataflows/__init__.py` | tooling reused by all vendors |
 
@@ -137,7 +139,8 @@ The cache is intentionally unbounded — files accumulate as new symbols are que
 | Alpha Vantage | Missing key | `get_api_key()` raises `ValueError`. Propagates — does **not** trigger fallback. Fix the env. |
 | Finnhub | Free tier: ~60 req/min | Generic exceptions wrapped in a polite "unavailable" string by `get_news_finnhub` / `get_global_news_finnhub` / `get_insider_transactions_finnhub`. `ValueError` for missing key still propagates. |
 | EODHD | HTTP errors | `requests.raise_for_status()` raises `HTTPError`, caught as transient by `route_to_vendor`. Missing key → `ValueError`, propagates. |
-| Reddit | RSS endpoints sometimes 429 or hang | Each subreddit fetch is wrapped in try/except; failures skip that subreddit. `socket.setdefaulttimeout(15)` caps individual requests. Per-thread `.json` enrichment uses a 1.0s delay (`_THREAD_DELAY`) and silently skips on error. |
+| Reddit (PRAW) | OAuth token issues, rate limits, network | Per-subreddit failures are tolerated (skip and continue). If **every** configured subreddit fails, the vendor re-raises the last `PrawcoreException` so `route_to_vendor` falls through to the RSS vendor. `ValueError` for missing `REDDIT_CLIENT_ID/SECRET` propagates immediately. |
+| Reddit (RSS) | RSS endpoints sometimes 429 or hang | Each subreddit fetch is wrapped in try/except; failures skip that subreddit. `socket.setdefaulttimeout(15)` caps individual requests. Per-thread `.json` enrichment uses a 1.0s delay (`_THREAD_DELAY`) and silently skips on error. |
 | Twitter/X | Basic tier covers last 7 days only; paid tier required for full search | If `start_date` is older than 7 days, returns a "out of range" string. If `TWITTER_BEARER_TOKEN` is unset, returns the `_UNAVAILABLE_MSG` string suggesting Reddit instead. |
 
 Two failure modes are intentionally non-transient and propagate up the stack:
@@ -157,7 +160,7 @@ Vendor selection is config-driven. Defaults live in `tradingagents/default_confi
     "technical_indicators": "yfinance",  # alpha_vantage | yfinance
     "fundamental_data": "yfinance",      # alpha_vantage | yfinance
     "news_data": "yfinance",             # alpha_vantage | yfinance | finnhub | eodhd
-    "social_media": "reddit",            # reddit | twitter
+    "social_media": "reddit_praw, reddit",  # reddit_praw | reddit | twitter (comma list = fallback chain)
 },
 "tool_vendors": {
     # Per-method override, e.g.:
@@ -177,10 +180,11 @@ The `data_vendors` value can also be a comma-separated list, e.g. `"news_data": 
 | `FINNHUB_API_KEY` | `finnhub_data._get_client` | Any Finnhub call |
 | `EODHD_API_KEY` | `eodhd_data._get_api_key` | Any EODHD call |
 | `TWITTER_BEARER_TOKEN` | `twitter_data.get_twitter_sentiment` | Twitter/X social_media |
-| `REDDIT_USER_AGENT` | `reddit_data.HEADERS` / `_THREAD_HEADERS` | Defaults to `"tradingagents/1.0"`; set a custom UA if Reddit throttles |
+| `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | `reddit_praw._get_client` | Required for the `reddit_praw` vendor (default primary). Issued by Reddit when registering a script app. |
+| `REDDIT_USER_AGENT` | `reddit_praw._get_client`, `reddit_data.HEADERS` | Defaults to `"tradingagents/1.0"`; set a custom UA following Reddit's API rules (`<purpose>/<version> by u/<reddit_username>`). |
 | `TRADINGAGENTS_CACHE_DIR` | `default_config.DEFAULT_CONFIG["data_cache_dir"]` | Override yfinance OHLCV cache location |
 
-The `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` entries in `.env.example` are reserved for a future OAuth-backed Reddit fetcher; the current RSS implementation does not use them.
+`REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` power the `reddit_praw` vendor (default primary). The RSS-based `reddit` vendor is kept as the fallback and ignores these credentials.
 
 ## Adding a new vendor
 
@@ -203,7 +207,7 @@ If the new vendor accepts user-supplied tickers and uses them in any filesystem-
 - **Rate-limit storm**: Alpha Vantage 25/day is the most common culprit. `AlphaVantageRateLimitError` is logged via the fallback chain, not raised, so to spot it run with verbose logging or temporarily comment out the `except _TRANSIENT: continue` branch in `route_to_vendor`.
 - **All vendors failed**: `route_to_vendor` returned `"[Data unavailable: all vendors for '<method>' failed or are unconfigured]"`. Read backwards from there: which method, which category, which vendors are wired, what are their env vars.
 - **Stale data from yfinance cache**: the cache filename is keyed on today's date, so files rotate naturally. If you suspect a stale row, delete the matching `<symbol>-YFin-data-*.csv` under `~/.tradingagents/cache/` and let it rebuild.
-- **Reddit returns nothing**: RSS search is `restrict_sr=1&t=month` per subreddit; tickers with low volume on `wallstreetbets`/`stocks`/`investing`/`StockMarket` simply have no recent posts. Twitter is the secondary social vendor but requires a paid bearer token.
+- **Reddit returns nothing**: PRAW search is `time_filter="month"` per subreddit; tickers with low volume on `wallstreetbets`/`stocks`/`investing`/`StockMarket` simply have no recent posts. If you suspect auth failure rather than empty results, watch for the implicit fallback to RSS — set both vendors' creds to bad values and confirm `route_to_vendor` returns the "Data unavailable" string. Twitter remains the cross-platform option but requires a paid bearer token.
 - **Twitter says "out of range"**: Basic tier `tweets/search/recent` only covers the last 7 days; the wrapper rejects older `start_date` values up front rather than wasting a request.
 - **Indicator returns "N/A: Not a trading day"**: `_get_stock_stats_bulk` couldn't find a row for that exact date because it's a weekend or holiday. Expected — the indicator window will fill once a real trading date is reached.
 - **`ValueError: ticker contains characters not allowed in a filesystem path`**: `safe_ticker_component` rejected a tool input. Likely an LLM hallucinated a ticker like `"foo/bar"` or prompt injection in fetched news produced a payload that flowed into a fetcher. Fix the upstream caller, do not relax the regex.

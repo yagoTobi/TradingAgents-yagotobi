@@ -31,6 +31,7 @@ from .finnhub_data import (
 )
 from .eodhd_data import get_news_eodhd, get_global_news_eodhd
 from .reddit_data import get_reddit_sentiment as _get_reddit_sentiment
+from .reddit_praw import get_reddit_sentiment as _get_reddit_sentiment_praw
 from .twitter_data import get_twitter_sentiment as _get_twitter_sentiment
 
 # Configuration and routing logic
@@ -81,6 +82,7 @@ VENDOR_LIST = [
     "alpha_vantage",
     "finnhub",
     "eodhd",
+    "reddit_praw",
     "reddit",
     "twitter",
 ]
@@ -134,6 +136,7 @@ VENDOR_METHODS = {
     },
     # social_media
     "get_reddit_sentiment": {
+        "reddit_praw": _get_reddit_sentiment_praw,
         "reddit": _get_reddit_sentiment,
     },
     "get_twitter_sentiment": {

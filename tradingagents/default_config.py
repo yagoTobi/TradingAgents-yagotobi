@@ -55,7 +55,7 @@ DEFAULT_CONFIG = {
         "technical_indicators": "yfinance",  # Options: alpha_vantage, yfinance
         "fundamental_data": "yfinance",      # Options: alpha_vantage, yfinance
         "news_data": "yfinance",             # Options: alpha_vantage, yfinance, finnhub, eodhd
-        "social_media": "reddit",            # Options: reddit, twitter
+        "social_media": "reddit_praw, reddit",  # Options: reddit_praw, reddit, twitter (comma list = fallback chain)
     },
     # Tool-level configuration (takes precedence over category-level)
     "tool_vendors": {
