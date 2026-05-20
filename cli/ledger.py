@@ -12,16 +12,14 @@ import sqlite3
 from typing import Optional
 
 import typer
-from rich.console import Console
 from rich.table import Table
 from rich import box
 
+from cli.utils import console, _fmt_eur, _fmt_qty, _resolve_account
 from tradingagents.storage.ledger_store import open_db
 from tradingagents.storage import ledger_pull as _ledger_pull_mod
 from tradingagents.storage import ledger_snapshot as _ledger_snapshot_mod
 from tradingagents.storage import ledger_reconcile as _ledger_reconcile_mod
-
-console = Console()
 
 ledger_app = typer.Typer(
     name="ledger",
@@ -35,18 +33,6 @@ show_app = typer.Typer(
     no_args_is_help=True,
 )
 ledger_app.add_typer(show_app, name="show")
-
-
-def _fmt_eur(amount: Optional[float]) -> str:
-    if amount is None:
-        return "-"
-    return f"€{amount:,.2f}"
-
-
-def _fmt_qty(qty: float) -> str:
-    if qty == int(qty):
-        return f"{int(qty):,}"
-    return f"{qty:,.4f}"
 
 
 def _latest_snapshot_date(conn: sqlite3.Connection, account_id: Optional[str]) -> Optional[str]:
@@ -511,33 +497,6 @@ def show_summary(
 # ---------------------------------------------------------------------------
 # Write operations: pull, snapshot, reconcile, refresh
 # ---------------------------------------------------------------------------
-
-
-def _resolve_account(account: Optional[str]) -> str:
-    """Resolve account id: explicit flag → IBKR_ACCOUNT_ID env → DB inference.
-
-    No hardcoded fallback. Raises typer.Exit(2) if all three fail so the user
-    sees an explicit error instead of operating on the wrong account.
-    """
-    if account:
-        return account
-    import os as _os
-    env_acct = _os.environ.get("IBKR_ACCOUNT_ID")
-    if env_acct:
-        return env_acct
-    with open_db() as conn:
-        row = conn.execute(
-            "SELECT account_id, COUNT(*) AS n FROM ledger_trades "
-            "GROUP BY account_id ORDER BY n DESC LIMIT 1"
-        ).fetchone()
-    if row and row["account_id"]:
-        return row["account_id"]
-    console.print(
-        "[red]error: account id not resolvable. Pass --account, set "
-        "IBKR_ACCOUNT_ID in .env, or run `tradingagents ledger pull` "
-        "first to populate the ledger.[/red]"
-    )
-    raise typer.Exit(code=2)
 
 
 def _latest_activity_pull_run_id(conn: sqlite3.Connection, daily_query_id: Optional[int]) -> Optional[str]:

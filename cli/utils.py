@@ -1,12 +1,63 @@
+import os as _os
 import questionary
 from typing import List, Optional, Tuple, Dict
 
+import typer
 from rich.console import Console
 
 from cli.models import AnalystType
 from tradingagents.llm_clients.model_catalog import get_model_options
+from tradingagents.storage.ledger_store import open_db
 
+# Single canonical Console for all CLI sub-apps. Imported by cli/ledger.py
+# and tradingagents/cycle/show.py — do NOT instantiate Console() in those
+# modules; import this `console` instead. Two distinct Console instances
+# would diverge under CliRunner/caplog test capture, silently breaking
+# stdout assertions in cycle-show tests (B3 fix from M2 review).
 console = Console()
+
+
+def _fmt_eur(amount: Optional[float]) -> str:
+    """Format an EUR amount as ``€1,234.56`` or ``-`` for None."""
+    if amount is None:
+        return "-"
+    return f"€{amount:,.2f}"
+
+
+def _fmt_qty(qty: float) -> str:
+    """Format a position quantity: integer when whole, 4-dp otherwise."""
+    if qty == int(qty):
+        return f"{int(qty):,}"
+    return f"{qty:,.4f}"
+
+
+def _resolve_account(account: Optional[str]) -> str:
+    """Resolve account id: explicit flag → IBKR_ACCOUNT_ID env → DB inference.
+
+    No hardcoded fallback. Raises typer.Exit(2) if all three fail so the user
+    sees an explicit error instead of operating on the wrong account.
+
+    A5 LOCKED: this is the single definition shared by cli/ledger.py and
+    tradingagents/cycle/show.py. Do NOT re-define locally in either module.
+    """
+    if account:
+        return account
+    env_acct = _os.environ.get("IBKR_ACCOUNT_ID")
+    if env_acct:
+        return env_acct
+    with open_db() as conn:
+        row = conn.execute(
+            "SELECT account_id, COUNT(*) AS n FROM ledger_trades "
+            "GROUP BY account_id ORDER BY n DESC LIMIT 1"
+        ).fetchone()
+    if row and row["account_id"]:
+        return row["account_id"]
+    console.print(
+        "[red]error: account id not resolvable. Pass --account, set "
+        "IBKR_ACCOUNT_ID in .env, or run `tradingagents ledger pull` "
+        "first to populate the ledger.[/red]"
+    )
+    raise typer.Exit(code=2)
 
 TICKER_INPUT_EXAMPLES = "Examples: SPY, CNC.TO, 7203.T, 0700.HK"
 
