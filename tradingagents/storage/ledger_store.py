@@ -508,6 +508,74 @@ def get_instrument(conn: sqlite3.Connection, *, con_id: Optional[int] = None, sy
     return dict(row) if row else None
 
 
+def get_positions_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: str,
+) -> list[dict]:
+    """Return materialized positions for (account_id, as_of_date), ordered by cost basis desc."""
+    rows = conn.execute(
+        "SELECT con_id, symbol, asset_class, currency, listing_exchange, isin, "
+        "quantity, avg_cost_native, avg_cost_base, total_cost_basis_base, "
+        "realized_pnl_ytd_base, lots_json "
+        "FROM positions_snapshot "
+        "WHERE as_of_date = ? AND account_id = ? "
+        "ORDER BY total_cost_basis_base DESC",
+        (as_of_date, account_id),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_latest_reconciliation(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: str,
+) -> list[dict]:
+    """Return latest reconciliation_log row per con_id for (account_id, as_of_date).
+
+    Multiple rows for the same con_id can exist (re-runs); the newest by
+    reconciled_at wins. Returns an empty list when no reconciliation has been
+    recorded — caller treats this as reconciled=False (D-02).
+    """
+    rows = conn.execute(
+        "SELECT con_id, symbol, severity, ledger_qty, ibkr_qty, delta, reconciled_at, notes "
+        "FROM reconciliation_log "
+        "WHERE account_id = ? AND as_of_date = ? "
+        "ORDER BY reconciled_at DESC",
+        (account_id, as_of_date),
+    ).fetchall()
+    latest: dict[int, dict] = {}
+    for r in rows:
+        if r["con_id"] not in latest:
+            latest[r["con_id"]] = dict(r)
+    return list(latest.values())
+
+
+def get_zero_trade_conids(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: str,
+) -> set[int]:
+    """SQ-0 residual set: con_ids in positions_snapshot with zero matching ledger_trades.
+
+    Mirrors the dynamic computation in cli/ledger.py:show_drift (lines 298-308).
+    Used by build_cycle_context to exclude pre-Flex purchases from the strict
+    reconciled diff (D-05). No hand-coded constant — fully data-derived (A2).
+    """
+    rows = conn.execute(
+        "SELECT DISTINCT p.con_id FROM positions_snapshot p "
+        "WHERE p.as_of_date = ? AND p.account_id = ? AND NOT EXISTS ("
+        "  SELECT 1 FROM ledger_trades t "
+        "  WHERE t.con_id = p.con_id AND t.account_id = p.account_id"
+        ")",
+        (as_of_date, account_id),
+    ).fetchall()
+    return {r["con_id"] for r in rows}
+
+
 class LedgerStore:
     """Optional stateful wrapper for callers that prefer OO style."""
 
