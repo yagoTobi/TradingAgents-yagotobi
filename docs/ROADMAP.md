@@ -36,12 +36,12 @@ Data plane first, agents second. IBKR broker truth flows through a reconciliatio
   3. `cycle/show` exits with code 1 when `reconciled=False`
   4. `PriceCache` fetches each symbol at most once per process and logs a warning (not exception) for missing prices
   5. `reconciled=False` does not raise — context is returned and the caller decides what to do
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: `CycleContext` dataclass + `build_cycle_context` factory (`cycle/context.py`)
-- [ ] 02-02: `PriceCache` with per-date memoization over yfinance (`cycle/prices.py`)
-- [ ] 02-03: `cycle/show` CLI (typer + rich)
+- [x] 02-01-PLAN.md — `CycleContext` dataclass + `build_cycle_context` factory + 3 ledger_store readers (`cycle/context.py`)
+- [x] 02-02-PLAN.md — `PriceCache` with per-(symbol, as_of_date) memoization over `load_ohlcv` (`cycle/prices.py`)
+- [ ] 02-03-PLAN.md — `cycle/show` Typer CLI + lift `_resolve_account`/`_fmt_eur`/`_fmt_qty` to `cli/utils.py`
 
 ### Phase 3: Orchestrator & Mandate (M3)
 **Goal**: The orchestrator enforces the reconciliation gate and mandate rules before dispatching any agent
@@ -109,7 +109,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Trade Ledger (M1) | -/- | Complete | 2026-05-08 |
-| 2. Cycle Context (M2) | 0/3 | Not started | - |
+| 2. Cycle Context (M2) | 0/3 | Planning complete | - |
 | 3. Orchestrator & Mandate (M3) | 0/2 | Not started | - |
 | 4. ETF Analyst Pool (M4) | 0/2 | Not started | - |
 | 5. Portfolio Synthesizer (M5) | 0/1 | Not started | - |
