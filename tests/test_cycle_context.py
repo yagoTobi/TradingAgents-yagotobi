@@ -10,6 +10,7 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 import time
 
+import pandas as pd
 import pytest
 
 from tradingagents.dataflows.ibkr.models import (
@@ -178,27 +179,138 @@ def test_dataclass_shape():
 
 @pytest.mark.unit
 def test_factory_no_shared_state(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """Two build_cycle_context calls must return distinct objects with no shared state."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[_position_row()],
+        )
+        _seed_trade(conn, account_id="U1", con_id=1, symbol="AAPL")
+
+    ctx1 = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    ctx2 = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+
+    assert ctx1 is not ctx2
+    assert ctx1.portfolio is not ctx2.portfolio
+    assert ctx1.portfolio.positions is not ctx2.portfolio.positions
+
+    # Mutating ctx1 must not bleed into ctx2.
+    ctx1.portfolio.positions.append({"con_id": 999, "symbol": "MUT"})
+    assert all(p["con_id"] != 999 for p in ctx2.portfolio.positions)
 
 
 @pytest.mark.unit
 def test_positions_from_snapshot(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """Seeded positions_snapshot row must surface in ctx.portfolio.positions."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[_position_row(con_id=42, symbol="AAPL", quantity=7.5)],
+        )
+        _seed_trade(conn, account_id="U1", con_id=42, symbol="AAPL")
+
+    ctx = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    assert len(ctx.portfolio.positions) == 1
+    pos = ctx.portfolio.positions[0]
+    assert pos["symbol"] == "AAPL"
+    assert pos["con_id"] == 42
+    assert pos["quantity"] == 7.5
 
 
 @pytest.mark.unit
 def test_memory_view_recent(tmp_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """MemoryView.recent(n) returns last n entries; recent(0) returns []."""
+    from tradingagents.cycle.context import MemoryView
+
+    log_path = tmp_path / "trading_memory.md"
+    sep = "\n\n<!-- ENTRY_END -->\n\n"
+    entries = sep.join(
+        [
+            f"[2026-05-{d:02d} | AAPL | BUY | pending]\n\nDECISION:\nentry-{d}"
+            for d in (10, 11, 12)
+        ]
+    )
+    # Trailing separator so last entry parses cleanly through TradingMemoryLog.
+    log_path.write_text(entries + sep, encoding="utf-8")
+
+    view = MemoryView(config={"memory_log_path": str(log_path)})
+    last_two = view.recent(2)
+    assert len(last_two) == 2
+    assert last_two[-1]["decision"] == "entry-12"
+    assert last_two[0]["decision"] == "entry-11"
+
+    assert view.recent(0) == []
+    assert view.recent(-3) == []
+    # Asking for more than available is fine — returns all.
+    assert len(view.recent(99)) == 3
 
 
 @pytest.mark.unit
 def test_reconciled_flag_blocker_logic(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """One BLOCKER (non-fund, non-SQ-0) → False; all OK → True."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[
+                _position_row(con_id=1, symbol="AAPL"),
+                _position_row(con_id=2, symbol="MSFT"),
+            ],
+        )
+        _seed_trade(conn, account_id="U1", con_id=1, symbol="AAPL")
+        _seed_trade(conn, account_id="U1", con_id=2, symbol="MSFT", ib_exec_id="EX-2")
+
+        # All-OK: reconciled=True
+        _seed_recon(conn, rows=[
+            _recon_row(con_id=1, symbol="AAPL", severity="OK"),
+            _recon_row(con_id=2, symbol="MSFT", severity="OK"),
+        ])
+
+    ctx_ok = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    assert ctx_ok.reconciled is True
+
+    # Add a BLOCKER for con_id=1 — newer reconciled_at wins → False
+    with ledger_store.open_db(db_path) as conn:
+        _seed_recon(conn, rows=[
+            _recon_row(con_id=1, symbol="AAPL", severity="BLOCKER"),
+        ])
+    ctx_blocked = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    assert ctx_blocked.reconciled is False
 
 
 @pytest.mark.unit
 def test_reconciled_false_does_not_raise(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """A BLOCKER row must NOT raise — factory returns ctx with reconciled=False."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[_position_row(con_id=1, symbol="AAPL")],
+        )
+        _seed_trade(conn, account_id="U1", con_id=1, symbol="AAPL")
+        _seed_recon(conn, rows=[_recon_row(con_id=1, severity="BLOCKER")])
+
+    # Must NOT raise.
+    ctx = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    assert ctx.reconciled is False
 
 
 @pytest.mark.unit
@@ -215,17 +327,66 @@ def test_no_persistence_surface():
 
 @pytest.mark.unit
 def test_no_recon_row_means_unreconciled(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """No reconciliation_log row for (account_id, as_of_date) → reconciled=False (D-02)."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[_position_row(con_id=1, symbol="AAPL")],
+        )
+        _seed_trade(conn, account_id="U1", con_id=1, symbol="AAPL")
+        # NO recon rows seeded.
+
+    ctx = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    assert ctx.reconciled is False
 
 
 @pytest.mark.unit
 def test_fund_and_sq0_excluded(db_path, monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """BLOCKER for fund con_id and BLOCKER for SQ-0 con_id both excluded (D-03, D-05)."""
+    from tradingagents.cycle.context import build_cycle_context
+    monkeypatch.setattr(ledger_store, "_default_db_path", lambda: db_path)
+
+    with ledger_store.open_db(db_path) as conn:
+        _seed_position(
+            conn,
+            as_of_date="2026-05-15",
+            account_id="U1",
+            rows=[
+                # FUND con_id with a trade row → fund exclusion applies
+                _position_row(con_id=10, symbol="MAGAL", asset_class="FUND"),
+                # STK con_id with NO trade row → SQ-0 exclusion applies
+                _position_row(con_id=20, symbol="OLDPOS", asset_class="STK"),
+            ],
+        )
+        _seed_trade(conn, account_id="U1", con_id=10, symbol="MAGAL", ib_exec_id="EX-FUND")
+        # NO trade for con_id=20 → SQ-0 set will include it.
+
+        _seed_recon(conn, rows=[
+            _recon_row(con_id=10, symbol="MAGAL", severity="BLOCKER"),
+            _recon_row(con_id=20, symbol="OLDPOS", severity="BLOCKER"),
+        ])
+
+    ctx = build_cycle_context(as_of_date="2026-05-15", account_id="U1")
+    # Both BLOCKER rows must be excluded → reconciled stays True.
+    assert ctx.reconciled is True
 
 
 @pytest.mark.unit
 def test_as_of_date_default_weekend_rollback(monkeypatch):
-    pytest.fail("Wave 0 stub — Wave 1 implements")
+    """When today is Saturday, default as_of_date rolls back to the prior Friday (D-10)."""
+    from tradingagents.cycle import context as ctx_mod
+
+    # Saturday 2026-05-16 → Friday 2026-05-15
+    sat = pd.Timestamp("2026-05-16")
+    monkeypatch.setattr(
+        ctx_mod.pd.Timestamp, "today", classmethod(lambda cls: sat),
+    )
+    assert ctx_mod._default_as_of_date() == "2026-05-15"
 
 
 @pytest.mark.unit
