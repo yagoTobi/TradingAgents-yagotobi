@@ -12,6 +12,7 @@ load_dotenv(".env.enterprise", override=False)
 
 from cli.ledger import ledger_app
 from cli.runner import run_analysis
+from tradingagents.cycle.show import cycle_app
 from tradingagents.default_config import DEFAULT_CONFIG
 
 console = Console()
@@ -54,6 +55,7 @@ def analyze(
 
 
 app.add_typer(ledger_app, name="ledger")
+app.add_typer(cycle_app, name="cycle")
 
 
 if __name__ == "__main__":
