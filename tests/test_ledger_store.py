@@ -245,3 +245,123 @@ def test_get_instrument_returns_latest_seen_for_symbol(db_path: Path):
         got = ledger_store.get_instrument(conn, symbol="AAPL")
         assert got is not None
         assert got["isin"] == "NEW"
+
+
+# ---------- Plan 02-01 readers: positions snapshot + reconciliation + SQ-0 ----------
+
+
+def _pos_row(
+    *,
+    con_id: int = 1,
+    symbol: str = "AAPL",
+    asset_class: str = "STK",
+    currency: str = "USD",
+    quantity: float = 10.0,
+    total_cost_basis_base: float = 1500.0,
+) -> dict:
+    return {
+        "con_id": con_id,
+        "symbol": symbol,
+        "asset_class": asset_class,
+        "currency": currency,
+        "listing_exchange": "NASDAQ",
+        "isin": None,
+        "quantity": quantity,
+        "avg_cost_native": 150.0,
+        "avg_cost_base": 135.0,
+        "total_cost_basis_base": total_cost_basis_base,
+        "realized_pnl_ytd_base": 0.0,
+        "lots_json": "[]",
+    }
+
+
+def _recon_row(
+    *,
+    account_id: str = "U1",
+    con_id: int = 1,
+    symbol: str = "AAPL",
+    as_of_date: str = "2026-05-15",
+    severity: str = "OK",
+    reconciled_at: float | None = None,
+    delta: float = 0.0,
+) -> dict:
+    return {
+        "reconciled_at": reconciled_at if reconciled_at is not None else time.time(),
+        "as_of_date": as_of_date,
+        "account_id": account_id,
+        "con_id": con_id,
+        "symbol": symbol,
+        "ledger_qty": 10.0,
+        "ibkr_qty": 10.0,
+        "delta": delta,
+        "severity": severity,
+        "notes": "",
+    }
+
+
+@pytest.mark.unit
+def test_get_positions_snapshot_returns_seeded_rows(db_path: Path):
+    """Reader returns dicts for (account_id, as_of_date), ordered by cost basis desc."""
+    with ledger_store.open_db(db_path) as conn:
+        ledger_store.replace_positions_snapshot(
+            conn, "2026-05-15", "U1",
+            [
+                _pos_row(con_id=1, symbol="AAPL", total_cost_basis_base=500.0),
+                _pos_row(con_id=2, symbol="MSFT", total_cost_basis_base=1500.0),
+            ],
+        )
+        # A different (account_id, as_of_date) should be invisible.
+        ledger_store.replace_positions_snapshot(
+            conn, "2026-05-14", "U1", [_pos_row(con_id=3, symbol="GOOG")],
+        )
+
+        got = ledger_store.get_positions_snapshot(
+            conn, account_id="U1", as_of_date="2026-05-15",
+        )
+        assert [r["symbol"] for r in got] == ["MSFT", "AAPL"]
+        assert all(isinstance(r, dict) for r in got)
+        assert got[0]["total_cost_basis_base"] == 1500.0
+
+
+@pytest.mark.unit
+def test_get_latest_reconciliation_dedup_by_conid_keeps_newest(db_path: Path):
+    """Two recon rows for same con_id → only the newest reconciled_at wins."""
+    with ledger_store.open_db(db_path) as conn:
+        ledger_store.write_reconciliation(conn, [
+            _recon_row(con_id=1, severity="BLOCKER", reconciled_at=1000.0),
+            _recon_row(con_id=1, severity="OK", reconciled_at=2000.0),  # newer wins
+            _recon_row(con_id=2, severity="OK", reconciled_at=1500.0, symbol="MSFT"),
+        ])
+        got = ledger_store.get_latest_reconciliation(
+            conn, account_id="U1", as_of_date="2026-05-15",
+        )
+        by_conid = {r["con_id"]: r for r in got}
+        assert set(by_conid.keys()) == {1, 2}
+        assert by_conid[1]["severity"] == "OK"
+        assert by_conid[2]["severity"] == "OK"
+
+        # Empty when nothing matches
+        empty = ledger_store.get_latest_reconciliation(
+            conn, account_id="U1", as_of_date="2026-04-01",
+        )
+        assert empty == []
+
+
+@pytest.mark.unit
+def test_get_zero_trade_conids_excludes_traded_conids(db_path: Path):
+    """SQ-0 anti-join: positions with at least one matching trade row are NOT in the set."""
+    with ledger_store.open_db(db_path) as conn:
+        ledger_store.replace_positions_snapshot(
+            conn, "2026-05-15", "U1",
+            [
+                _pos_row(con_id=1, symbol="AAPL"),       # has trade → excluded
+                _pos_row(con_id=2, symbol="MSFT"),       # no trade → SQ-0
+                _pos_row(con_id=3, symbol="GOOG"),       # no trade → SQ-0
+            ],
+        )
+        ledger_store.insert_trades(conn, [_trade("EX-AAPL", con_id=1, symbol="AAPL")])
+
+        sq0 = ledger_store.get_zero_trade_conids(
+            conn, account_id="U1", as_of_date="2026-05-15",
+        )
+        assert sq0 == {2, 3}
