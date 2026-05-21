@@ -41,7 +41,7 @@ Data plane first, agents second. IBKR broker truth flows through a reconciliatio
 Plans:
 - [x] 02-01-PLAN.md — `CycleContext` dataclass + `build_cycle_context` factory + 3 ledger_store readers (`cycle/context.py`)
 - [x] 02-02-PLAN.md — `PriceCache` with per-(symbol, as_of_date) memoization over `load_ohlcv` (`cycle/prices.py`)
-- [ ] 02-03-PLAN.md — `cycle/show` Typer CLI + lift `_resolve_account`/`_fmt_eur`/`_fmt_qty` to `cli/utils.py`
+- [x] 02-03-PLAN.md — `cycle/show` Typer CLI + lift `_resolve_account`/`_fmt_eur`/`_fmt_qty` to `cli/utils.py`
 
 ### Phase 3: Orchestrator & Mandate (M3)
 **Goal**: The orchestrator enforces the reconciliation gate and mandate rules before dispatching any agent
