@@ -240,7 +240,7 @@ def _record_run_completed(cli_run_id, final_state, decision, run_completed_at,
         traceback.print_exc()
 
 
-def _post_run_save_prompt(final_state, ticker, cli_run_id):
+def _post_run_save_prompt(final_state, ticker, cli_run_id, run_meta=None):
     save_choice = typer.prompt("Save report?", default="Y").strip().upper()
     if save_choice not in ("Y", "YES", ""):
         return
@@ -252,7 +252,7 @@ def _post_run_save_prompt(final_state, ticker, cli_run_id):
     ).strip()
     save_path = Path(save_path_str)
     try:
-        report_file = save_report_to_disk(final_state, ticker, save_path)
+        report_file = save_report_to_disk(final_state, ticker, save_path, run_meta=run_meta)
         console.print(f"\n[green]✓ Report saved to:[/green] {save_path.resolve()}")
         console.print(f"  [dim]Complete report:[/dim] {report_file.name}")
         try:
@@ -386,7 +386,7 @@ def run_analysis(
     )
 
     console.print("\n[bold cyan]Analysis Complete![/bold cyan]\n")
-    _post_run_save_prompt(final_state, selections["ticker"], cli_run_id)
+    _post_run_save_prompt(final_state, selections["ticker"], cli_run_id, run_meta=cli_meta)
 
     display_choice = typer.prompt("\nDisplay full report on screen?", default="Y").strip().upper()
     if display_choice in ("Y", "YES", ""):

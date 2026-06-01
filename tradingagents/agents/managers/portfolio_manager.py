@@ -17,7 +17,7 @@ from tradingagents.agents.utils.agent_utils import (
 )
 from tradingagents.agents.utils.structured import (
     bind_structured,
-    invoke_structured_or_freetext,
+    invoke_structured_or_freetext_with_object,
 )
 
 
@@ -52,6 +52,19 @@ def create_portfolio_manager(llm):
 - **Underweight**: Reduce exposure, take partial profits
 - **Sell**: Exit position or avoid entry
 
+**Structured fields** — populate everything the analysts' debate justifies:
+- ``position_action``: pick the verb that matches the rating ("initiate" for new Buy/Overweight,
+  "add" when topping up, "maintain" for Hold, "trim" or "reduce" for Underweight, "exit" for Sell,
+  "avoid" when the desk should not enter).
+- ``tranches``: include scale-in or scale-out tranches when the plan splits the position across
+  price zones; leave null for single-shot or no-op actions.
+- ``stop_loss``, ``hedging``: include when the analysts call them out; leave null otherwise.
+- ``catalysts`` and ``risks``: always populate — these drive the recommendation card and
+  downstream monitoring.
+- ``price_levels``: fill in the numeric reference map (current, entry, target, hard stop,
+  thesis-break, key MA, prior peak) using the technical analyst's levels.
+- ``portfolio_weight``: when sizing is given as %% NAV, %% sleeve, or x benchmark, capture it.
+
 **Context:**
 - Research Manager's investment plan: **{research_plan}**
 - Trader's transaction proposal: **{trader_plan}**
@@ -63,7 +76,7 @@ def create_portfolio_manager(llm):
 
 Be decisive and ground every conclusion in specific evidence from the analysts.{get_language_instruction()}"""
 
-        final_trade_decision = invoke_structured_or_freetext(
+        final_trade_decision, decision_obj = invoke_structured_or_freetext_with_object(
             structured_llm,
             llm,
             prompt,
@@ -84,9 +97,16 @@ Be decisive and ground every conclusion in specific evidence from the analysts.{
             "count": risk_debate_state["count"],
         }
 
-        return {
+        delta: dict = {
             "risk_debate_state": new_risk_debate_state,
             "final_trade_decision": final_trade_decision,
         }
+        if decision_obj is not None:
+            # Persist the typed structured output so the post-run writers
+            # (CLI report saver and web worker) can project it into card.json
+            # without re-parsing the markdown. Stored as a plain dict to
+            # survive checkpointer (de)serialization.
+            delta["portfolio_decision"] = decision_obj.model_dump(mode="json")
+        return delta
 
     return portfolio_manager_node

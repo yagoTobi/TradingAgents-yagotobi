@@ -70,4 +70,8 @@ class AgentState(MessagesState):
         RiskDebateState, "Current state of the debate on evaluating risk"
     ]
     final_trade_decision: Annotated[str, "Final decision made by the Risk Analysts"]
+    portfolio_decision: Annotated[
+        dict,
+        "Structured PortfolioDecision (model_dump) when the PM ran in structured-output mode; absent on free-text fallback",
+    ]
     past_context: Annotated[str, "Memory log context injected at run start (same-ticker decisions + cross-ticker lessons)"]

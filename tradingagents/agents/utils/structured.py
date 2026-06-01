@@ -19,7 +19,7 @@ all three agents log the same warnings when fallback fires.
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Optional, TypeVar
+from typing import Any, Callable, Optional, Tuple, TypeVar
 
 from pydantic import BaseModel
 
@@ -59,10 +59,30 @@ def invoke_structured_or_freetext(
     shape). The same value is forwarded to the free-text path so the
     fallback sees the same input the structured call did.
     """
+    rendered, _ = invoke_structured_or_freetext_with_object(
+        structured_llm, plain_llm, prompt, render, agent_name
+    )
+    return rendered
+
+
+def invoke_structured_or_freetext_with_object(
+    structured_llm: Optional[Any],
+    plain_llm: Any,
+    prompt: Any,
+    render: Callable[[T], str],
+    agent_name: str,
+) -> Tuple[str, Optional[T]]:
+    """Like ``invoke_structured_or_freetext`` but also returns the Pydantic instance.
+
+    Callers that need the structured object (e.g. to project it into a
+    secondary artifact like card.json) can use this variant. The second
+    return value is ``None`` when structured output is unavailable or when
+    the call fell back to free-text generation.
+    """
     if structured_llm is not None:
         try:
             result = structured_llm.invoke(prompt)
-            return render(result)
+            return render(result), result
         except Exception as exc:
             logger.warning(
                 "%s: structured-output invocation failed (%s); retrying once as free text",
@@ -70,4 +90,4 @@ def invoke_structured_or_freetext(
             )
 
     response = plain_llm.invoke(prompt)
-    return response.content
+    return response.content, None

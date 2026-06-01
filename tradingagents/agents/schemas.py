@@ -18,10 +18,15 @@ so that:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
+
+
+# Card schema version. Bump on backward-incompatible field changes.
+CARD_SCHEMA_VERSION = "v1"
 
 
 # ---------------------------------------------------------------------------
@@ -51,6 +56,18 @@ class TraderAction(str, Enum):
     BUY = "Buy"
     HOLD = "Hold"
     SELL = "Sell"
+
+
+class PositionAction(str, Enum):
+    """What the desk should physically do with the position."""
+
+    INITIATE = "initiate"
+    ADD = "add"
+    MAINTAIN = "maintain"
+    TRIM = "trim"
+    REDUCE = "reduce"
+    EXIT = "exit"
+    AVOID = "avoid"
 
 
 # ---------------------------------------------------------------------------
@@ -168,6 +185,113 @@ def render_trader_proposal(proposal: TraderProposal) -> str:
 # ---------------------------------------------------------------------------
 
 
+class Tranche(BaseModel):
+    """One scale-in or scale-out tranche."""
+
+    tranche_n: int = Field(
+        description="Tranche ordinal: 1 for first, 2 for second, and so on."
+    )
+    size_pct: float = Field(
+        description="Share of total intended position, expressed 0-100 (e.g., 30 for 30%)."
+    )
+    price_zone_low: Optional[float] = Field(
+        default=None,
+        description="Low end of the price zone where this tranche is intended to fill.",
+    )
+    price_zone_high: Optional[float] = Field(
+        default=None,
+        description="High end of the price zone. Equal to price_zone_low for a single price.",
+    )
+    trigger: Optional[str] = Field(
+        default=None,
+        description="Short trigger condition prose, e.g. 'at market', 'on confluence with VWMA $264', 'after Q2 print'.",
+    )
+
+
+class StopLoss(BaseModel):
+    """Stop-loss specification."""
+
+    kind: Optional[str] = Field(
+        default=None,
+        description="Stop type. One of 'mechanical' | 'technical' | 'structural' | 'tiered'.",
+    )
+    level: Optional[float] = Field(
+        default=None,
+        description="Trigger price.",
+    )
+    anchor: Optional[str] = Field(
+        default=None,
+        description="What the level is anchored to, e.g. '1.5x ATR', '200-day SMA', 'thesis invalidation'.",
+    )
+
+
+class HedgeLeg(BaseModel):
+    """One options/derivatives hedge leg."""
+
+    instrument: str = Field(
+        description="Hedge instrument: 'put' | 'call' | 'collar' | 'spread'."
+    )
+    tenor_months: Optional[int] = Field(
+        default=None,
+        description="Tenor in months.",
+    )
+    otm_pct: Optional[float] = Field(
+        default=None,
+        description="Out-of-the-moneyness in percent (e.g., 8 for 8% OTM).",
+    )
+    notional_pct: Optional[float] = Field(
+        default=None,
+        description="Notional as a percentage of the underlying position (0-100).",
+    )
+
+
+class Catalyst(BaseModel):
+    """A near-term event that could move the thesis either direction."""
+
+    label: str = Field(description="Short label, e.g. 'Q2 earnings', 'Broadcom print', 'FOMC decision'.")
+    date: Optional[str] = Field(
+        default=None,
+        description="ISO date if known, free-form ('next week') otherwise.",
+    )
+    kind: Optional[str] = Field(
+        default=None,
+        description="One of 'earnings' | 'regulatory' | 'macro' | 'proof_point' | 'other'.",
+    )
+
+
+class Risk(BaseModel):
+    """A specific risk to the thesis."""
+
+    label: str = Field(description="Short risk label.")
+    severity: Optional[str] = Field(
+        default=None,
+        description="One of 'low' | 'medium' | 'high'.",
+    )
+
+
+class PriceLevels(BaseModel):
+    """Numeric reference map shown on the recommendation card."""
+
+    current: Optional[float] = Field(default=None, description="Current quote at decision time.")
+    entry: Optional[float] = Field(default=None, description="Primary entry / Tranche 1 price.")
+    target: Optional[float] = Field(default=None, description="Price target. Mirrors PortfolioDecision.price_target when set.")
+    hard_stop: Optional[float] = Field(default=None, description="Hard trade stop price.")
+    thesis_break: Optional[float] = Field(default=None, description="Thesis-invalidation level (often a weekly close below).")
+    ma_200: Optional[float] = Field(default=None, description="200-day moving average reference, when material to the thesis.")
+    prior_peak: Optional[float] = Field(default=None, description="Notable prior peak / resistance level.")
+
+
+class PortfolioWeight(BaseModel):
+    """Recommended sizing in portfolio terms."""
+
+    min_pct: Optional[float] = Field(default=None, description="Lower bound of the recommended sizing range.")
+    max_pct: Optional[float] = Field(default=None, description="Upper bound of the recommended sizing range.")
+    unit: Optional[str] = Field(
+        default=None,
+        description="Unit for the sizing range. One of 'pct_nav' | 'pct_sleeve' | 'x_benchmark'.",
+    )
+
+
 class PortfolioDecision(BaseModel):
     """Structured output produced by the Portfolio Manager.
 
@@ -175,6 +299,12 @@ class PortfolioDecision(BaseModel):
     extraction pass is required. Field descriptions double as the model's
     output instructions, so the prompt body only needs to convey context and
     the rating-scale guidance.
+
+    The first five fields (rating through time_horizon) are rendered to the
+    canonical decision.md markdown that downstream parsers, the memory log,
+    and saved reports already consume. Fields below time_horizon are used to
+    build the structured ``card.json`` artifact that drives the web UI and
+    cloud DynamoDB storage; they do not change the markdown shape.
     """
 
     rating: PortfolioRating = Field(
@@ -205,6 +335,49 @@ class PortfolioDecision(BaseModel):
         description="Optional recommended holding period, e.g. '3-6 months'.",
     )
 
+    # ---- Card fields (do not affect rendered markdown) ----
+    position_action: Optional[PositionAction] = Field(
+        default=None,
+        description=(
+            "What the desk should physically do with the position: initiate (open new), "
+            "add (top up existing), maintain (no change), trim (reduce partially), "
+            "reduce (cut harder), exit (close fully), or avoid (do not enter). "
+            "Always set this when the rating implies a directional move."
+        ),
+    )
+    tranches: Optional[List[Tranche]] = Field(
+        default=None,
+        description=(
+            "Scale-in or scale-out tranches when the action plan splits the "
+            "position across multiple price zones. Omit (leave null) for ratings "
+            "that imply a single-shot or no-op action."
+        ),
+    )
+    stop_loss: Optional[StopLoss] = Field(
+        default=None,
+        description="Stop-loss specification when applicable.",
+    )
+    hedging: Optional[List[HedgeLeg]] = Field(
+        default=None,
+        description="Options or derivatives hedges associated with the position. Omit when not part of the plan.",
+    )
+    catalysts: Optional[List[Catalyst]] = Field(
+        default=None,
+        description="Forward-looking catalysts that the desk should watch.",
+    )
+    risks: Optional[List[Risk]] = Field(
+        default=None,
+        description="Specific downside risks that could invalidate or weaken the thesis.",
+    )
+    price_levels: Optional[PriceLevels] = Field(
+        default=None,
+        description="Numeric reference map: current price, entry, target, hard stop, thesis-break, key MAs, prior peaks.",
+    )
+    portfolio_weight: Optional[PortfolioWeight] = Field(
+        default=None,
+        description="Recommended sizing range, expressed as %% of NAV, %% of sleeve, or x benchmark weight.",
+    )
+
 
 def render_pm_decision(decision: PortfolioDecision) -> str:
     """Render a PortfolioDecision back to the markdown shape the rest of the system expects.
@@ -212,7 +385,9 @@ def render_pm_decision(decision: PortfolioDecision) -> str:
     Memory log, CLI display, and saved report files all read this markdown,
     so the rendered output preserves the exact section headers (``**Rating**``,
     ``**Executive Summary**``, ``**Investment Thesis**``) that downstream
-    parsers and the report writers already handle.
+    parsers and the report writers already handle. Card-only fields
+    (tranches, stop_loss, catalysts, risks, hedging, etc.) are deliberately
+    excluded from the markdown to avoid changing the rendered shape.
     """
     parts = [
         f"**Rating**: {decision.rating.value}",
@@ -226,3 +401,73 @@ def render_pm_decision(decision: PortfolioDecision) -> str:
     if decision.time_horizon:
         parts.extend(["", f"**Time Horizon**: {decision.time_horizon}"])
     return "\n".join(parts)
+
+
+def render_card(
+    decision: PortfolioDecision,
+    *,
+    ticker: str,
+    trade_date: str,
+    run_id: str,
+    provider: str,
+    model_deep: str,
+    model_quick: str,
+    final_trade_decision_md: str,
+    report_uri: str,
+    tokens_total: Optional[int] = None,
+    cost_usd: Optional[float] = None,
+    duration_seconds: Optional[float] = None,
+    generated_at: Optional[str] = None,
+) -> dict:
+    """Project a PortfolioDecision plus run metadata into the card.json shape.
+
+    The card.json artifact is the structured projection consumed by the web
+    frontend RecommendationCard component and (in Phase C) by the cloud
+    DynamoDB store. The full decision markdown is preserved as
+    ``final_trade_decision_md`` so the card is self-contained for clients
+    that do not have direct access to the report bundle.
+
+    ``generated_at`` defaults to the current UTC instant, ISO formatted.
+    """
+    if generated_at is None:
+        generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    card: dict = {
+        "schema_version": CARD_SCHEMA_VERSION,
+        "ticker": ticker,
+        "trade_date": trade_date,
+        "run_id": run_id,
+        "rating": decision.rating.value,
+        "executive_summary": decision.executive_summary,
+        "investment_thesis": decision.investment_thesis,
+        "price_target": decision.price_target,
+        "time_horizon": decision.time_horizon,
+        "position_action": decision.position_action.value if decision.position_action else None,
+        "tranches": (
+            [t.model_dump() for t in decision.tranches] if decision.tranches else None
+        ),
+        "stop_loss": decision.stop_loss.model_dump() if decision.stop_loss else None,
+        "hedging": (
+            [h.model_dump() for h in decision.hedging] if decision.hedging else None
+        ),
+        "catalysts": (
+            [c.model_dump() for c in decision.catalysts] if decision.catalysts else None
+        ),
+        "risks": (
+            [r.model_dump() for r in decision.risks] if decision.risks else None
+        ),
+        "price_levels": decision.price_levels.model_dump() if decision.price_levels else None,
+        "portfolio_weight": (
+            decision.portfolio_weight.model_dump() if decision.portfolio_weight else None
+        ),
+        "final_trade_decision_md": final_trade_decision_md,
+        "report_uri": report_uri,
+        "provider": provider,
+        "model_deep": model_deep,
+        "model_quick": model_quick,
+        "tokens_total": tokens_total,
+        "cost_usd": cost_usd,
+        "duration_seconds": duration_seconds,
+        "generated_at": generated_at,
+    }
+    return card

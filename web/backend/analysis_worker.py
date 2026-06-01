@@ -1,10 +1,14 @@
 """Background worker that runs TradingAgentsGraph.graph.stream() in a thread."""
 
 from __future__ import annotations
+import json
 import time
 import traceback
 from pathlib import Path
 
+from pydantic import ValidationError
+
+from tradingagents.agents.schemas import PortfolioDecision, render_card
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.graph.trading_graph import TradingAgentsGraph
 from tradingagents.storage.analysis_store import (
@@ -184,6 +188,37 @@ def run_analysis_worker(job: Job) -> None:
                 / req.analysis_date
                 / "reports"
             )
+
+            # Project structured PortfolioDecision into card.json next to the
+            # other report artifacts. No-op when the PM ran in free-text
+            # fallback mode (``portfolio_decision`` absent from state).
+            raw_decision = final_state.get("portfolio_decision")
+            if raw_decision:
+                try:
+                    decision_obj = PortfolioDecision.model_validate(raw_decision)
+                    portfolio_dir = reports_dir / "5_portfolio"
+                    portfolio_dir.mkdir(parents=True, exist_ok=True)
+                    card = render_card(
+                        decision_obj,
+                        ticker=req.ticker,
+                        trade_date=req.analysis_date,
+                        run_id=run_id,
+                        provider=req.llm_provider,
+                        model_deep=req.deep_think_llm,
+                        model_quick=req.quick_think_llm,
+                        final_trade_decision_md=final_state.get("final_trade_decision") or "",
+                        report_uri=str(reports_dir.resolve()),
+                        tokens_total=stats_snapshot.get("tokens_in", 0)
+                        + stats_snapshot.get("tokens_out", 0),
+                        cost_usd=float(stats_snapshot.get("cost_usd", 0.0)) or None,
+                        duration_seconds=round(run_completed_at - run_started_at, 2),
+                    )
+                    (portfolio_dir / "card.json").write_text(
+                        json.dumps(card, indent=2, ensure_ascii=False),
+                        encoding="utf-8",
+                    )
+                except (ValidationError, OSError):
+                    traceback.print_exc()
             with open_db() as conn:
                 record_run_completed(
                     conn,

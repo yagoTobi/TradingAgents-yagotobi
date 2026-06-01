@@ -3,17 +3,62 @@
 from __future__ import annotations
 
 import datetime
+import json
 from pathlib import Path
+from typing import Optional
 
+from pydantic import ValidationError
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.rule import Rule
 
+from tradingagents.agents.schemas import PortfolioDecision, render_card
+
 console = Console()
 
 
-def save_report_to_disk(final_state, ticker: str, save_path: Path):
+def _write_card_json(
+    final_state,
+    ticker: str,
+    portfolio_dir: Path,
+    *,
+    run_meta: Optional[dict] = None,
+) -> Optional[Path]:
+    """Project the structured PortfolioDecision into card.json next to decision.md.
+
+    No-op when the PM ran in free-text fallback mode (``portfolio_decision``
+    absent from state) — there is no structured artifact to project.
+    """
+    raw = final_state.get("portfolio_decision")
+    if not raw:
+        return None
+    try:
+        decision = PortfolioDecision.model_validate(raw)
+    except ValidationError:
+        return None
+
+    run_meta = run_meta or {}
+    card = render_card(
+        decision,
+        ticker=ticker,
+        trade_date=str(final_state.get("trade_date") or run_meta.get("trade_date") or ""),
+        run_id=str(run_meta.get("run_id") or ""),
+        provider=str(run_meta.get("llm_provider") or run_meta.get("provider") or ""),
+        model_deep=str(run_meta.get("deep_think_llm") or run_meta.get("model_deep") or ""),
+        model_quick=str(run_meta.get("quick_think_llm") or run_meta.get("model_quick") or ""),
+        final_trade_decision_md=final_state.get("final_trade_decision") or "",
+        report_uri=str(portfolio_dir.parent.resolve()),
+        tokens_total=run_meta.get("tokens_total"),
+        cost_usd=run_meta.get("cost_usd"),
+        duration_seconds=run_meta.get("duration_seconds"),
+    )
+    card_path = portfolio_dir / "card.json"
+    card_path.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
+    return card_path
+
+
+def save_report_to_disk(final_state, ticker: str, save_path: Path, *, run_meta: Optional[dict] = None):
     """Save complete analysis report to disk with organized subfolders."""
     save_path.mkdir(parents=True, exist_ok=True)
     sections = []
@@ -95,6 +140,7 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
             portfolio_dir = save_path / "5_portfolio"
             portfolio_dir.mkdir(exist_ok=True)
             (portfolio_dir / "decision.md").write_text(risk["judge_decision"], encoding="utf-8")
+            _write_card_json(final_state, ticker, portfolio_dir, run_meta=run_meta)
             sections.append(f"## V. Portfolio Manager Decision\n\n### Portfolio Manager\n{risk['judge_decision']}")
 
     header = f"# Trading Analysis Report: {ticker}\n\nGenerated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
