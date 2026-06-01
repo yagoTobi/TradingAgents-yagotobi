@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { AnalysisFormData } from '../../types'
+import PoweredByBadge from '../common/PoweredByBadge'
 import RecentReports from './RecentReports'
 
 const API_BASE = 'http://localhost:8000'
@@ -97,7 +98,8 @@ export default function SetupForm({ onSubmit, loading }: Props) {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="text-green-400 font-bold font-mono text-2xl mb-1">TradingAgents</div>
-          <div className="text-gray-400 text-sm font-mono">Multi-Agent LLM Financial Analysis</div>
+          <div className="text-gray-400 text-sm font-mono mb-3">Multi-Agent LLM Financial Analysis</div>
+          <PoweredByBadge variant="hero" />
         </div>
 
         {error && (

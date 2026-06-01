@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import MarkdownRenderer from '../components/common/MarkdownRenderer'
 import DebateView from '../components/report/DebateView'
+import RecommendationCard, { type RecommendationCardData } from '../components/report/RecommendationCard'
+import PoweredByBadge from '../components/common/PoweredByBadge'
 import type { ResearchDebate, RiskDebate } from '../types'
 
 const API_BASE = 'http://localhost:8000'
@@ -217,6 +219,7 @@ export default function ReportViewerPage() {
   const [state, setState] = useState<SavedState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [activeKey, setActiveKey] = useState<string | null>(null)
+  const [card, setCard] = useState<RecommendationCardData | null>(null)
 
   useEffect(() => {
     if (!ticker || !tradeDate) return
@@ -226,6 +229,13 @@ export default function ReportViewerPage() {
         return r.json()
       })
       .then((d) => {
+        const runId = d.run_id as string | undefined
+        if (runId) {
+          fetch(`${API_BASE}/api/reports/${runId}/card`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((c) => setCard(c))
+            .catch(() => setCard(null))
+        }
         // Merge DB summary into state.meta so the viewer's metadata strip
         // works for both fresh runs (meta in JSON) and backfilled runs
         // (meta only in DB summary).
@@ -329,11 +339,14 @@ export default function ReportViewerPage() {
             </span>
           )}
         </div>
-        {decision && decisionColor && (
-          <span className={`text-xs font-bold px-3 py-1 rounded font-mono ${decisionColor}`}>
-            {decision.toUpperCase()}
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          <PoweredByBadge variant="chip" />
+          {decision && decisionColor && (
+            <span className={`text-xs font-bold px-3 py-1 rounded font-mono ${decisionColor}`}>
+              {decision.toUpperCase()}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Metadata strip */}
@@ -455,6 +468,9 @@ export default function ReportViewerPage() {
               <DebateView team="risk" debate={buildRiskDebate(state)} streamDone />
             ) : activeContent ? (
               <div className="overflow-y-auto h-full p-6 pt-0">
+                {active?.key === 'final_trade_decision' && card && (
+                  <RecommendationCard card={card} />
+                )}
                 <MarkdownRenderer content={activeContent} />
               </div>
             ) : (

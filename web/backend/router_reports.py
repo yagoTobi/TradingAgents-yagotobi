@@ -120,6 +120,30 @@ async def get_report_by_key(ticker: str, trade_date: str):
     }
 
 
+@router.get("/reports/{run_id}/card")
+async def get_report_card(run_id: str):
+    """Return the structured ``card.json`` for a stored run.
+
+    Card lives at ``{reports_dir}/5_portfolio/card.json``. Returns 404 when
+    the run exists but has no card (e.g. PM ran in free-text fallback mode,
+    or this is a backfilled pre-Phase-A run).
+    """
+    with open_db() as conn:
+        row = get_run(conn, run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Report not found")
+    reports_dir = row.get("reports_dir")
+    if not reports_dir:
+        raise HTTPException(status_code=404, detail="Card not available")
+    card_path = Path(reports_dir) / "5_portfolio" / "card.json"
+    if not card_path.exists():
+        raise HTTPException(status_code=404, detail="Card not available")
+    try:
+        return json.loads(card_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise HTTPException(status_code=500, detail=f"Card unreadable: {e}")
+
+
 @router.get("/reports/{run_id}")
 async def get_report_by_id(run_id: str):
     """Return the full state log + summary fields for a stored run."""
