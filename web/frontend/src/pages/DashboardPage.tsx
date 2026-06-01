@@ -5,7 +5,7 @@ import { useSSE } from '../hooks/useSSE'
 import { useAnalysisState } from '../hooks/useAnalysisState'
 import type { ReportSectionKey } from '../types'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 export default function DashboardPage() {
   const { jobId } = useParams<{ jobId: string }>()

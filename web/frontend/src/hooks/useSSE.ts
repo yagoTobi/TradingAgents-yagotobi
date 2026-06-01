@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SSEEvent } from '../types'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 interface UseSSEResult {
   connected: boolean

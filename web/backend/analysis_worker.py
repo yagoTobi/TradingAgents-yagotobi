@@ -11,18 +11,18 @@ from pydantic import ValidationError
 from tradingagents.agents.schemas import PortfolioDecision, render_card
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.graph.trading_graph import TradingAgentsGraph
-from tradingagents.storage.analysis_store import (
-    make_run_id,
-    open_db,
-    record_run_started,
-    record_run_completed,
-    record_run_failed,
+from tradingagents.storage.analysis_store import make_run_id
+from tradingagents.storage.artifacts import (
+    is_cloud_mode,
+    upload_file,
+    upload_run_directory,
 )
 from tradingagents.storage.parsing import (
     extract_decision,
     parse_horizon,
     parse_price_target,
 )
+from tradingagents.storage.store import get_store
 
 from cli.buffer import MessageBuffer
 from cli.stats_handler import StatsCallbackHandler
@@ -41,25 +41,25 @@ def run_analysis_worker(job: Job) -> None:
         run_id = make_run_id(job.request.ticker, job.request.analysis_date, run_started_at)
         job.run_id = run_id
 
+        store = get_store()
+
         # Index the run as 'running' immediately so the listing UI shows it
         # while the analysis is in progress.
         try:
-            with open_db() as conn:
-                record_run_started(
-                    conn,
-                    run_id=run_id,
-                    ticker=job.request.ticker,
-                    trade_date=job.request.analysis_date,
-                    started_at=run_started_at,
-                    job_id=job.job_id,
-                    source="web",
-                    llm_provider=job.request.llm_provider,
-                    deep_think_llm=job.request.deep_think_llm,
-                    quick_think_llm=job.request.quick_think_llm,
-                    analysts=list(job.request.analysts),
-                    research_depth=job.request.max_debate_rounds,
-                    output_language=job.request.output_language,
-                )
+            store.record_run_started(
+                run_id=run_id,
+                ticker=job.request.ticker,
+                trade_date=job.request.analysis_date,
+                started_at=run_started_at,
+                job_id=job.job_id,
+                source="web",
+                llm_provider=job.request.llm_provider,
+                deep_think_llm=job.request.deep_think_llm,
+                quick_think_llm=job.request.quick_think_llm,
+                analysts=list(job.request.analysts),
+                research_depth=job.request.max_debate_rounds,
+                output_language=job.request.output_language,
+            )
         except Exception:
             traceback.print_exc()
 
@@ -106,8 +106,7 @@ def run_analysis_worker(job: Job) -> None:
                 callback._emit({"type": "error", "payload": {"message": "Analysis cancelled by user"}})
                 job_manager.fail_job(job.job_id, "cancelled")
                 try:
-                    with open_db() as conn:
-                        record_run_failed(conn, run_id=run_id, failed_at=time.time(), status="cancelled")
+                    store.record_run_failed(run_id=run_id, failed_at=time.time(), status="cancelled")
                 except Exception:
                     traceback.print_exc()
                 return
@@ -219,27 +218,50 @@ def run_analysis_worker(job: Job) -> None:
                     )
                 except (ValidationError, OSError):
                     traceback.print_exc()
-            with open_db() as conn:
-                record_run_completed(
-                    conn,
-                    run_id=run_id,
-                    completed_at=run_completed_at,
-                    rating_raw=rating_raw,
-                    decision_bucket=decision_bucket,
-                    price_target=price_target,
-                    horizon_days_min=h_min,
-                    horizon_days_max=h_max,
-                    horizon_raw=h_raw,
-                    llm_calls=stats_snapshot.get("llm_calls", 0),
-                    tool_calls=stats_snapshot.get("tool_calls", 0),
-                    tokens_in=stats_snapshot.get("tokens_in", 0),
-                    tokens_out=stats_snapshot.get("tokens_out", 0),
-                    cost_usd=float(stats_snapshot.get("cost_usd", 0.0)),
-                    state_log_path=state_log_path_str,
-                    reports_dir=str(reports_dir) if reports_dir.exists() else None,
-                    pretty_report_dir=None,
-                    state_summary=None,
-                )
+
+            # Mirror artifacts to S3 in cloud mode; reports_dir becomes s3://.
+            # Layout under s3://bucket/runs/{run_id}/:
+            #   reports/5_portfolio/card.json (+ analyst markdown)
+            #   state.json
+            persisted_reports_dir: str | None = None
+            if reports_dir.exists():
+                if is_cloud_mode():
+                    try:
+                        upload_run_directory(reports_dir, run_id, key_prefix="reports/")
+                        if state_log_path_str:
+                            state_local = Path(state_log_path_str)
+                            if state_local.exists():
+                                upload_file(state_local, run_id, "state.json")
+                        import os as _os
+                        bucket = _os.environ.get("TRADINGAGENTS_S3_BUCKET")
+                        persisted_reports_dir = (
+                            f"s3://{bucket}/runs/{run_id}/" if bucket else str(reports_dir)
+                        )
+                    except Exception:
+                        traceback.print_exc()
+                        persisted_reports_dir = str(reports_dir)
+                else:
+                    persisted_reports_dir = str(reports_dir)
+
+            store.record_run_completed(
+                run_id=run_id,
+                completed_at=run_completed_at,
+                rating_raw=rating_raw,
+                decision_bucket=decision_bucket,
+                price_target=price_target,
+                horizon_days_min=h_min,
+                horizon_days_max=h_max,
+                horizon_raw=h_raw,
+                llm_calls=stats_snapshot.get("llm_calls", 0),
+                tool_calls=stats_snapshot.get("tool_calls", 0),
+                tokens_in=stats_snapshot.get("tokens_in", 0),
+                tokens_out=stats_snapshot.get("tokens_out", 0),
+                cost_usd=float(stats_snapshot.get("cost_usd", 0.0)),
+                state_log_path=state_log_path_str,
+                reports_dir=persisted_reports_dir,
+                pretty_report_dir=None,
+                state_summary=None,
+            )
         except Exception:
             traceback.print_exc()
 
@@ -278,8 +300,7 @@ def run_analysis_worker(job: Job) -> None:
         job_manager.fail_job(job.job_id, err)
         if job.run_id:
             try:
-                with open_db() as conn:
-                    record_run_failed(conn, run_id=job.run_id, failed_at=time.time(), status="error")
+                get_store().record_run_failed(run_id=job.run_id, failed_at=time.time(), status="error")
             except Exception:
                 traceback.print_exc()
 

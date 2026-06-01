@@ -34,6 +34,11 @@ app.include_router(config_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 
 
+@app.get("/api/health")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
 def start():
     import os
     import uvicorn

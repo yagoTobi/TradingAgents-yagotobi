@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import SetupForm from '../components/setup/SetupForm'
 import type { AnalysisFormData } from '../types'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 export default function SetupPage() {
   const navigate = useNavigate()

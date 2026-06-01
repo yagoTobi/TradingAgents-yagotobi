@@ -1,0 +1,200 @@
+
+<style>
+.section { margin: 0 0 1.5rem; }
+.label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+.metric .val { font-size: 22px; font-weight: 500; line-height: 1.2; }
+.metric .lbl { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.pill { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+.pill-bull { background: var(--color-background-success); color: var(--color-text-success); }
+.pill-bear { background: var(--color-background-danger); color: var(--color-text-danger); }
+.pill-neutral { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.pill-warn { background: var(--color-background-warning); color: var(--color-text-warning); }
+.row { display: flex; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
+.row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-bull { background: #3B6D11; }
+.dot-bear { background: #A32D2D; }
+.dot-warn { background: #BA7517; }
+.tranche-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tranche { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+.tranche .t-num { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.tranche .t-price { font-size: 18px; font-weight: 500; }
+.tranche .t-size { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.price-bar-wrap { position: relative; height: 48px; margin: 1rem 0 0.5rem; }
+.bar-track { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 6px; background: var(--color-border-tertiary); border-radius: 3px; }
+.verdict { background: var(--color-background-secondary); border-left: 3px solid var(--color-border-info); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; padding: 0.75rem 1rem; font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+h3 { font-size: 14px; font-weight: 500; margin: 0 0 10px; }
+</style>
+
+<h2 class="sr-only">META investment recommendation: Overweight, three-tranche scale-in at ~$632</h2>
+
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;">
+  <span style="font-size:22px;font-weight:500;">META</span>
+  <span class="pill" style="background:var(--color-background-success);color:var(--color-text-success);font-size:13px;padding:4px 14px;">Overweight</span>
+  <span style="margin-left:auto;font-size:13px;color:var(--color-text-secondary);">6–12 month horizon · PT $691</span>
+</div>
+
+<div class="section metric-grid">
+  <div class="metric">
+    <div class="val" style="color:var(--color-text-success);">33%</div>
+    <div class="lbl">Revenue growth</div>
+  </div>
+  <div class="metric">
+    <div class="val" style="color:var(--color-text-success);">40.6%</div>
+    <div class="lbl">Operating margin</div>
+  </div>
+  <div class="metric">
+    <div class="val">16.6×</div>
+    <div class="lbl">Forward P/E</div>
+  </div>
+  <div class="metric">
+    <div class="val" style="color:var(--color-text-success);">0.91</div>
+    <div class="lbl">PEG ratio</div>
+  </div>
+</div>
+
+<div class="section">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+    <h3 style="margin:0;">Price levels</h3>
+    <span style="font-size:12px;color:var(--color-text-secondary);">Reference map</span>
+  </div>
+  <div class="card" style="padding:1rem 1.25rem 0.75rem;">
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:0;text-align:center;font-size:11px;color:var(--color-text-secondary);margin-bottom:6px;">
+      <span>Hard stop</span><span>Thesis break</span><span>Tranche 1</span><span>Target</span><span>200-day MA</span><span>Prior peak</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:0;text-align:center;font-size:14px;font-weight:500;margin-bottom:8px;">
+      <span style="color:var(--color-text-danger);">$600</span>
+      <span style="color:var(--color-text-danger);">$585</span>
+      <span style="color:var(--color-text-primary);">$632</span>
+      <span style="color:var(--color-text-success);">$691</span>
+      <span style="color:var(--color-text-warning);">$665</span>
+      <span style="color:var(--color-text-secondary);">$743</span>
+    </div>
+    <svg width="100%" viewBox="0 0 560 28" style="display:block;">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <line x1="0" y1="14" x2="560" y2="14" stroke="var(--color-border-tertiary)" stroke-width="4" stroke-linecap="round"/>
+      <!-- zones: danger=0-180, neutral=180-340, target=340-420, resistance=420-560 -->
+      <line x1="0" y1="14" x2="175" y2="14" stroke="#E24B4A" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <line x1="175" y1="14" x2="340" y2="14" stroke="#639922" stroke-width="4" stroke-linecap="round" opacity="0.25"/>
+      <line x1="340" y1="14" x2="420" y2="14" stroke="#639922" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+      <line x1="420" y1="14" x2="490" y2="14" stroke="#BA7517" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+      <!-- $600 -->
+      <line x1="65" y1="4" x2="65" y2="24" stroke="#E24B4A" stroke-width="1.5"/>
+      <!-- $585 (thesis break) -->
+      <line x1="28" y1="4" x2="28" y2="24" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <!-- $632 entry -->
+      <circle cx="175" cy="14" r="5" fill="#639922"/>
+      <!-- $691 target -->
+      <circle cx="420" cy="14" r="5" fill="var(--color-text-success)"/>
+      <!-- $665 200ma -->
+      <line x1="340" y1="4" x2="340" y2="24" stroke="#BA7517" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <!-- $743 prior peak -->
+      <line x1="490" y1="4" x2="490" y2="24" stroke="var(--color-border-secondary)" stroke-width="1.5"/>
+    </svg>
+    <div style="display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;">
+      <span style="font-size:11px;color:var(--color-text-danger);display:flex;align-items:center;gap:4px;"><span style="width:14px;height:3px;background:#E24B4A;border-radius:2px;display:inline-block;"></span>Stop/invalidation zone</span>
+      <span style="font-size:11px;color:var(--color-text-success);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;background:#639922;border-radius:50%;display:inline-block;"></span>Entry / target</span>
+      <span style="font-size:11px;color:var(--color-text-warning);display:flex;align-items:center;gap:4px;"><span style="width:14px;height:3px;background:#BA7517;border-radius:2px;border-top:2px dashed #BA7517;display:inline-block;"></span>200-day MA resistance</span>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Scale-in plan (three tranches)</h3>
+  <div class="tranche-grid">
+    <div class="tranche" style="border-top:3px solid var(--color-border-info);">
+      <div class="t-num">Tranche 1 — now</div>
+      <div class="t-price">~$632</div>
+      <div class="t-size">30% of position</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px;">Before Broadcom earnings<br>June 3 binary risk</div>
+    </div>
+    <div class="tranche">
+      <div class="t-num">Tranche 2 — on confirmation</div>
+      <div class="t-price">~$650–665</div>
+      <div class="t-size">~35% of position</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px;">200-day MA reclaim<br>or positive catalyst</div>
+    </div>
+    <div class="tranche">
+      <div class="t-num">Tranche 3 — full conviction</div>
+      <div class="t-price">&gt;$665</div>
+      <div class="t-size">~35% of position</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px;">Clean 200-day breakout<br>technical regime change</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.5rem;">
+  <div class="card">
+    <h3 style="color:var(--color-text-success);">Bull case</h3>
+    <div class="row"><span class="dot dot-bull"></span><span>$26.8B quarterly net income</span></div>
+    <div class="row"><span class="dot dot-bull"></span><span>AI monetisation showing in P&L today</span></div>
+    <div class="row"><span class="dot dot-bull"></span><span>16.6× fwd P/E — discount to S&P 500</span></div>
+    <div class="row"><span class="dot dot-bull"></span><span>PEG 0.91 — rare for a 30%+ compounder</span></div>
+    <div class="row"><span class="dot dot-bull"></span><span>$61B construction-in-progress = future capacity</span></div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--color-text-danger);">Bear case / watch-items</h3>
+    <div class="row"><span class="dot dot-bear"></span><span>CapEx up 46.8% YoY — FCF compressed to ~$53B</span></div>
+    <div class="row"><span class="dot dot-bear"></span><span>Buybacks suspended; net debt swung to +$35B</span></div>
+    <div class="row"><span class="dot dot-bear"></span><span>Below declining 200-day MA at $665</span></div>
+    <div class="row"><span class="dot dot-warn"></span><span>Two failed 2026 rallies ($743 Jan, $691 Apr)</span></div>
+    <div class="row"><span class="dot dot-warn"></span><span>Broadcom June 3 earnings: two-sided binary</span></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Technical read</h3>
+  <div class="card" style="padding:0.75rem 1.25rem;">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;">
+      <div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:3px;">RSI</div>
+        <div style="font-size:18px;font-weight:500;">55</div>
+        <span class="pill pill-neutral" style="font-size:10px;">Neutral — not extended</span>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:3px;">MACD histogram</div>
+        <div style="font-size:18px;font-weight:500;color:var(--color-text-success);">Positive</div>
+        <span class="pill pill-bull" style="font-size:10px;">Line still negative (−1.08)</span>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:3px;">vs MAs</div>
+        <div style="font-size:15px;font-weight:500;">Above 50-day</div>
+        <span class="pill pill-warn" style="font-size:10px;">Below 200-day</span>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--color-text-secondary);line-height:1.6;">
+      Prior two 2026 peaks both saw RSI near 70 with extended momentum — current RSI 55 looks like <em>early-stage trend recovery</em>, not late-stage exhaustion.
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Risk management</h3>
+  <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div>
+      <div class="label">Hard trade stop</div>
+      <div style="font-size:18px;font-weight:500;color:var(--color-text-danger);">$600</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Traders stop — tolerates normal volatility (ATR $15.51, beta 1.24)</div>
+    </div>
+    <div>
+      <div class="label">Thesis invalidation</div>
+      <div style="font-size:18px;font-weight:500;color:var(--color-text-danger);">Weekly close &lt;$585</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Structural break — exit regardless of short-term bounce</div>
+    </div>
+    <div style="grid-column:1/-1;border-top:0.5px solid var(--color-border-tertiary);padding-top:10px;">
+      <div class="label">Options protection</div>
+      <div style="font-size:14px;font-weight:500;">8–10% OTM puts — mandatory</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Buybacks suspended + CapEx-driven FCF compression = tail risk warrants hedging</div>
+    </div>
+  </div>
+</div>
+
+<div class="verdict">
+  <strong style="font-weight:500;color:var(--color-text-primary);">Bottom line:</strong> Fundamentals are exceptional and already in the P&amp;L — not a promise. The valuation is cheap for the growth rate. But the stock is in a technical "death zone" below a declining 200-day MA with two failed rallies this year. Scale in rather than buy all at once, protect the downside with puts, and let the technical picture confirm before adding.
+</div>

@@ -3,7 +3,7 @@ import type { AnalysisFormData } from '../../types'
 import PoweredByBadge from '../common/PoweredByBadge'
 import RecentReports from './RecentReports'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 const LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Chinese', 'Japanese', 'Korean', 'Portuguese']
 const ANALYSTS_OPTIONS = [
@@ -51,7 +51,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
     fetch(`${API_BASE}/api/config/models`)
       .then((r) => r.json())
       .then((d) => setCatalog(d.providers ?? {}))
-      .catch(() => setError('Cannot reach backend at localhost:8000'))
+      .catch(() => setError(`Cannot reach backend at ${API_BASE || 'this origin'}`))
   }, [])
 
   const providerModels = catalog[form.llm_provider] ?? { quick: [], deep: [] }

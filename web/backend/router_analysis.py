@@ -32,6 +32,10 @@ async def cancel_analysis(job_id: str):
 
 @router.get("/analysis/{job_id}/stream")
 async def stream_analysis(job_id: str):
+    # Cloud deploy: JobManager is per-replica in-memory. Browser must hit the
+    # same Fargate task that owns the job. ALB sticky-cookie target group
+    # (TA_STICKY) handles pinning; CloudFront forwards TA_STICKY/AWSALB on
+    # /api/* via the api-no-cache cache policy.
     job = job_manager.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")

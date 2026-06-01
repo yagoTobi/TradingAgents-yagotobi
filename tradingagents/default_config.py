@@ -43,10 +43,10 @@ DEFAULT_CONFIG = {
     "default_llm_provider": os.getenv("TRADINGAGENTS_DEFAULT_LLM_PROVIDER", "bedrock"),
     "default_backend_url": os.getenv("TRADINGAGENTS_DEFAULT_BACKEND_URL") or None,
     "default_deep_think_llm": os.getenv(
-        "TRADINGAGENTS_DEFAULT_DEEP_THINK_LLM", "eu.anthropic.claude-opus-4-7"
+        "TRADINGAGENTS_DEFAULT_DEEP_THINK_LLM", "global.anthropic.claude-opus-4-7"
     ),
     "default_quick_think_llm": os.getenv(
-        "TRADINGAGENTS_DEFAULT_QUICK_THINK_LLM", "eu.anthropic.claude-sonnet-4-6"
+        "TRADINGAGENTS_DEFAULT_QUICK_THINK_LLM", "global.anthropic.claude-sonnet-4-6"
     ),
     # Data vendor configuration
     # Category-level configuration (default for all tools in category)
