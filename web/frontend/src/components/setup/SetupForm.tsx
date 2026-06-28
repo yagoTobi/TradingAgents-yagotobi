@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import type { AnalysisFormData } from '../../types'
 import PoweredByBadge from '../common/PoweredByBadge'
 import RecentReports from './RecentReports'
@@ -22,7 +22,19 @@ const DEPTH_OPTIONS = [
 ]
 
 interface ModelOption { label: string; value: string }
-type ModelCatalog = Record<string, { quick: ModelOption[]; deep: ModelOption[] }>
+interface ProviderModels {
+  quick: ModelOption[]
+  deep: ModelOption[]
+  configured?: boolean
+  reason?: string | null
+}
+type ModelCatalog = Record<string, ProviderModels>
+interface ModelDefaults {
+  provider: string
+  deep_think_llm: string
+  quick_think_llm: string
+}
+type StepKey = 'ticker' | 'date' | 'language' | 'analysts' | 'depth' | 'provider' | 'models'
 
 const DEFAULTS: AnalysisFormData = {
   ticker: '',
@@ -45,40 +57,78 @@ export default function SetupForm({ onSubmit, loading }: Props) {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<AnalysisFormData>(DEFAULTS)
   const [catalog, setCatalog] = useState<ModelCatalog>({})
+  const [defaults, setDefaults] = useState<ModelDefaults | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/config/models`)
-      .then((r) => r.json())
-      .then((d) => setCatalog(d.providers ?? {}))
+    Promise.all([
+      fetch(`${API_BASE}/api/config/models`).then((r) => r.json()),
+      fetch(`${API_BASE}/api/config/defaults`).then((r) => r.json()),
+    ])
+      .then(([modelsData, defaultsData]) => {
+        const providers = (modelsData.providers ?? {}) as ModelCatalog
+        const configuredProviders = PROVIDERS_ALL.filter((p) => providers[p]?.configured)
+        const provider =
+          providers[defaultsData.provider]?.configured
+            ? defaultsData.provider
+            : configuredProviders[0] ?? defaultsData.provider ?? DEFAULTS.llm_provider
+
+        setCatalog(providers)
+        setDefaults(defaultsData)
+        setForm((f) => ({
+          ...f,
+          llm_provider: provider,
+          deep_think_llm:
+            provider === defaultsData.provider
+              ? defaultsData.deep_think_llm
+              : '',
+          quick_think_llm:
+            provider === defaultsData.provider
+              ? defaultsData.quick_think_llm
+              : '',
+        }))
+      })
       .catch(() => setError(`Cannot reach backend at ${API_BASE || 'this origin'}`))
   }, [])
 
   const providerModels = catalog[form.llm_provider] ?? { quick: [], deep: [] }
+  const configuredProviders = useMemo(
+    () => PROVIDERS_ALL.filter((p) => catalog[p]?.configured),
+    [catalog],
+  )
+  const showProviderStep = configuredProviders.length > 1
 
   const update = (patch: Partial<AnalysisFormData>) => setForm((f) => ({ ...f, ...patch }))
 
   const today = new Date().toISOString().slice(0, 10)
 
-  const steps = [
-    { label: 'Ticker' },
-    { label: 'Date' },
-    { label: 'Language' },
-    { label: 'Analysts' },
-    { label: 'Depth' },
-    { label: 'Provider' },
-    { label: 'Models' },
-  ]
+  const steps = useMemo(
+    () => [
+      { key: 'ticker' as StepKey, label: 'Ticker' },
+      { key: 'date' as StepKey, label: 'Date' },
+      { key: 'language' as StepKey, label: 'Language' },
+      { key: 'analysts' as StepKey, label: 'Analysts' },
+      { key: 'depth' as StepKey, label: 'Depth' },
+      ...(showProviderStep ? [{ key: 'provider' as StepKey, label: 'Provider' }] : []),
+      { key: 'models' as StepKey, label: 'Models' },
+    ],
+    [showProviderStep],
+  )
+  const currentStep = steps[step - 1]?.key ?? 'ticker'
+
+  useEffect(() => {
+    if (step > steps.length) setStep(steps.length)
+  }, [step, steps.length])
 
   const canNext = () => {
-    switch (step) {
-      case 1: return form.ticker.trim().length > 0
-      case 2: return form.analysis_date.length === 10 && form.analysis_date <= today
-      case 3: return true
-      case 4: return form.analysts.length > 0
-      case 5: return true
-      case 6: return form.llm_provider.length > 0
-      case 7: return form.deep_think_llm.length > 0 && form.quick_think_llm.length > 0
+    switch (currentStep) {
+      case 'ticker': return form.ticker.trim().length > 0
+      case 'date': return form.analysis_date.length === 10 && form.analysis_date <= today
+      case 'language': return true
+      case 'analysts': return form.analysts.length > 0
+      case 'depth': return true
+      case 'provider': return Boolean(catalog[form.llm_provider]?.configured)
+      case 'models': return form.deep_think_llm.length > 0 && form.quick_think_llm.length > 0
       default: return true
     }
   }
@@ -126,7 +176,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
         {/* Step content */}
         <div className="bg-gray-900 border border-gray-700 rounded-lg p-6 mb-4">
 
-          {step === 1 && (
+          {currentStep === 'ticker' && (
             <div>
               <label className="block text-sm text-gray-300 mb-2">Stock Ticker Symbol</label>
               <input
@@ -135,13 +185,13 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                 placeholder="e.g. NVDA, AAPL, SPY"
                 value={form.ticker}
                 onChange={(e) => update({ ticker: e.target.value.toUpperCase().trim() })}
-                onKeyDown={(e) => e.key === 'Enter' && canNext() && setStep(2)}
+                onKeyDown={(e) => e.key === 'Enter' && canNext() && setStep((s) => Math.min(totalSteps, s + 1))}
                 autoFocus
               />
             </div>
           )}
 
-          {step === 2 && (
+          {currentStep === 'date' && (
             <div>
               <label className="block text-sm text-gray-300 mb-2">Analysis Date</label>
               <input
@@ -155,7 +205,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             </div>
           )}
 
-          {step === 3 && (
+          {currentStep === 'language' && (
             <div>
               <label className="block text-sm text-gray-300 mb-2">Output Language</label>
               <select
@@ -168,7 +218,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             </div>
           )}
 
-          {step === 4 && (
+          {currentStep === 'analysts' && (
             <div>
               <label className="block text-sm text-gray-300 mb-3">Select Analysts (min 1)</label>
               <div className="space-y-2">
@@ -196,7 +246,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             </div>
           )}
 
-          {step === 5 && (
+          {currentStep === 'depth' && (
             <div>
               <label className="block text-sm text-gray-300 mb-3">Research Depth</label>
               <div className="space-y-2">
@@ -215,31 +265,55 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             </div>
           )}
 
-          {step === 6 && (
+          {currentStep === 'provider' && (
             <div>
               <label className="block text-sm text-gray-300 mb-2">LLM Provider</label>
               <div className="grid grid-cols-2 gap-2">
-                {PROVIDERS_ALL.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => {
-                      update({ llm_provider: p, deep_think_llm: '', quick_think_llm: '' })
-                    }}
-                    className={`px-3 py-2 text-sm font-mono rounded border transition-colors text-left ${
-                      form.llm_provider === p
-                        ? 'border-cyan-500 bg-cyan-900 text-cyan-100'
-                        : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
+                {PROVIDERS_ALL.map((p) => {
+                  const provider = catalog[p]
+                  const configured = Boolean(provider?.configured)
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      disabled={!configured}
+                      title={configured ? p : provider?.reason ?? 'Not configured'}
+                      onClick={() => {
+                        if (!configured) return
+                        update({
+                          llm_provider: p,
+                          deep_think_llm: p === defaults?.provider ? defaults.deep_think_llm : '',
+                          quick_think_llm: p === defaults?.provider ? defaults.quick_think_llm : '',
+                        })
+                      }}
+                      className={`px-3 py-2 text-sm font-mono rounded border transition-colors text-left ${
+                        form.llm_provider === p
+                          ? 'border-cyan-500 bg-cyan-900 text-cyan-100'
+                          : configured
+                            ? 'border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400'
+                            : 'border-gray-800 bg-gray-900 text-gray-600 cursor-not-allowed'
+                      }`}
+                    >
+                      <span>{p}</span>
+                      {!configured && (
+                        <span className="block text-[10px] text-gray-600 truncate">
+                          not configured
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}
 
-          {step === 7 && (
+          {currentStep === 'models' && (
             <div className="space-y-4">
+              {!showProviderStep && (
+                <div className="text-xs text-cyan-300 font-mono border border-cyan-900 bg-cyan-950/40 rounded px-3 py-2">
+                  Provider: {form.llm_provider}
+                </div>
+              )}
               <div>
                 <label className="block text-sm text-gray-300 mb-1">Quick Thinking Model</label>
                 <p className="text-xs text-gray-500 mb-2">Used for analysts and debaters</p>
