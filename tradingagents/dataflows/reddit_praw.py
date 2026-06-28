@@ -18,6 +18,10 @@ except ImportError:
     PrawcoreException = Exception
 
 
+class RedditPrawUnavailable(RuntimeError):
+    """PRAW cannot be used in this environment; try the next Reddit vendor."""
+
+
 SUBREDDITS = ["wallstreetbets", "stocks", "investing", "StockMarket"]
 
 _POSTS_PER_SUB = 25
@@ -28,16 +32,16 @@ _COMMENT_TRUNC = 300
 
 
 def _get_client():
-    """Build a read-only PRAW client. Raises ValueError when creds missing."""
+    """Build a read-only PRAW client. Raises when creds are missing."""
     if praw is None:
-        raise ImportError("praw is required. Run: pip install praw")
+        raise RedditPrawUnavailable("praw is required. Run: pip install praw")
 
     client_id = os.getenv("REDDIT_CLIENT_ID")
     client_secret = os.getenv("REDDIT_CLIENT_SECRET")
     user_agent = os.getenv("REDDIT_USER_AGENT", "tradingagents/1.0")
 
     if not client_id or not client_secret:
-        raise ValueError(
+        raise RedditPrawUnavailable(
             "REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET are required for the praw vendor"
         )
 

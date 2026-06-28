@@ -652,11 +652,11 @@ def _mk_praw_submission(
 
 @pytest.mark.unit
 class TestRedditPrawUnit:
-    def test_raises_without_credentials(self, monkeypatch):
+    def test_praw_unavailable_without_credentials(self, monkeypatch):
         monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
         monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
-        from tradingagents.dataflows.reddit_praw import _get_client
-        with pytest.raises(ValueError, match="REDDIT_CLIENT_ID"):
+        from tradingagents.dataflows.reddit_praw import RedditPrawUnavailable, _get_client
+        with pytest.raises(RedditPrawUnavailable, match="REDDIT_CLIENT_ID"):
             _get_client()
 
     def test_returns_formatted_string(self, monkeypatch):
@@ -843,16 +843,21 @@ class TestRedditPrawRouting:
         praw_fn.assert_called_once()
         rss_fn.assert_called_once()
 
-    def test_praw_missing_creds_propagates_value_error(self):
-        """ValueError from missing creds must NOT silently fall through."""
+    def test_praw_missing_creds_falls_back_to_rss(self):
+        """Missing optional PRAW creds must not abort the whole social analyst."""
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
+        from tradingagents.dataflows.reddit_praw import RedditPrawUnavailable
 
-        praw_fn = MagicMock(side_effect=ValueError("REDDIT_CLIENT_ID required"))
+        praw_fn = MagicMock(side_effect=RedditPrawUnavailable("REDDIT_CLIENT_ID required"))
+        rss_fn = MagicMock(return_value="rss result")
 
         with patch.dict(VENDOR_METHODS, {
-            "get_reddit_sentiment": {"reddit_praw": praw_fn}
+            "get_reddit_sentiment": {"reddit_praw": praw_fn, "reddit": rss_fn}
         }):
-            with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw"):
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw, reddit"):
                 with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="social_media"):
-                    with pytest.raises(ValueError, match="REDDIT_CLIENT_ID"):
-                        route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
+                    result = route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
+
+        assert result == "rss result"
+        praw_fn.assert_called_once()
+        rss_fn.assert_called_once()
