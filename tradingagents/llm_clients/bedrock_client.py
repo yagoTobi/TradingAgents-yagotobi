@@ -1,62 +1,81 @@
 import os
-from typing import Any, Optional
-
-from botocore.config import Config as BotoConfig
-from langchain_aws import ChatBedrockConverse
+from typing import Any
 
 from .base_client import BaseLLMClient, normalize_content
 from .validators import validate_model
 
+# Bedrock has no global default region; us-west-2 hosts the broadest model set.
+_DEFAULT_REGION = "us-west-2"
+# Long deep-think turns can exceed boto3's default 60s socket read timeout, so
+# raise it; Bedrock agentic/streaming turns routinely run several minutes.
 _DEFAULT_READ_TIMEOUT = 300
-
-_PASSTHROUGH_KWARGS = (
-    "timeout", "max_retries", "callbacks",
-    "max_tokens", "temperature",
-)
+_BEDROCK_CLASS = None
 
 
-class NormalizedChatBedrockConverse(ChatBedrockConverse):
-    """ChatBedrockConverse with normalized content output."""
+def _bedrock_class():
+    """Lazily import langchain-aws (the optional ``[bedrock]`` extra) and return a
+    ChatBedrockConverse subclass with normalized content output.
 
-    def invoke(self, input, config=None, **kwargs):
-        return normalize_content(super().invoke(input, config, **kwargs))
+    Imported on demand so the optional dependency (and boto3) isn't required by
+    the rest of the package; cached after the first call.
+    """
+    global _BEDROCK_CLASS
+    if _BEDROCK_CLASS is not None:
+        return _BEDROCK_CLASS
+
+    try:
+        from langchain_aws import ChatBedrockConverse
+    except ImportError as exc:
+        raise ImportError(
+            "AWS Bedrock support requires the optional 'langchain-aws' dependency. "
+            'Install it with: pip install "tradingagents[bedrock]"'
+        ) from exc
+
+    class NormalizedChatBedrockConverse(ChatBedrockConverse):
+        """ChatBedrockConverse with normalized (string) content output."""
+
+        def invoke(self, input, config=None, **kwargs):
+            return normalize_content(super().invoke(input, config, **kwargs))
+
+    _BEDROCK_CLASS = NormalizedChatBedrockConverse
+    return _BEDROCK_CLASS
 
 
 class BedrockClient(BaseLLMClient):
-    """Client for AWS Bedrock models via the Converse API.
+    """Client for Amazon Bedrock via the Converse API (langchain-aws).
 
-    Uses standard AWS credentials (env vars, ~/.aws/credentials, or IAM role).
-    Region is resolved from kwargs > env vars > ~/.aws/config.
+    Authentication uses the standard AWS credential chain (env vars,
+    ``~/.aws/credentials``, or an IAM role); set ``AWS_REGION`` /
+    ``AWS_DEFAULT_REGION`` and optionally ``AWS_PROFILE``. The model name is a
+    Bedrock model ID or cross-region inference profile ID, e.g.
+    ``us.anthropic.claude-opus-4-8-v1:0``.
     """
 
-    def __init__(self, model: str, base_url: Optional[str] = None, **kwargs):
-        super().__init__(model, base_url, **kwargs)
-
     def get_llm(self) -> Any:
-        """Return configured ChatBedrockConverse instance."""
+        """Return a configured ChatBedrockConverse instance."""
         self.warn_if_unknown_model()
-        llm_kwargs = {"model_id": self.model}
+        chat_cls = _bedrock_class()
 
         region = (
             self.kwargs.get("region_name")
-            or os.environ.get("AWS_DEFAULT_REGION")
             or os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION")
+            or _DEFAULT_REGION
         )
-        if region:
-            llm_kwargs["region_name"] = region
+        llm_kwargs = {"model": self.model, "region_name": region}
+
+        # Raise the socket read timeout so long deep-think turns don't trip
+        # boto3's 60s default. Imported here to keep botocore optional.
+        from botocore.config import Config as BotoConfig
 
         read_timeout = self.kwargs.get("read_timeout", _DEFAULT_READ_TIMEOUT)
         llm_kwargs["config"] = BotoConfig(read_timeout=read_timeout)
 
-        if self.base_url:
-            llm_kwargs["endpoint_url"] = self.base_url
-
-        for key in _PASSTHROUGH_KWARGS:
+        for key in ("temperature", "max_tokens", "max_retries", "callbacks"):
             if key in self.kwargs:
                 llm_kwargs[key] = self.kwargs[key]
-
-        return NormalizedChatBedrockConverse(**llm_kwargs)
+        return chat_cls(**llm_kwargs)
 
     def validate_model(self) -> bool:
-        """Validate model for Bedrock."""
+        """Validate model for Bedrock (any model ID accepted)."""
         return validate_model("bedrock", self.model)

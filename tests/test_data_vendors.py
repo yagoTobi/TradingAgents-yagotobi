@@ -381,8 +381,8 @@ class TestVendorRouting:
 
 @pytest.mark.unit
 class TestFallbackRouting:
-    def test_network_error_triggers_fallback_not_crash(self, monkeypatch):
-        """ConnectionError on primary vendor falls through to next vendor."""
+    def test_network_error_falls_through_configured_chain(self, monkeypatch):
+        """ConnectionError on the primary falls through to the next vendor in the CONFIGURED chain."""
         import requests as req
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
@@ -392,13 +392,13 @@ class TestFallbackRouting:
         with patch.dict(VENDOR_METHODS, {
             "get_news": {"primary_vendor": primary, "fallback_vendor": fallback}
         }):
-            with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor"):
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor,fallback_vendor"):
                 with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="news_data"):
                     result = route_to_vendor("get_news", "AAPL", "2024-01-01", "2024-01-07")
         assert result == "fallback result"
 
-    def test_timeout_triggers_fallback(self, monkeypatch):
-        """Timeout on primary vendor falls through to next vendor."""
+    def test_timeout_falls_through_configured_chain(self, monkeypatch):
+        """Timeout on the primary falls through to the next vendor in the CONFIGURED chain."""
         import requests as req
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
@@ -408,24 +408,24 @@ class TestFallbackRouting:
         with patch.dict(VENDOR_METHODS, {
             "get_news": {"primary_vendor": primary, "fallback_vendor": fallback}
         }):
-            with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor"):
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor,fallback_vendor"):
                 with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="news_data"):
                     result = route_to_vendor("get_news", "AAPL", "2024-01-01", "2024-01-07")
         assert result == "fallback after timeout"
 
-    def test_all_vendors_fail_returns_string_not_exception(self, monkeypatch):
-        """Exhausted fallback chain returns graceful string, not RuntimeError."""
+    def test_optional_category_all_vendors_fail_returns_string(self, monkeypatch):
+        """Optional category (social_media): an exhausted chain degrades to a sentinel string, not an exception."""
         import requests as req
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
         failing = MagicMock(side_effect=req.exceptions.ConnectionError("all down"))
 
         with patch.dict(VENDOR_METHODS, {
-            "get_news": {"vendor_a": failing, "vendor_b": failing}
+            "get_reddit_sentiment": {"vendor_a": failing, "vendor_b": failing}
         }):
-            with patch("tradingagents.dataflows.interface.get_vendor", return_value="vendor_a"):
-                with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="news_data"):
-                    result = route_to_vendor("get_news", "AAPL", "2024-01-01", "2024-01-07")
+            with patch("tradingagents.dataflows.interface.get_vendor", return_value="vendor_a,vendor_b"):
+                with patch("tradingagents.dataflows.interface.get_category_for_method", return_value="social_media"):
+                    result = route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
         assert isinstance(result, str)
         assert "unavailable" in result.lower() or "failed" in result.lower()
 
