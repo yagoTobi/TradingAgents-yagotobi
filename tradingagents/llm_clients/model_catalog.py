@@ -155,20 +155,23 @@ MODEL_OPTIONS: ProviderModeOptions = {
     "minimax-cn": _MINIMAX_MODELS,
     # Bedrock: curated cross-region inference-profile IDs for the web UI
     # dropdown (users can still pick "Custom model ID" for anything else).
+    # NOTE: the deploy TaskRole's Bedrock IAM policy must cover
+    # global.anthropic.* to allow these inference-profile IDs.
     "bedrock": {
         "quick": [
+            ("Claude Sonnet 5 - Latest, fast", "global.anthropic.claude-sonnet-5"),
             ("Claude Sonnet 4.6 - Fast, balanced", "global.anthropic.claude-sonnet-4-6"),
-            ("Claude Sonnet 4.5 - Agents and coding", "global.anthropic.claude-sonnet-4-5-20250929-v1:0"),
             ("Claude Haiku 4.5 - Fastest, cheapest", "global.anthropic.claude-haiku-4-5-20251001-v1:0"),
             ("Nova Pro - AWS native, cost-effective", "us.amazon.nova-pro-v1:0"),
             ("Nova Lite - AWS native, fast", "us.amazon.nova-lite-v1:0"),
             ("Custom model ID", "custom"),
         ],
         "deep": [
-            ("Claude Opus 4.7 - Most intelligent", "global.anthropic.claude-opus-4-7"),
-            ("Claude Opus 4.6 - Strong reasoning", "global.anthropic.claude-opus-4-6-v1"),
+            ("Claude Opus 4.8 - Most intelligent", "global.anthropic.claude-opus-4-8"),
+            ("Claude Opus 4.7 - Strong reasoning", "global.anthropic.claude-opus-4-7"),
+            ("Claude Sonnet 5 - Latest, fast", "global.anthropic.claude-sonnet-5"),
+            ("Claude Fable 5 - Creative reasoning", "global.anthropic.claude-fable-5"),
             ("Claude Opus 4.5 - Premium intelligence", "global.anthropic.claude-opus-4-5-20251101-v1:0"),
-            ("Claude Sonnet 4.6 - Fast, balanced", "global.anthropic.claude-sonnet-4-6"),
             ("Custom model ID", "custom"),
         ],
     },
