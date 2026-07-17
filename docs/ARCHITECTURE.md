@@ -99,7 +99,7 @@ The existing single-asset pipeline (`tradingagents/agents/`, `tradingagents/grap
 
 These are explicit deferred concerns, not yet milestone-scoped in [`ROADMAP.md`](ROADMAP.md). Listed here so they are not forgotten and so v1 design choices keep the door open.
 
-- **Live IBKR API.** Replace nightly Flex pull as ledger truth source with live TWS / IB Gateway via `ib_async`. Live fills, position events, real-time reconciliation. Live order submission gated behind explicit toggle. Tracked in `.planning/SIDEQUESTS.md` (SQ-0 drift residual is the first symptom this would solve).
+- **Live IBKR API.** Replace nightly Flex pull as ledger truth source with live TWS / IB Gateway via `ib_async`. Live fills, position events, real-time reconciliation. Live order submission gated behind explicit toggle. (SQ-0 drift residual is the first symptom this would solve.)
 - **Cycle cadence & triggering.** Decide when the system runs. Calendar trigger, drift threshold, or event-driven (large flow, regime shift, mandate breach). Wires the daily flow into a scheduler.
 - **Memory & reflection extension.** Cross-cycle learning over portfolio outcomes (not just per-stock), feeding back into agent memory. First realistic consumer of a versioned `CycleContext`.
 - **Observability & quality.** Eval harness for portfolio decisions. Metrics, dashboards, alerting on drift / tracking error / mandate breaches. Backtest harness against historical ledger. Second realistic consumer of versioned `CycleContext`.
@@ -215,7 +215,7 @@ Subsystem docs each have a "Where to look when something breaks" section. Start 
 
 This file is the single source of truth for "how does the system fit together." Update it when:
 
-- A milestone lands (mark ✅, summarize what shipped, link to its plan in `.planning/`).
+- A milestone lands (mark ✅, summarize what shipped, link to its plan in `.omo/plans/`).
 - A subsystem changes its public contract.
 - A new env var, table, or CLI is added.
 - A failure-mode worth remembering shows up in production.

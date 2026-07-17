@@ -225,7 +225,7 @@ The output classifies each mismatched symbol with a likely cause: `no trades in 
 ### Fixing drift (in order of preference)
 
 1. **Drop a multi-year Activity Statement CSV in `IBKR-Sample/`** and re-run `tradingagents/storage/ledger_backfill_csv.py`. Pull from IBKR Client Portal → Reports → Statements → Activity → custom date range covering pre-Flex history. Idempotent — natural keys collide and `INSERT OR IGNORE` skips duplicates.
-2. **Manual opening-balance trade rows** with `source=manual` for orphan positions the CSV doesn't cover. See M1 residual notes in `.planning/PROJECT.md`.
+2. **Manual opening-balance trade rows** with `source=manual` for orphan positions the CSV doesn't cover (M1 residual: any position not captured in the Flex history requires a manual seed row).
 3. **Wait for M7** (`ib_async` via TWS / IB Gateway). The Flex 365-day cap goes away there — TWS exposes full account history.
 
 ### Operational guidance

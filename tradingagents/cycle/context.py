@@ -1,7 +1,6 @@
 """CycleContext: ephemeral per-process bundle of broker truth + memory + prices.
 
-See .planning/phases/02-cycle-context-m2/ for the full contract. Key
-invariants (locked in plan 02-01):
+Key invariants:
   - Pure dataclass — no __hash__, no persistence methods (CYCL-10)
   - reconciled=False does not raise (CYCL-08)
   - reconciled excludes funds and SQ-0 residuals (D-03, D-05)
