@@ -320,7 +320,7 @@ export default function ReportViewerPage() {
       <div className="flex items-center justify-between px-4 border-b border-green-800 bg-gray-900">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/tradingagents')}
             className="text-xs font-mono text-gray-400 hover:text-gray-100 px-2 py-1 border border-gray-700 rounded hover:border-gray-500 transition-colors"
           >
             ← Back

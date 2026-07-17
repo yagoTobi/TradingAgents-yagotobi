@@ -58,7 +58,7 @@ export default function DashboardPage() {
     if (analysisState.status === 'running') {
       if (!confirm('An analysis is in progress. Leave anyway?')) return
     }
-    navigate('/')
+    navigate('/tradingagents')
   }
 
   return (

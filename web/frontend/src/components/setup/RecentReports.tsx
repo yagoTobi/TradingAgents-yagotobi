@@ -74,7 +74,7 @@ export default function RecentReports() {
           return (
             <button
               key={r.run_id ?? `${r.ticker}-${r.trade_date}`}
-              onClick={() => navigate(`/report/${r.ticker}/${r.trade_date}`)}
+              onClick={() => navigate(`/tradingagents/report/${r.ticker}/${r.trade_date}`)}
               className="w-full flex items-center justify-between py-2 px-2 rounded hover:bg-gray-800 text-left transition-colors border-b border-gray-800 last:border-0"
             >
               <div className="flex items-center gap-3 min-w-0">

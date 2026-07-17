@@ -36,7 +36,7 @@ export default function SetupPage() {
         throw new Error(body.detail ?? `Server error ${res.status}`)
       }
       const { job_id } = await res.json()
-      navigate(`/dashboard/${job_id}`, {
+      navigate(`/tradingagents/dashboard/${job_id}`, {
         state: {
           ticker: data.ticker,
           analysisDate: data.analysis_date,
