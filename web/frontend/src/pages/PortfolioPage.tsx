@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { BarChart2, RefreshCw, AlertTriangle } from 'lucide-react'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -16,6 +17,12 @@ interface Position {
   ticker_unverified: boolean
 }
 
+interface AllocSlice {
+  asset_class: string
+  value: number
+  weight_pct: number
+}
+
 interface PortfolioData {
   reconciled?: boolean
   account_id?: string | null
@@ -23,11 +30,76 @@ interface PortfolioData {
   nav_eur?: number
   nav_basis?: string
   positions?: Position[]
+  allocation_by_asset_class?: AllocSlice[]
 }
 
 interface RefreshStatus {
   status: 'queued' | 'running' | 'done' | 'error'
   error?: string | null
+}
+
+// Explicit hex colours for SVG fills — CSS variables do not work inside SVG paint.
+// Sourced from the design token palette in src/index.css.
+const PIE_COLORS = [
+  '#3b82f6',  // blue  — matches --color-accent light
+  '#10b981',  // green
+  '#f59e0b',  // amber
+  '#8b5cf6',  // purple
+  '#ef4444',  // red
+  '#06b6d4',  // cyan
+]
+
+function AllocationPie({ data }: { data: AllocSlice[] }) {
+  if (!data || data.length === 0) return null
+
+  // Single-slice guard: recharts renders a full circle but no arcs for 1 slice.
+  // paddingAngle is forced to 0 in the single-slice case to avoid a rendering glitch.
+  const pieData = data.map((d) => ({ name: d.asset_class, value: d.value }))
+
+  return (
+    <div className="mb-6">
+      <h2 className="text-xs text-muted uppercase tracking-wider mb-2">Allocation</h2>
+      <ResponsiveContainer width="100%" height={220}>
+        <PieChart>
+          <Pie
+            data={pieData}
+            cx="50%"
+            cy="50%"
+            innerRadius={55}
+            outerRadius={90}
+            dataKey="value"
+            paddingAngle={pieData.length > 1 ? 2 : 0}
+          >
+            {pieData.map((_, index) => (
+              <Cell
+                key={`cell-${index}`}
+                fill={PIE_COLORS[index % PIE_COLORS.length]}
+              />
+            ))}
+          </Pie>
+          <Tooltip
+            formatter={(value: number) =>
+              `€${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
+            }
+            contentStyle={{
+              backgroundColor: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '6px',
+              color: 'var(--color-fg)',
+              fontSize: '12px',
+            }}
+          />
+          <Legend
+            iconType="circle"
+            iconSize={8}
+            formatter={(value) => (
+              <span style={{ color: 'var(--color-fg)', fontSize: '12px' }}>{value}</span>
+            )}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  )
 }
 
 function relativeTime(isoDate: string): string {
@@ -183,6 +255,11 @@ export default function PortfolioPage() {
             </div>
           ) : (
             <div>
+              {/* Pie chart — only when allocation data is present */}
+              {portfolio.allocation_by_asset_class && portfolio.allocation_by_asset_class.length > 0 && (
+                <AllocationPie data={portfolio.allocation_by_asset_class} />
+              )}
+
               {!portfolio.reconciled && (
                 <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 text-yellow-700 dark:text-yellow-400 text-sm rounded">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
