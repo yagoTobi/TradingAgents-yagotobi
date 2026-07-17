@@ -1,0 +1,78 @@
+import { render, act } from '@testing-library/react'
+import { ThemeProvider, useTheme } from '../ThemeContext'
+
+// Helper component to expose hook values
+function ThemeConsumer({ onRender }: { onRender: (val: ReturnType<typeof useTheme>) => void }) {
+  const ctx = useTheme()
+  onRender(ctx)
+  return null
+}
+
+function mockMatchMedia(prefersDark: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)' ? prefersDark : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  document.documentElement.classList.remove('dark')
+  mockMatchMedia(false)
+})
+
+describe('ThemeProvider', () => {
+  it('setTheme("dark") adds .dark class to documentElement', () => {
+    let ctx!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={(c) => { ctx = c }} />
+      </ThemeProvider>
+    )
+    act(() => { ctx.setTheme('dark') })
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+
+  it('setTheme("light") removes .dark class', () => {
+    document.documentElement.classList.add('dark')
+    let ctx!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={(c) => { ctx = c }} />
+      </ThemeProvider>
+    )
+    act(() => { ctx.setTheme('light') })
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+
+  it('setTheme("dark") persists to localStorage', () => {
+    let ctx!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={(c) => { ctx = c }} />
+      </ThemeProvider>
+    )
+    act(() => { ctx.setTheme('dark') })
+    expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
+  it('system preference dark → effectiveTheme is dark', () => {
+    mockMatchMedia(true)
+    let ctx!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={(c) => { ctx = c }} />
+      </ThemeProvider>
+    )
+    expect(ctx.effectiveTheme).toBe('dark')
+  })
+})
