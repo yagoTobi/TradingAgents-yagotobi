@@ -42,19 +42,19 @@ export default function DashboardLayout({
   return (
     <div className="grid grid-rows-[48px_1fr_40px] h-full bg-gray-950 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 border-b border-green-800 bg-gray-900">
+      <div className="flex items-center justify-between px-4 border-b border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
         <div className="flex items-center gap-3">
           <button
             onClick={onNewAnalysis}
-            className="text-xs font-mono text-gray-400 hover:text-gray-100 px-2 py-1 border border-gray-700 rounded hover:border-gray-500 transition-colors"
+            className="text-xs font-mono text-muted hover:text-fg px-2 py-1 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-400 transition-colors"
             title="Start a new analysis"
           >
             ← New
           </button>
-          <span className="text-green-400 font-bold font-mono text-sm">TradingAgents</span>
-          <span className="text-gray-500">|</span>
-          <span className="font-mono text-white font-bold">{ticker}</span>
-          <span className="text-gray-500 text-sm">{analysisDate}</span>
+          <span className="text-accent font-bold font-mono text-sm">TradingAgents</span>
+          <span className="text-muted">|</span>
+          <span className="font-mono text-fg font-bold">{ticker}</span>
+          <span className="text-muted text-sm">{analysisDate}</span>
         </div>
         <div className="flex items-center gap-3">
           {status === 'running' && (
@@ -62,7 +62,7 @@ export default function DashboardLayout({
               <span className="text-xs text-blue-400 animate-pulse font-mono">● ANALYZING</span>
               <button
                 onClick={onCancel}
-                className="text-xs font-mono text-red-400 hover:text-red-200 px-2 py-1 border border-red-800 rounded hover:bg-red-950 transition-colors"
+                className="text-xs font-mono text-red-400 hover:text-red-300 px-2 py-1 border border-red-200 dark:border-red-800 rounded hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
               >
                 ■ Halt
               </button>

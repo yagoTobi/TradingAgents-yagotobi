@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BarChart2 } from 'lucide-react'
 
 export default function PortfolioPage() {
   return (
@@ -7,8 +8,8 @@ export default function PortfolioPage() {
       className="flex flex-col items-center justify-center h-full text-center px-6"
     >
       <div className="max-w-md">
-        <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-3xl">
-          📊
+        <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+          <BarChart2 className="w-8 h-8 text-neutral-400" />
         </div>
         <h1 className="text-2xl font-semibold text-fg mb-2">
           Portfolio

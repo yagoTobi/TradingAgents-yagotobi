@@ -317,22 +317,22 @@ export default function ReportViewerPage() {
   return (
     <div className="grid grid-rows-[48px_36px_1fr_28px] h-full bg-gray-950 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 border-b border-green-800 bg-gray-900">
+      <div className="flex items-center justify-between px-4 border-b border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/tradingagents')}
-            className="text-xs font-mono text-gray-400 hover:text-gray-100 px-2 py-1 border border-gray-700 rounded hover:border-gray-500 transition-colors"
+            className="text-xs font-mono text-muted hover:text-fg px-2 py-1 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-400 transition-colors"
           >
             ← Back
           </button>
-          <span className="text-green-400 font-bold font-mono text-sm">TradingAgents</span>
-          <span className="text-gray-500">|</span>
-          <span className="font-mono text-white font-bold">{state.company_of_interest}</span>
-          <span className="text-gray-500 text-sm">{state.trade_date}</span>
-          <span className="text-xs text-gray-500 font-mono ml-2">(saved)</span>
+          <span className="text-accent font-bold font-mono text-sm">TradingAgents</span>
+          <span className="text-muted">|</span>
+          <span className="font-mono text-fg font-bold">{state.company_of_interest}</span>
+          <span className="text-muted text-sm">{state.trade_date}</span>
+          <span className="text-xs text-muted font-mono ml-2">(saved)</span>
           {isBackfilled && (
             <span
-              className="text-[10px] text-yellow-400 font-mono ml-1 border border-yellow-700 px-1.5 py-0.5 rounded"
+              className="text-[10px] text-yellow-500 font-mono ml-1 border border-yellow-300 dark:border-yellow-700 px-1.5 py-0.5 rounded"
               title="Reconstructed from per-section markdown; metadata limited"
             >
               backfilled

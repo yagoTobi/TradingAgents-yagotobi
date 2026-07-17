@@ -139,21 +139,21 @@ export default function SetupForm({ onSubmit, loading }: Props) {
     onSubmit(form)
   }
 
-  const inputCls = 'w-full bg-gray-800 border border-gray-600 text-gray-100 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:border-cyan-500'
-  const btnCls = 'px-4 py-2 text-sm font-mono rounded border transition-colors'
+  const inputCls = 'w-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 text-fg rounded px-3 py-2 text-sm focus:outline-none focus:border-accent'
+  const btnCls = 'px-4 py-2 text-sm rounded border transition-colors'
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
+    <div className="h-full bg-surface flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-xl">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="text-green-400 font-bold font-mono text-2xl mb-1">TradingAgents</div>
-          <div className="text-gray-400 text-sm font-mono mb-3">Multi-Agent LLM Financial Analysis</div>
+          <div className="text-accent font-bold text-2xl mb-1">TradingAgents</div>
+          <div className="text-muted text-sm mb-3">Multi-Agent LLM Financial Analysis</div>
           <PoweredByBadge variant="hero" />
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-900 border border-red-700 text-red-200 text-sm rounded font-mono">
+          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm rounded">
             {error}
           </div>
         )}
@@ -163,22 +163,22 @@ export default function SetupForm({ onSubmit, loading }: Props) {
           {steps.map((s, i) => (
             <div
               key={s.label}
-              className={`h-1 flex-1 rounded-full transition-colors ${i + 1 <= step ? 'bg-green-500' : 'bg-gray-700'}`}
+              className={`h-1 flex-1 rounded-full transition-colors ${i + 1 <= step ? 'bg-accent' : 'bg-neutral-200 dark:bg-neutral-700'}`}
             />
           ))}
         </div>
 
         {/* Step label */}
-        <div className="text-xs text-gray-500 font-mono mb-4 uppercase tracking-wider">
+        <div className="text-xs text-muted mb-4 uppercase tracking-wider">
           Step {step}/{totalSteps} — {steps[step - 1].label}
         </div>
 
         {/* Step content */}
-        <div className="bg-gray-900 border border-gray-700 rounded-lg p-6 mb-4">
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 mb-4">
 
           {currentStep === 'ticker' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-2">Stock Ticker Symbol</label>
+              <label className="block text-sm text-fg mb-2">Stock Ticker Symbol</label>
               <input
                 type="text"
                 className={inputCls}
@@ -193,7 +193,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
 
           {currentStep === 'date' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-2">Analysis Date</label>
+              <label className="block text-sm text-fg mb-2">Analysis Date</label>
               <input
                 type="date"
                 className={inputCls}
@@ -201,13 +201,13 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                 value={form.analysis_date}
                 onChange={(e) => update({ analysis_date: e.target.value })}
               />
-              <p className="text-xs text-gray-500 mt-2">Date must be today or earlier.</p>
+              <p className="text-xs text-muted mt-2">Date must be today or earlier.</p>
             </div>
           )}
 
           {currentStep === 'language' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-2">Output Language</label>
+              <label className="block text-sm text-fg mb-2">Output Language</label>
               <select
                 className={inputCls}
                 value={form.output_language}
@@ -220,10 +220,10 @@ export default function SetupForm({ onSubmit, loading }: Props) {
 
           {currentStep === 'analysts' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-3">Select Analysts (min 1)</label>
+              <label className="block text-sm text-fg mb-3">Select Analysts (min 1)</label>
               <div className="space-y-2">
                 {ANALYSTS_OPTIONS.map(({ key, label, desc }) => (
-                  <label key={key} className="flex items-start gap-3 cursor-pointer p-2 rounded hover:bg-gray-800">
+                  <label key={key} className="flex items-start gap-3 cursor-pointer p-2 rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -237,8 +237,8 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                       }}
                     />
                     <div>
-                      <div className="text-sm text-gray-200">{label}</div>
-                      <div className="text-xs text-gray-500">{desc}</div>
+                      <div className="text-sm text-fg">{label}</div>
+                      <div className="text-xs text-muted">{desc}</div>
                     </div>
                   </label>
                 ))}
@@ -248,17 +248,17 @@ export default function SetupForm({ onSubmit, loading }: Props) {
 
           {currentStep === 'depth' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-3">Research Depth</label>
+              <label className="block text-sm text-fg mb-3">Research Depth</label>
               <div className="space-y-2">
                 {DEPTH_OPTIONS.map(({ label, value }) => (
-                  <label key={value} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-gray-800">
+                  <label key={value} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
                     <input
                       type="radio"
                       name="depth"
                       checked={form.research_depth === value}
                       onChange={() => update({ research_depth: value })}
                     />
-                    <span className="text-sm text-gray-200">{label}</span>
+                    <span className="text-sm text-fg">{label}</span>
                   </label>
                 ))}
               </div>
@@ -267,7 +267,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
 
           {currentStep === 'provider' && (
             <div>
-              <label className="block text-sm text-gray-300 mb-2">LLM Provider</label>
+              <label className="block text-sm text-fg mb-2">LLM Provider</label>
               <div className="grid grid-cols-2 gap-2">
                 {PROVIDERS_ALL.map((p) => {
                   const provider = catalog[p]
@@ -286,17 +286,17 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                           quick_think_llm: p === defaults?.provider ? defaults.quick_think_llm : '',
                         })
                       }}
-                      className={`px-3 py-2 text-sm font-mono rounded border transition-colors text-left ${
+                      className={`px-3 py-2 text-sm rounded border transition-colors text-left ${
                         form.llm_provider === p
-                          ? 'border-cyan-500 bg-cyan-900 text-cyan-100'
+                          ? 'border-accent bg-accent/10 text-accent'
                           : configured
-                            ? 'border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400'
-                            : 'border-gray-800 bg-gray-900 text-gray-600 cursor-not-allowed'
+                            ? 'border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-fg hover:border-neutral-400'
+                            : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-400 cursor-not-allowed'
                       }`}
                     >
                       <span>{p}</span>
                       {!configured && (
-                        <span className="block text-[10px] text-gray-600 truncate">
+                        <span className="block text-[10px] text-neutral-400 truncate">
                           not configured
                         </span>
                       )}
@@ -310,13 +310,13 @@ export default function SetupForm({ onSubmit, loading }: Props) {
           {currentStep === 'models' && (
             <div className="space-y-4">
               {!showProviderStep && (
-                <div className="text-xs text-cyan-300 font-mono border border-cyan-900 bg-cyan-950/40 rounded px-3 py-2">
+                <div className="text-xs text-accent border border-accent/30 bg-accent/10 rounded px-3 py-2">
                   Provider: {form.llm_provider}
                 </div>
               )}
               <div>
-                <label className="block text-sm text-gray-300 mb-1">Quick Thinking Model</label>
-                <p className="text-xs text-gray-500 mb-2">Used for analysts and debaters</p>
+                <label className="block text-sm text-fg mb-1">Quick Thinking Model</label>
+                <p className="text-xs text-muted mb-2">Used for analysts and debaters</p>
                 {providerModels.quick.length > 0 ? (
                   <select
                     className={inputCls}
@@ -339,8 +339,8 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                 )}
               </div>
               <div>
-                <label className="block text-sm text-gray-300 mb-1">Deep Thinking Model</label>
-                <p className="text-xs text-gray-500 mb-2">Used for Research Manager & Portfolio Manager</p>
+                <label className="block text-sm text-fg mb-1">Deep Thinking Model</label>
+                <p className="text-xs text-muted mb-2">Used for Research Manager &amp; Portfolio Manager</p>
                 {providerModels.deep.length > 0 ? (
                   <select
                     className={inputCls}
@@ -363,7 +363,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                 )}
               </div>
               <div>
-                <label className="block text-sm text-gray-300 mb-1">Backend URL <span className="text-gray-500">(optional)</span></label>
+                <label className="block text-sm text-fg mb-1">Backend URL <span className="text-muted">(optional)</span></label>
                 <input
                   type="text"
                   className={inputCls}
@@ -381,7 +381,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
           <button
             onClick={() => setStep((s) => Math.max(1, s - 1))}
             disabled={step === 1}
-            className={`${btnCls} border-gray-600 text-gray-400 hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed`}
+            className={`${btnCls} border-neutral-300 dark:border-neutral-600 text-muted hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed`}
           >
             ← Back
           </button>
@@ -390,7 +390,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             <button
               onClick={() => setStep((s) => s + 1)}
               disabled={!canNext()}
-              className={`${btnCls} border-cyan-600 text-cyan-300 hover:bg-cyan-900 disabled:opacity-30 disabled:cursor-not-allowed`}
+              className={`${btnCls} border-accent text-accent hover:bg-accent/10 disabled:opacity-30 disabled:cursor-not-allowed`}
             >
               Next →
             </button>
@@ -398,7 +398,7 @@ export default function SetupForm({ onSubmit, loading }: Props) {
             <button
               onClick={handleSubmit}
               disabled={!canNext() || loading}
-              className={`${btnCls} border-green-500 bg-green-900 text-green-200 hover:bg-green-800 disabled:opacity-30 disabled:cursor-not-allowed`}
+              className={`${btnCls} bg-accent border-accent text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed`}
             >
               {loading ? 'Starting...' : '▶ Run Analysis'}
             </button>
