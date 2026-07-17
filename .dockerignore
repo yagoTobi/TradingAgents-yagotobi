@@ -24,7 +24,6 @@ node_modules
 infra
 web/frontend/node_modules
 web/frontend/dist
-.planning
 .tradingagents
 graphify-out
 docs

@@ -228,7 +228,6 @@ __marimo__/
 
 # Tools
 .claude
-.planning
 .omo/
 .venv
 graphify-out/
