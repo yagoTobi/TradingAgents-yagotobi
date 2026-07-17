@@ -100,4 +100,14 @@ describe('PortfolioPage', () => {
     // Data must still be visible
     expect(screen.getByText('AAPL')).toBeInTheDocument()
   })
+
+  it('renders "Analyse →" button per position', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => SEEDED_PORTFOLIO } as Response))
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => screen.getByText('AAPL'))
+    const btns = screen.getAllByRole('button', { name: /analyse/i })
+    expect(btns).toHaveLength(SEEDED_PORTFOLIO.positions.length)
+  })
 })

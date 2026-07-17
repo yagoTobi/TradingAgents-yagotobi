@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import SetupForm from '../components/setup/SetupForm'
 import type { AnalysisFormData } from '../types'
 
@@ -7,6 +7,8 @@ const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 export default function SetupPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const initialTicker = searchParams.get('ticker') ?? ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -56,7 +58,8 @@ export default function SetupPage() {
           {error}
         </div>
       )}
-      <SetupForm onSubmit={handleSubmit} loading={loading} />
+      <SetupForm onSubmit={handleSubmit} loading={loading} initialTicker={initialTicker} />
     </>
   )
 }
+

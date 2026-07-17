@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { BarChart2, RefreshCw, AlertTriangle } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -115,6 +116,7 @@ function relativeTime(isoDate: string): string {
 const POLL_INTERVAL_MS = 2000
 
 export default function PortfolioPage() {
+  const navigate = useNavigate()
   const [portfolio, setPortfolio] = useState<PortfolioData | null>(null)
   const [portfolioLoading, setPortfolioLoading] = useState(true)
   const [portfolioError, setPortfolioError] = useState<string | null>(null)
@@ -277,6 +279,7 @@ export default function PortfolioPage() {
                     <th className="py-2 pr-2 text-center">Basis</th>
                     <th className="py-2 pr-4 text-right">Weight</th>
                     <th className="py-2 text-right">YTD P&L</th>
+                    <th className="py-2 pl-4"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -319,6 +322,15 @@ export default function PortfolioPage() {
                         {p.realized_pnl_ytd_base?.toLocaleString(undefined, {
                           maximumFractionDigits: 0,
                         })}
+                      </td>
+                      <td className="py-2 pl-4">
+                        <button
+                          onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
+                          title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker} — please verify before running` : undefined}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
+                        >
+                          Analyse →
+                        </button>
                       </td>
                     </tr>
                   ))}

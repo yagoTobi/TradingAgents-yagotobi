@@ -51,11 +51,15 @@ const DEFAULTS: AnalysisFormData = {
 interface Props {
   onSubmit: (data: AnalysisFormData) => void
   loading: boolean
+  initialTicker?: string
 }
 
-export default function SetupForm({ onSubmit, loading }: Props) {
+export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Props) {
   const [step, setStep] = useState(1)
-  const [form, setForm] = useState<AnalysisFormData>(DEFAULTS)
+  const [form, setForm] = useState<AnalysisFormData>(() => ({
+    ...DEFAULTS,
+    ticker: initialTicker || DEFAULTS.ticker,
+  }))
   const [catalog, setCatalog] = useState<ModelCatalog>({})
   const [defaults, setDefaults] = useState<ModelDefaults | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -188,6 +192,11 @@ export default function SetupForm({ onSubmit, loading }: Props) {
                 onKeyDown={(e) => e.key === 'Enter' && canNext() && setStep((s) => Math.min(totalSteps, s + 1))}
                 autoFocus
               />
+              {initialTicker && (
+                <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                  ⚠ Ticker pre-filled from your portfolio ({initialTicker}). Please verify this is the correct Yahoo Finance symbol before running.
+                </p>
+              )}
             </div>
           )}
 
