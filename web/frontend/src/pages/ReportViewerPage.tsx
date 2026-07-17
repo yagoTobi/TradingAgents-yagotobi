@@ -315,7 +315,7 @@ export default function ReportViewerPage() {
   const isBackfilled = meta.source === 'backfill'
 
   return (
-    <div className="grid grid-rows-[48px_36px_1fr_28px] h-screen bg-gray-950 overflow-hidden">
+    <div className="grid grid-rows-[48px_36px_1fr_28px] h-full bg-gray-950 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 border-b border-green-800 bg-gray-900">
         <div className="flex items-center gap-3">
