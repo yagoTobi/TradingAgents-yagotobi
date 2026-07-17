@@ -9,14 +9,19 @@ from .router_analysis import router as analysis_router
 from .router_jobs import router as jobs_router
 from .router_config import router as config_router
 from .router_reports import router as reports_router
+from .router_portfolio import router as portfolio_router
 
 executor = ThreadPoolExecutor(max_workers=3)
+# Dedicated pool: portfolio fetches must not queue behind long analysis graphs.
+_portfolio_executor = ThreadPoolExecutor(max_workers=2)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.portfolio_executor = _portfolio_executor
     yield
     executor.shutdown(wait=False)
+    _portfolio_executor.shutdown(wait=False)
 
 
 app = FastAPI(title="TradingAgents Web API", lifespan=lifespan)
@@ -32,6 +37,7 @@ app.include_router(analysis_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(config_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
+app.include_router(portfolio_router, prefix="/api")
 
 
 @app.get("/api/health")
