@@ -35,6 +35,7 @@ interface Position {
   unrealized_pnl_base?: number | null
   first_bought?: string | null
   lots?: Lot[]
+  isin?: string | null
 }
 
 interface AllocSlice {
@@ -192,6 +193,32 @@ function SortableTh({ label, sortKey, sort, onSort, align = 'left', extraCls = '
   )
 }
 
+// ── Lot grouping ──────────────────────────────────────────────────────────────
+
+interface LotGroup {
+  date: string
+  quantity: number
+  avgPrice: number
+  currency: string
+}
+
+// Collapse same-day fills into one row (weighted-average price) so the buy
+// history reads as "what did I accumulate, and when" rather than raw executions.
+function groupLotsByDate(lots: Lot[]): LotGroup[] {
+  const byDate = new Map<string, { qty: number; cost: number; currency: string }>()
+  for (const lot of lots) {
+    const key = lot.trade_dt || '—'
+    const acc = byDate.get(key) ?? { qty: 0, cost: 0, currency: lot.currency }
+    acc.qty += lot.quantity
+    acc.cost += lot.quantity * lot.price_native
+    acc.currency = lot.currency
+    byDate.set(key, acc)
+  }
+  return [...byDate.entries()]
+    .map(([date, a]) => ({ date, quantity: a.qty, avgPrice: a.qty ? a.cost / a.qty : 0, currency: a.currency }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
 // ── Sparkline component ───────────────────────────────────────────────────────
 
 interface HistPoint { date: string; close: number }
@@ -203,9 +230,10 @@ const SNAPSHOT_COLORS = {
 
 const HISTORY_CACHE = new Map<string, HistPoint[]>()
 
-function Sparkline({ analystTicker, from, buyPrices }: {
+function Sparkline({ analystTicker, from, isin, buyPrices }: {
   analystTicker: string
   from: string | null
+  isin?: string | null
   buyPrices: number[]
 }) {
   const [points, setPoints] = useState<HistPoint[] | null>(null)
@@ -220,6 +248,7 @@ function Sparkline({ analystTicker, from, buyPrices }: {
     let alive = true
     const qs = new URLSearchParams({ ticker: analystTicker })
     if (from) qs.set('from', from)
+    if (isin) qs.set('isin', isin)
     fetch(`${API_BASE}/api/portfolio/history?${qs.toString()}`)
       .then((r) => r.json())
       .then((d) => {
@@ -230,7 +259,7 @@ function Sparkline({ analystTicker, from, buyPrices }: {
       })
       .catch(() => { if (alive) { setFailed(true); setPoints([]) } })
     return () => { alive = false }
-  }, [analystTicker, from])
+  }, [analystTicker, from, isin])
 
   const fullChartLink = (
     <a
@@ -586,38 +615,70 @@ export default function PortfolioPage() {
                                 data-testid={`detail-${p.symbol}`}
                                 className="flex flex-col md:flex-row gap-4 text-xs"
                               >
-                                <div className="md:w-2/5 flex flex-col gap-1.5">
-                                  <div className="text-muted">
-                                    First bought:{' '}
-                                    <span className="text-fg">{p.first_bought ?? '—'}</span>
-                                  </div>
-                                  <div className="text-muted">
-                                    Unrealized P&L:{' '}
-                                    {p.unrealized_pnl_base == null
-                                      ? <span className="text-fg">— (cost basis)</span>
-                                      : <span className={p.unrealized_pnl_base >= 0 ? 'text-positive' : 'text-negative'}>
-                                          {p.unrealized_pnl_base >= 0 ? '+' : ''}
-                                          {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                                        </span>
-                                    }
-                                  </div>
-                                  <div className="mt-1">
-                                    {lots.length === 0
-                                      ? <span className="text-muted">No lot detail available.</span>
-                                      : lots.map((lot, i) => (
-                                          <div key={i} className="text-muted">
-                                            {lot.trade_dt} · {lot.quantity} @ {lot.price_native} {lot.currency}
-                                          </div>
-                                        ))
-                                    }
-                                  </div>
-                                </div>
                                 <div className="md:w-3/5 min-w-0">
                                   <Sparkline
                                     analystTicker={p.analyst_ticker}
                                     from={sixMonthsAgoIso()}
+                                    isin={p.isin}
                                     buyPrices={(p.lots ?? []).map((l) => l.price_native)}
                                   />
+                                </div>
+                                <div className="md:w-2/5 flex flex-col gap-2">
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                    <span className="text-muted">
+                                      First bought:{' '}
+                                      <span className="text-fg">{p.first_bought ?? '—'}</span>
+                                    </span>
+                                    <span className="text-muted">
+                                      Unrealized P&L:{' '}
+                                      {p.unrealized_pnl_base == null
+                                        ? <span className="text-fg">— (cost basis)</span>
+                                        : <span className={p.unrealized_pnl_base >= 0 ? 'text-positive' : 'text-negative'}>
+                                            {p.unrealized_pnl_base >= 0 ? '+' : ''}
+                                            {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                          </span>
+                                      }
+                                    </span>
+                                  </div>
+                                  {lots.length === 0 ? (
+                                    <span className="text-muted">No lot detail available.</span>
+                                  ) : (() => {
+                                    const groups = groupLotsByDate(lots)
+                                    const totalQty = groups.reduce((sum, g) => sum + g.quantity, 0)
+                                    const totalCost = groups.reduce((sum, g) => sum + g.quantity * g.avgPrice, 0)
+                                    const ccy = groups[0]?.currency ?? ''
+                                    const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                    const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                    return (
+                                      <table className="w-full text-xs border-collapse font-mono">
+                                        <thead>
+                                          <tr className="text-left text-[10px] uppercase tracking-wider text-muted border-b border-border-neutral">
+                                            <th className="py-1 pr-3 font-medium">Date</th>
+                                            <th className="py-1 pr-3 font-medium text-right">Qty</th>
+                                            <th className="py-1 font-medium text-right">Avg Price</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {groups.map((g) => (
+                                            <tr key={g.date} className="border-b border-border-neutral/40">
+                                              <td className="py-1 pr-3 text-fg">{g.date}</td>
+                                              <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
+                                              <td className="py-1 text-right text-fg">{priceFmt(g.avgPrice)} {g.currency}</td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                        {groups.length > 1 && (
+                                          <tfoot>
+                                            <tr className="text-fg font-semibold">
+                                              <td className="py-1 pr-3">Total</td>
+                                              <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
+                                              <td className="py-1 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)} {ccy}</td>
+                                            </tr>
+                                          </tfoot>
+                                        )}
+                                      </table>
+                                    )
+                                  })()}
                                 </div>
                               </div>
                             </td>

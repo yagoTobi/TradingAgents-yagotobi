@@ -135,6 +135,101 @@ def _prime_prices_parallel(
         executor.shutdown(wait=False)  # never block on stragglers past the deadline
 
 
+# ── Auto-seed subcategory classifier ─────────────────────────────────────────
+# Deterministic, offline mapping of every ``instruments`` row to one of the 10
+# seed buckets (T2): NEVER calls yfinance — asset-class + forex-pair shape decide
+# first, then the same ordered keyword-rule style as ``_SECTOR_RULES``. Feeds
+# ``seed_auto_subcategories``, which is override-safe (leaves ``source='user'``).
+
+_AUTO_SEED_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    # Order matters — first match wins.
+    ("Cash / Liquidity", re.compile(
+        r"MONEY\s?MARKET|\bMMF\b|\bXEON\b|\bCSH2?\b|ULTRASHORT|OVERNIGHT|LIQUID")),
+    ("Crypto", re.compile(
+        r"BITCOIN|ETHEREUM|\bETHER\b|CRYPTO|\bBTC\b|\bETH\b|SOLANA|\bETP\b")),
+    ("Fixed Income", re.compile(
+        r"\bBOND\b|TREASUR|\bGILTS?\b|\bGOVT\b|AGGREGATE|HIGH\s?YIELD|\bHY\b"
+        r"|CORP\s*(?:BOND|1C|1D)\b|(?:EUR|EURO|USD|GBP|GLOBAL)\s?CORP\b"
+        r"|\bMAT\s+[A-Z]{3}\d{2}\b")),
+    ("Gold", re.compile(
+        r"\bGOLD\b|XETRA.?GOLD|SILVER|PRECIOUS|BULLION")),
+    ("REITs", re.compile(
+        r"\bREITS?\b|REAL\s?ESTATE|PROPERTY")),
+    ("Satellites", re.compile(
+        r"HYDROGEN|CLEAN\s?ENERGY|SOLAR|WIND\s?ENERGY|RENEWABL|URANIUM|LITHIUM|COPPER"
+        r"|ROBOTIC|CYBER|QUANTUM|ARTIFICIAL\s?INTEL|\bAI\b|DEFENCE|DEFENSE|AEROSPACE"
+        r"|AGEING|DEMOGRAPH|INFRA(?:STRUCTURE)?|BUYBACK|BIOTECH|THEMATIC|DIGITAL")),
+    ("Low Volatility / Quality", re.compile(
+        r"MIN(?:IMUM)?\s?VOL|LOW\s?VOL|QUALITY|\bQUAL\b")),
+    ("European Equity", re.compile(
+        r"EUROPE|EUROZONE|\bEMU\b|STOXX|EURO\s?STOXX|EURO\s?600|\bDAX\b|MSCI\s?EUROPE")),
+    ("Global Core Equity", re.compile(
+        r"MSCI\s?WORLD|ALL[-\s]?WORLD|\bACWI\b|\bWORLD\b|GLOBAL\s?EQ"
+        r"|S&P\s?500|SP\s?500|NASDAQ\s?100|TOTAL\s?MARKET|CORE\s?EQUITY")),
+]
+
+_FOREX_PAIR_RE = re.compile(r"^[A-Z]{3}\.[A-Z]{3}$")
+
+
+def _auto_classify(description: str, symbol: str, asset_class: str) -> str:
+    """Classify an instrument to a seed subcategory label using ordered keyword rules.
+
+    Deterministic and offline: ``asset_class`` and forex-pair symbol shape decide
+    first, then the ``_AUTO_SEED_RULES`` keyword rules (first match wins), else
+    the reserved ``"Unassigned"`` bucket.
+    """
+    if asset_class == "CASH":
+        return "Cash / Liquidity"
+    if _FOREX_PAIR_RE.match(symbol):
+        return "Cash / Liquidity"
+    text = f"{description or ''} {symbol}".upper()
+    for label, pattern in _AUTO_SEED_RULES:
+        if pattern.search(text):
+            return label
+    return "Unassigned"
+
+
+def seed_auto_subcategories(conn) -> int:
+    """Auto-classify every ``instruments`` row and UPSERT ``source='auto'`` mappings.
+
+    NEVER overwrites a ``source='user'`` mapping — the user's explicit choice is
+    permanent. Returns the number of rows written/updated. Imports
+    ``ledger_store`` at call time to stay resilient to import ordering.
+    """
+    from tradingagents.storage import ledger_store
+
+    buckets = ledger_store.list_subcategories(conn)
+    label_to_id = {b["label"]: b["id"] for b in buckets}
+
+    existing = ledger_store.get_instrument_subcategories(conn)
+    user_keys = {k for k, v in existing.items() if v["source"] == "user"}
+
+    instruments = conn.execute(
+        "SELECT symbol, description, isin, asset_class FROM instruments"
+    ).fetchall()
+
+    count = 0
+    for row in instruments:
+        symbol = row["symbol"]
+        description = row["description"] or ""
+        isin = row["isin"]
+        asset_class = row["asset_class"]
+
+        key = ledger_store.make_instrument_key(isin, symbol)
+        if key in user_keys:
+            continue  # never overwrite a user choice
+
+        label = _auto_classify(description, symbol, asset_class)
+        subcat_id = label_to_id.get(label, label_to_id.get("Unassigned"))
+        if subcat_id is None:
+            continue  # taxonomy not seeded yet (shouldn't happen)
+
+        ledger_store.set_instrument_subcategory(conn, key, subcat_id, "auto")
+        count += 1
+
+    return count
+
+
 # ── Sector classification ────────────────────────────────────────────────────
 # yfinance only knows sectors for single stocks; ETFs/funds come back empty and
 # used to pile into "Other". Keyword rules on the IBKR instrument name run
@@ -357,6 +452,24 @@ def _instrument_names(con_ids) -> dict[int, str]:
     return {r["con_id"]: r["description"] for r in rows if r["description"]}
 
 
+def _instrument_isins(con_ids) -> dict[int, str]:
+    """Map con_id -> instruments.isin via one query; web-safe (empty dict on failure)."""
+    ids = [c for c in con_ids if c is not None]
+    if not ids:
+        return {}
+    placeholders = ",".join("?" for _ in ids)
+    try:
+        with ledger_store.open_db() as conn:
+            rows = conn.execute(
+                f"SELECT con_id, isin FROM instruments WHERE con_id IN ({placeholders})",
+                ids,
+            ).fetchall()
+    except Exception as exc:
+        logger.warning("_instrument_isins lookup failed: %s", exc)
+        return {}
+    return {r["con_id"]: r["isin"] for r in rows if r["isin"]}
+
+
 def _parse_lots(lots_json, currency) -> list[dict]:
     """Parse positions_snapshot.lots_json into lot dicts; [] on empty/malformed JSON."""
     if not lots_json:
@@ -417,6 +530,7 @@ def build_portfolio_payload(
     deadline = time.monotonic() + _PRICE_BUDGET_S
 
     names = _instrument_names({p.get("con_id") for p in positions})
+    isins = _instrument_isins({p.get("con_id") for p in positions})
 
     # Prime STK/ETF prices concurrently so one cold-cache call fills every resolvable ticker; the loop is then cache hits.
     price_reqs = {
@@ -477,6 +591,7 @@ def build_portfolio_payload(
                 "unrealized_pnl_base": (
                     round(value - total_cost, 2) if value_basis == "market" else None
                 ),
+                "isin": isins.get(p.get("con_id")),
                 "first_bought": min(lot_dates) if lot_dates else None,
                 "lots": lots,
             }
@@ -551,9 +666,100 @@ def build_portfolio_payload(
 _HISTORY_TTL_S = 900.0
 _HISTORY_CACHE: dict[tuple[str, str], tuple[list[dict], float]] = {}  # (TICKER, from) -> (points, expires_at)
 
+# Symbol resolution (ISIN/ticker -> a Yahoo symbol that actually has data) is
+# stable, so it gets its own long-lived cache separate from the 15-min points
+# cache. Value is the ordered candidate list; None-of-them is cached as [].
+_RESOLUTION_TTL_S = 24 * 3600.0
+_RESOLUTION_CACHE: dict[str, tuple[list[str], float]] = {}
 
-def fetch_price_history(analyst_ticker: str, from_date: Optional[str] = None) -> list[dict]:
-    """Daily [{date, close}] for analyst_ticker from `from_date`..today. [] on any failure (web-safe)."""
+# For our EUR-denominated book, bias resolution toward European venues first
+# (USD or EUR series are both acceptable — we just need a working one).
+_PREFERRED_SUFFIX_ORDER = (".MI", ".DE", ".AS", ".PA", ".L", ".SW", ".BR", ".MC")
+
+
+def _yahoo_search_symbols(query: str) -> list[str]:
+    """ISIN or ticker -> candidate Yahoo symbols via the public search endpoint. [] on failure."""
+    import json as _json
+    import urllib.parse
+    import urllib.request
+
+    url = "https://query2.finance.yahoo.com/v1/finance/search?" + urllib.parse.urlencode(
+        {"q": query, "quotesCount": 8, "newsCount": 0}
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = _json.load(resp)
+    except Exception as exc:
+        logger.warning("yahoo symbol search failed for %s: %s", query, exc)
+        return []
+    out: list[str] = []
+    for q in data.get("quotes", []):
+        sym = q.get("symbol")
+        if sym and q.get("quoteType") in ("EQUITY", "ETF", "MUTUALFUND", "INDEX", None):
+            out.append(sym)
+    return out
+
+
+def _rank_candidates(symbols: list[str], exclude: str) -> list[str]:
+    """De-dupe (preserving order) and float preferred European suffixes to the front."""
+    def rank(sym: str) -> int:
+        up = sym.upper()
+        for i, suf in enumerate(_PREFERRED_SUFFIX_ORDER):
+            if up.endswith(suf):
+                return i
+        return len(_PREFERRED_SUFFIX_ORDER)
+
+    deduped = list(dict.fromkeys(s for s in symbols if s.upper() != exclude.upper()))
+    return sorted(deduped, key=rank)
+
+
+def _resolve_candidates(analyst_ticker: str, isin: Optional[str]) -> list[str]:
+    """Ordered fallback symbols (ISIN search first, then bare-ticker search). Cached 24h."""
+    import time
+
+    cache_key = f"{analyst_ticker.upper()}|{(isin or '').upper()}"
+    now = time.monotonic()
+    hit = _RESOLUTION_CACHE.get(cache_key)
+    if hit is not None and hit[1] > now:
+        return hit[0]
+    candidates: list[str] = []
+    if isin and isin.strip():
+        candidates += _yahoo_search_symbols(isin.strip())
+    candidates += _yahoo_search_symbols(analyst_ticker)
+    ranked = _rank_candidates(candidates, exclude=analyst_ticker)
+    _RESOLUTION_CACHE[cache_key] = (ranked, now + _RESOLUTION_TTL_S)
+    return ranked
+
+
+def _load_points(symbol: str, from_date: str, today: str) -> list[dict]:
+    """Daily [{date, close}] for one Yahoo symbol; [] on any failure (web-safe)."""
+    try:
+        from tradingagents.dataflows.stockstats_utils import load_ohlcv
+        import pandas as pd
+        df = load_ohlcv(symbol, today)
+        if df is not None and not df.empty and "Close" in df.columns and "Date" in df.columns:
+            frm = pd.to_datetime(from_date)
+            sub = df[df["Date"] >= frm]
+            return [
+                {"date": pd.to_datetime(d).strftime("%Y-%m-%d"), "close": round(float(c), 4)}
+                for d, c in zip(sub["Date"], sub["Close"])
+                if pd.notna(c)
+            ]
+    except Exception as exc:   # NoMarketDataError, network, parse — all degrade to []
+        logger.warning("fetch_price_history load failed for %s: %s", symbol, exc)
+    return []
+
+
+def fetch_price_history(
+    analyst_ticker: str, from_date: Optional[str] = None, isin: Optional[str] = None
+) -> list[dict]:
+    """Daily [{date, close}] from `from_date`..today. [] on any failure (web-safe).
+
+    Tries analyst_ticker first; if Yahoo has no series for it (e.g. a bare
+    ``U3O8`` that needs an exchange suffix), falls back to symbols resolved from
+    the ISIN, then from a bare-ticker search, taking the first that returns data.
+    """
     import datetime, time
     if from_date is None:
         from_date = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
@@ -562,22 +768,15 @@ def fetch_price_history(analyst_ticker: str, from_date: Optional[str] = None) ->
     now = time.monotonic()
     if hit is not None and hit[1] > now:
         return hit[0]
-    points: list[dict] = []
-    try:
-        from tradingagents.dataflows.stockstats_utils import load_ohlcv
-        import pandas as pd
-        today = datetime.date.today().isoformat()
-        df = load_ohlcv(analyst_ticker, today)
-        if df is not None and not df.empty and "Close" in df.columns and "Date" in df.columns:
-            frm = pd.to_datetime(from_date)
-            sub = df[df["Date"] >= frm]
-            points = [
-                {"date": pd.to_datetime(d).strftime("%Y-%m-%d"), "close": round(float(c), 4)}
-                for d, c in zip(sub["Date"], sub["Close"])
-                if pd.notna(c)
-            ]
-    except Exception as exc:   # NoMarketDataError, network, parse — all degrade to []
-        logger.warning("fetch_price_history failed for %s: %s", analyst_ticker, exc)
-        points = []
+
+    today = datetime.date.today().isoformat()
+    points = _load_points(analyst_ticker, from_date, today)
+    if not points:
+        for candidate in _resolve_candidates(analyst_ticker, isin)[:3]:
+            points = _load_points(candidate, from_date, today)
+            if points:
+                logger.info("resolved %s -> %s for price history", analyst_ticker, candidate)
+                break
+
     _HISTORY_CACHE[key] = (points, now + _HISTORY_TTL_S)
     return points

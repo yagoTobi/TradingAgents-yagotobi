@@ -118,13 +118,16 @@ async def get_refresh_status(job_id: str):
 
 @router.get("/portfolio/history")
 async def get_portfolio_history(
-    request: Request, ticker: str, from_: Optional[str] = Query(None, alias="from")
+    request: Request,
+    ticker: str,
+    from_: Optional[str] = Query(None, alias="from"),
+    isin: Optional[str] = Query(None),
 ):
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     try:
         points = await asyncio.wait_for(
-            loop.run_in_executor(executor, fetch_price_history, ticker, from_),
+            loop.run_in_executor(executor, fetch_price_history, ticker, from_, isin),
             timeout=PORTFOLIO_FETCH_TIMEOUT_S,
         )
     except asyncio.TimeoutError:

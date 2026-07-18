@@ -97,7 +97,7 @@ def test_fetch_history_default_from(monkeypatch):
 def test_history_endpoint_200(client, monkeypatch):
     monkeypatch.setattr(
         "web.backend.router_portfolio.fetch_price_history",
-        lambda ticker, from_: [{"date": "2025-11-18", "close": 540.2}],
+        lambda ticker, from_, isin=None: [{"date": "2025-11-18", "close": 540.2}],
     )
 
     resp = client.get("/api/portfolio/history?ticker=AAPL&from=2025-11-18")
@@ -111,7 +111,7 @@ def test_history_endpoint_200(client, monkeypatch):
 
 
 def test_history_endpoint_never_500_on_error(client, monkeypatch):
-    def _raise(ticker, from_):
+    def _raise(ticker, from_, isin=None):
         raise RuntimeError("worker boom")
 
     monkeypatch.setattr("web.backend.router_portfolio.fetch_price_history", _raise)
