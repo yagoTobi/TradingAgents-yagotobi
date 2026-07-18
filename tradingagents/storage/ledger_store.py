@@ -38,7 +38,17 @@ from tradingagents.dataflows.ibkr.models import (
 )
 
 
-SCHEMA_VERSION = 1
+def make_instrument_key(isin: Optional[str], symbol: str) -> str:
+    """Stable key for subcategory mapping: ISIN when present, else 'SYM:<symbol>'.
+
+    Handles cash/forex positions (EUR.USD, etc.) that have no ISIN.
+    """
+    if isin and isin.strip():
+        return isin.strip()
+    return f"SYM:{symbol}"
+
+
+SCHEMA_VERSION = 2
 
 
 _SCHEMA_SQL = """
@@ -187,6 +197,23 @@ CREATE TABLE IF NOT EXISTS reconciliation_log (
     notes           TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_recon_asof ON reconciliation_log(as_of_date, account_id);
+
+CREATE TABLE IF NOT EXISTS portfolio_subcategory (
+    id          INTEGER PRIMARY KEY,
+    label       TEXT    NOT NULL UNIQUE,
+    color_hex   TEXT    NOT NULL,
+    sort_order  INTEGER NOT NULL,
+    is_seed     INTEGER NOT NULL DEFAULT 0,
+    deletable   INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS instrument_subcategory (
+    instrument_key  TEXT    PRIMARY KEY,
+    subcategory_id  INTEGER NOT NULL REFERENCES portfolio_subcategory(id) ON DELETE CASCADE,
+    source          TEXT    NOT NULL DEFAULT 'auto' CHECK(source IN ('auto','user')),
+    updated_at      REAL    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_instrument_subcategory_subcat ON instrument_subcategory(subcategory_id);
 """
 
 
@@ -237,11 +264,35 @@ def open_db(path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+_SEED_SUBCATEGORIES = [
+    (1,  "Global Core Equity",       "#3b82f6", 1,  1, 1),
+    (2,  "European Equity",          "#1e293b", 2,  1, 1),
+    (3,  "Low Volatility / Quality", "#14b8a6", 3,  1, 1),
+    (4,  "Satellites",               "#f59e0b", 4,  1, 1),
+    (5,  "REITs",                    "#8b5cf6", 5,  1, 1),
+    (6,  "Gold",                     "#ca8a04", 6,  1, 1),
+    (7,  "Fixed Income",             "#64748b", 7,  1, 1),
+    (8,  "Crypto",                   "#d946ef", 8,  1, 1),
+    (9,  "Cash / Liquidity",         "#94a3b8", 9,  1, 1),
+    (10, "Unassigned",               "#6b7280", 10, 1, 0),  # deletable=0
+]
+
+
+def seed_subcategories(conn: sqlite3.Connection) -> None:
+    """Idempotently insert the 10 seed subcategory buckets. INSERT OR IGNORE = safe to re-run."""
+    conn.executemany(
+        "INSERT OR IGNORE INTO portfolio_subcategory(id, label, color_hex, sort_order, is_seed, deletable) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        _SEED_SUBCATEGORIES,
+    )
+
+
 def _init_schema(conn: sqlite3.Connection) -> None:
     current = conn.execute("PRAGMA user_version").fetchone()[0]
     if current >= SCHEMA_VERSION:
         return
     conn.executescript(_SCHEMA_SQL)
+    seed_subcategories(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -574,6 +625,135 @@ def get_zero_trade_conids(
         (as_of_date, account_id),
     ).fetchall()
     return {r["con_id"] for r in rows}
+
+
+# ---------- subcategory taxonomy ----------
+
+
+def list_subcategories(conn: sqlite3.Connection) -> list[dict]:
+    """Return all subcategory buckets ordered by sort_order."""
+    rows = conn.execute(
+        "SELECT id, label, color_hex, sort_order, is_seed, deletable "
+        "FROM portfolio_subcategory ORDER BY sort_order"
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_subcategory(conn: sqlite3.Connection, id: int) -> Optional[dict]:
+    """Return a single subcategory by id, or None."""
+    row = conn.execute(
+        "SELECT id, label, color_hex, sort_order, is_seed, deletable "
+        "FROM portfolio_subcategory WHERE id = ?", (id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_subcategory_by_label(conn: sqlite3.Connection, label: str) -> Optional[dict]:
+    """Return a single subcategory by label (case-sensitive), or None."""
+    row = conn.execute(
+        "SELECT id, label, color_hex, sort_order, is_seed, deletable "
+        "FROM portfolio_subcategory WHERE label = ?", (label,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_unassigned_id(conn: sqlite3.Connection) -> int:
+    """Return the id of the reserved 'Unassigned' bucket."""
+    row = conn.execute(
+        "SELECT id FROM portfolio_subcategory WHERE label = 'Unassigned'"
+    ).fetchone()
+    if not row:
+        raise RuntimeError("Unassigned bucket not found - run seed_subcategories first")
+    return row["id"]
+
+
+def create_subcategory(conn: sqlite3.Connection, label: str, color_hex: str) -> dict:
+    """Create a new user bucket, appended at the end of sort_order. Returns the created row."""
+    max_order = conn.execute(
+        "SELECT COALESCE(MAX(sort_order), 0) FROM portfolio_subcategory"
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO portfolio_subcategory(label, color_hex, sort_order, is_seed, deletable) "
+        "VALUES (?, ?, ?, 0, 1)",
+        (label, color_hex, max_order + 1),
+    )
+    return dict(conn.execute(
+        "SELECT id, label, color_hex, sort_order, is_seed, deletable "
+        "FROM portfolio_subcategory WHERE label = ?", (label,)
+    ).fetchone())
+
+
+def update_subcategory(
+    conn: sqlite3.Connection,
+    id: int,
+    *,
+    label: Optional[str] = None,
+    color_hex: Optional[str] = None,
+    sort_order: Optional[int] = None,
+) -> Optional[dict]:
+    """Update label / color_hex / sort_order on an existing bucket. Returns updated row or None."""
+    parts: list[str] = []
+    params: list = []
+    if label is not None:
+        parts.append("label = ?")
+        params.append(label)
+    if color_hex is not None:
+        parts.append("color_hex = ?")
+        params.append(color_hex)
+    if sort_order is not None:
+        parts.append("sort_order = ?")
+        params.append(sort_order)
+    if not parts:
+        return get_subcategory(conn, id)
+    params.append(id)
+    conn.execute(f"UPDATE portfolio_subcategory SET {', '.join(parts)} WHERE id = ?", params)
+    return get_subcategory(conn, id)
+
+
+def delete_subcategory(conn: sqlite3.Connection, id: int) -> None:
+    """Delete a bucket; reassigns its instrument_subcategory rows to Unassigned.
+
+    Raises ValueError if the bucket is not deletable (Unassigned).
+    """
+    bucket = get_subcategory(conn, id)
+    if bucket is None:
+        raise KeyError(f"Subcategory id={id} not found")
+    if not bucket["deletable"]:
+        raise ValueError(f"Subcategory '{bucket['label']}' (id={id}) is not deletable")
+    unassigned_id = get_unassigned_id(conn)
+    conn.execute(
+        "UPDATE instrument_subcategory SET subcategory_id = ?, source = 'auto', updated_at = ? "
+        "WHERE subcategory_id = ?",
+        (unassigned_id, time.time(), id),
+    )
+    conn.execute("DELETE FROM portfolio_subcategory WHERE id = ?", (id,))
+
+
+def get_instrument_subcategories(conn: sqlite3.Connection) -> dict[str, dict]:
+    """Return all instrument->subcategory mappings keyed by instrument_key, joined to the bucket."""
+    rows = conn.execute(
+        "SELECT i.instrument_key, i.subcategory_id, i.source, i.updated_at, "
+        "s.label, s.color_hex, s.sort_order "
+        "FROM instrument_subcategory i "
+        "JOIN portfolio_subcategory s ON s.id = i.subcategory_id"
+    ).fetchall()
+    return {r["instrument_key"]: dict(r) for r in rows}
+
+
+def set_instrument_subcategory(
+    conn: sqlite3.Connection,
+    instrument_key: str,
+    subcategory_id: int,
+    source: str,
+) -> None:
+    """UPSERT an instrument->subcategory mapping."""
+    conn.execute(
+        "INSERT INTO instrument_subcategory(instrument_key, subcategory_id, source, updated_at) "
+        "VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(instrument_key) DO UPDATE SET "
+        "subcategory_id = excluded.subcategory_id, source = excluded.source, updated_at = excluded.updated_at",
+        (instrument_key, subcategory_id, source, time.time()),
+    )
 
 
 class LedgerStore:
