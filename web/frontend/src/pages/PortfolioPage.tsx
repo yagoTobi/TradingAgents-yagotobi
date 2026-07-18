@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
@@ -231,7 +231,7 @@ function SortableTh({ label, sortKey, sort, onSort, align = 'left', extraCls = '
   const alignCls = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
   const justifyCls = align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
   return (
-    <th className={`py-2 bg-surface ${alignCls} ${extraCls}`}>
+    <th className={`sticky top-0 z-30 py-2 bg-bg ${alignCls} ${extraCls}`}>
       <button
         onClick={() => onSort(sortKey)}
         aria-label={`Sort by ${label}`}
@@ -417,6 +417,20 @@ export default function PortfolioPage() {
 
   // T6: subcategory grouping
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set())
+  // Section headers stick just below the (variable-height, wrapping) column
+  // header — measure it so the offset is exact rather than a fragile constant.
+  const theadRef = useRef<HTMLTableSectionElement>(null)
+  const [headerH, setHeaderH] = useState(0)
+  useLayoutEffect(() => {
+    const el = theadRef.current
+    if (!el) return
+    const measure = () => { const cell = el.querySelector('th'); setHeaderH(cell ? cell.getBoundingClientRect().height : el.getBoundingClientRect().height) }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const [subcatOrder, setSubcatOrder] = useState<Map<number, number>>(new Map())
   const [taxonomy, setTaxonomy] = useState<SubcatBucket[]>([])
 
@@ -802,19 +816,19 @@ export default function PortfolioPage() {
                 </div>
               )}
 
-              <table className="w-full text-sm border-collapse">
-                <thead>
-                  <tr className="sticky top-0 z-20 bg-surface border-b border-border-neutral text-left text-xs text-muted">
-                    <th className="py-2 w-6 bg-surface"></th>
+              <table className="w-full text-sm border-separate border-spacing-0">
+                <thead ref={theadRef}>
+                  <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border-neutral text-left text-xs text-muted">
+                    <th className="sticky top-0 z-30 py-2 w-6 bg-bg"></th>
                     <SortableTh label="Instrument" sortKey="instrument" sort={sort} onSort={handleSort} extraCls="pr-4" />
                     <SortableTh label="Class" sortKey="asset_class" sort={sort} onSort={handleSort} extraCls="pr-4" />
                     <SortableTh label="Qty" sortKey="quantity" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
                     <SortableTh label="Avg Cost" sortKey="avg_cost_base" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
                     <SortableTh label="Value (€)" sortKey="value" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
-                    <th className="py-2 pr-2 text-center bg-surface uppercase tracking-wider">Basis</th>
+                    <th className="sticky top-0 z-30 py-2 pr-2 text-center bg-bg uppercase tracking-wider">Basis</th>
                     <SortableTh label="Weight" sortKey="weight_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
                     <SortableTh label="YTD P&L" sortKey="realized_pnl_ytd_base" sort={sort} onSort={handleSort} align="right" />
-                    <th className="py-2 pl-4 bg-surface"></th>
+                    <th className="sticky top-0 z-30 py-2 pl-4 bg-bg"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -827,11 +841,15 @@ export default function PortfolioPage() {
                       <Fragment key={subcat.id}>
                         {/* Section header row */}
                         <tr
-                          className="cursor-pointer select-none bg-neutral-50 dark:bg-neutral-900/60 border-b border-neutral-200 dark:border-neutral-700"
+                          className="cursor-pointer select-none"
                           onClick={() => toggleSection(subcat.id)}
                           data-testid={`section-header-${subcat.id}`}
                         >
-                          <td colSpan={10} className="py-1.5 px-3">
+                          <td
+                            colSpan={10}
+                            className="sticky z-20 py-1.5 px-3 bg-neutral-100 dark:bg-neutral-800 border-y border-border-neutral"
+                            style={{ top: headerH || 48 }}
+                          >
                             <div className="flex items-center gap-2 text-xs">
                               <span
                                 className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
@@ -858,7 +876,7 @@ export default function PortfolioPage() {
                           const lots = p.lots ?? []
                           return (
                             <Fragment key={rowKey}>
-                              <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
+                              <tr className="[&>td]:border-b [&>td]:border-border-neutral/60 hover:bg-fg/5">
                                 <td className="py-2 w-6">
                                   <button
                                     onClick={() => toggleExpand(rowKey)}
@@ -916,7 +934,7 @@ export default function PortfolioPage() {
                               </tr>
 
                               {isExpanded && (
-                                <tr className="border-b border-border-neutral/60">
+                                <tr className="[&>td]:border-b [&>td]:border-border-neutral/60">
                                   <td colSpan={10} className="py-3 px-4 bg-surface/60">
                                     <div
                                       data-testid={`detail-${p.symbol}`}
@@ -980,13 +998,15 @@ export default function PortfolioPage() {
                                           const ccy = groups[0]?.currency ?? ''
                                           const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
                                           const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                          const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
                                           return (
                                             <table className="w-full text-xs border-collapse font-mono">
                                               <thead>
                                                 <tr className="text-left text-[10px] uppercase tracking-wider text-muted border-b border-border-neutral">
                                                   <th className="py-1 pr-3 font-medium">Date</th>
                                                   <th className="py-1 pr-3 font-medium text-right">Qty</th>
-                                                  <th className="py-1 font-medium text-right">Avg Price</th>
+                                                  <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
+                                                  <th className="py-1 font-medium text-right">Cost</th>
                                                 </tr>
                                               </thead>
                                               <tbody>
@@ -994,7 +1014,8 @@ export default function PortfolioPage() {
                                                   <tr key={g.date} className="border-b border-border-neutral/40">
                                                     <td className="py-1 pr-3 text-fg">{g.date}</td>
                                                     <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
-                                                    <td className="py-1 text-right text-fg">{priceFmt(g.avgPrice)} {g.currency}</td>
+                                                    <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
+                                                    <td className="py-1 text-right text-fg">{costFmt(g.quantity * g.avgPrice)} {g.currency}</td>
                                                   </tr>
                                                 ))}
                                               </tbody>
@@ -1003,7 +1024,8 @@ export default function PortfolioPage() {
                                                   <tr className="text-fg font-semibold">
                                                     <td className="py-1 pr-3">Total</td>
                                                     <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
-                                                    <td className="py-1 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)} {ccy}</td>
+                                                    <td className="py-1 pr-3 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)}</td>
+                                                    <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
                                                   </tr>
                                                 </tfoot>
                                               )}
