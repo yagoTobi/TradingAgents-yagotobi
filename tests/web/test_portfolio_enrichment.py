@@ -1,0 +1,181 @@
+"""Enrichment tests for build_portfolio_payload (feat-portfolio-enrichment-backend).
+
+Covers the four new data points added to the /api/portfolio payload: instrument
+``name`` (from the ``instruments`` table), ``sector`` (yfinance, cached +
+budgeted), per-instrument ``lots`` + ``first_bought``, and ``unrealized_pnl_base``,
+plus the top-level ``allocation_by_sector`` aggregate.
+
+No real DB and no live yfinance: ``build_cycle_context`` is monkeypatched to a
+fake ``CycleContext`` (mirroring test_portfolio_valuation / test_portfolio_pricing),
+sectors come from a monkeypatched ``_fetch_sector``, and instrument names from a
+monkeypatched ``_instrument_names``. The suite-wide ``tests/web/conftest.py``
+fixture already stubs ``_fetch_sector`` to None and clears both caches; the
+autouse fixture here re-clears both caches for defence in depth.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from tradingagents.cycle.context import CycleContext, PortfolioContext
+from tradingagents.cycle.prices import PriceCache
+from web.backend import portfolio as portfolio_mod
+
+AS_OF = "2026-01-01"
+
+
+@pytest.fixture(autouse=True)
+def _clear_caches():
+    portfolio_mod._PRICE_CACHE.clear()
+    portfolio_mod._SECTOR_CACHE.clear()
+    yield
+    portfolio_mod._PRICE_CACHE.clear()
+    portfolio_mod._SECTOR_CACHE.clear()
+
+
+def _fake_prices(price_map: dict[str, float]) -> PriceCache:
+    cache = PriceCache.__new__(PriceCache)
+    cache.as_of_date = AS_OF
+    cache._cache = {(sym.upper(), AS_OF): px for sym, px in price_map.items()}
+    cache._missing = []
+    return cache
+
+
+def _install_ctx(monkeypatch, *, positions, price_map, reconciled=True) -> CycleContext:
+    ctx = CycleContext(
+        portfolio=PortfolioContext(
+            as_of_date=AS_OF, account_id="U123", positions=positions
+        ),
+        prices=_fake_prices(price_map),
+        memory=None,
+        reconciled=reconciled,
+    )
+    monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)
+    return ctx
+
+
+def _pos(symbol, asset_class="STK", exchange="NASDAQ", currency="USD", **overrides):
+    base = {
+        "symbol": symbol,
+        "asset_class": asset_class,
+        "currency": currency,
+        "listing_exchange": exchange,
+        "quantity": 10.0,
+        "avg_cost_base": 100.0,
+        "total_cost_basis_base": 1000.0,
+        "realized_pnl_ytd_base": 0.0,
+    }
+    base.update(overrides)
+    return base
+
+
+def test_name_from_instruments(monkeypatch):
+    monkeypatch.setattr(
+        portfolio_mod, "_instrument_names", lambda con_ids: {101: "MICROSOFT CORP"}
+    )
+    positions = [
+        _pos("MSFT", con_id=101, lots_json="[]"),
+        _pos("NODESC", con_id=999, lots_json="[]"),
+    ]
+    _install_ctx(monkeypatch, positions=positions, price_map={"MSFT": 110.0, "NODESC": 60.0})
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    by_sym = {p["symbol"]: p for p in payload["positions"]}
+    assert by_sym["MSFT"]["name"] == "MICROSOFT CORP"
+    assert by_sym["NODESC"]["name"] == "NODESC"
+
+
+def test_lots_and_first_bought(monkeypatch):
+    lots_json = (
+        '[{"qty_remaining":10,"price_native":100,"trade_dt":"2025-11-18 10:37:46"},'
+        '{"qty_remaining":5,"price_native":90,"trade_dt":"2025-11-20 12:36:03"}]'
+    )
+    positions = [_pos("AAPL", currency="USD", lots_json=lots_json)]
+    _install_ctx(monkeypatch, positions=positions, price_map={"AAPL": 200.0})
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    pos = payload["positions"][0]
+    assert len(pos["lots"]) == 2
+    assert all(" " not in lot["trade_dt"] for lot in pos["lots"])
+    by_dt = {lot["trade_dt"]: lot for lot in pos["lots"]}
+    assert set(by_dt) == {"2025-11-18", "2025-11-20"}
+    assert by_dt["2025-11-18"]["quantity"] == 10
+    assert by_dt["2025-11-18"]["price_native"] == 100
+    assert by_dt["2025-11-18"]["currency"] == "USD"
+    assert pos["first_bought"] == "2025-11-18"
+
+
+def test_unrealized_pnl_market_vs_cost(monkeypatch):
+    positions = [
+        _pos("AAPL", quantity=10.0, total_cost_basis_base=1500.0),
+        _pos("ACWF", asset_class="FUND", exchange="AEB", currency="EUR",
+             quantity=20.0, total_cost_basis_base=400.0),
+    ]
+    _install_ctx(monkeypatch, positions=positions, price_map={"AAPL": 200.0})
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    by_sym = {p["symbol"]: p for p in payload["positions"]}
+    assert by_sym["AAPL"]["value_basis"] == "market"
+    assert by_sym["AAPL"]["unrealized_pnl_base"] == 500.0
+    assert by_sym["ACWF"]["value_basis"] == "cost"
+    assert by_sym["ACWF"]["unrealized_pnl_base"] is None
+
+
+def test_sector_from_yf_and_allocation(monkeypatch):
+    def fake_fetch(ticker):
+        return "Technology" if ticker.upper() == "AAPL" else None
+
+    monkeypatch.setattr(portfolio_mod, "_fetch_sector", fake_fetch)
+    positions = [
+        _pos("AAPL", quantity=10.0, total_cost_basis_base=1000.0),
+        _pos("VWCE", asset_class="ETF", exchange="XETRA", currency="EUR",
+             quantity=5.0, total_cost_basis_base=500.0),
+    ]
+    _install_ctx(
+        monkeypatch, positions=positions, price_map={"AAPL": 200.0, "VWCE.DE": 100.0}
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    by_sym = {p["symbol"]: p for p in payload["positions"]}
+    assert by_sym["AAPL"]["sector"] == "Technology"
+    assert by_sym["VWCE"]["sector"] == "Other"
+
+    alloc = payload["allocation_by_sector"]
+    assert [a["sector"] for a in alloc] == ["Technology", "Other"]
+    assert alloc[0]["value"] == 2000.0
+    assert alloc[0]["weight_pct"] == 80.0
+    assert alloc[1]["value"] == 500.0
+    assert alloc[1]["weight_pct"] == 20.0
+    assert "allocation_by_asset_class" in payload
+
+
+def test_sector_negative_cache_no_refetch(monkeypatch):
+    calls: list[str] = []
+
+    def counting_fetch(ticker):
+        calls.append(ticker)
+        return None
+
+    monkeypatch.setattr(portfolio_mod, "_fetch_sector", counting_fetch)
+    positions = [_pos("AAPL", quantity=10.0, total_cost_basis_base=1000.0)]
+    _install_ctx(monkeypatch, positions=positions, price_map={"AAPL": 200.0})
+
+    portfolio_mod.build_portfolio_payload("U123", AS_OF)
+    portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    assert calls.count("AAPL") == 1
+
+
+def test_malformed_lots_json_safe(monkeypatch):
+    positions = [_pos("AAPL", lots_json="not json")]
+    _install_ctx(monkeypatch, positions=positions, price_map={"AAPL": 200.0})
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    pos = payload["positions"][0]
+    assert pos["lots"] == []
+    assert pos["first_bought"] is None

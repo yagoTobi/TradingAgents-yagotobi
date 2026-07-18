@@ -21,12 +21,15 @@ request):
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Optional
+
+import yfinance as yf
 
 from tradingagents.cycle.context import build_cycle_context
 from tradingagents.storage import ledger_store
@@ -37,8 +40,16 @@ logger = logging.getLogger(__name__)
 _PRICE_TTL_S = 900.0
 _PRICE_CACHE: dict[tuple[str, str], tuple[Optional[float], float]] = {}
 _PRICE_CACHE_LOCK = threading.Lock()  # guards _PRICE_CACHE writes; reads stay lock-free (GIL-atomic dict get)
-_PRICE_BUDGET_S = 8.0  # < router's 10s wait_for; parallel fetch fills most tickers within it in one pass
+# One shared deadline (now + this) bounds the price AND sector phases together, keeping combined wall clock < router's 10s.
+_PRICE_BUDGET_S = 8.5
 _PRICE_MAX_WORKERS = 10
+
+# Sector cache is process-wide, keyed by TICKER.upper() (not as-of-dated — sectors are stable), with a 24h TTL.
+_SECTOR_TTL_S = 86400.0
+_SECTOR_CACHE: dict[str, tuple[Optional[str], float]] = {}
+_SECTOR_CACHE_LOCK = threading.Lock()
+_SECTOR_BUDGET_S = 4.0
+_SECTOR_MAX_WORKERS = 8
 
 
 def _is_cache_fresh(ticker: str, as_of: str, now: float) -> bool:
@@ -121,6 +132,64 @@ def _prime_prices_parallel(
                     _PRICE_CACHE[future_to_key[fut]] = (value, expires_at)
     finally:
         executor.shutdown(wait=False)  # never block on stragglers past the deadline
+
+
+def _fetch_sector(ticker: str) -> Optional[str]:
+    try:
+        info = yf.Ticker(ticker).get_info() or {}
+        s = info.get("sector")
+        return s if s else None
+    except Exception:
+        return None
+
+
+def _is_sector_cache_fresh(ticker: str, now: float) -> bool:
+    hit = _SECTOR_CACHE.get(ticker.upper())
+    return hit is not None and hit[1] > now
+
+
+def _cached_sector(ticker: str) -> Optional[str]:
+    hit = _SECTOR_CACHE.get(ticker.upper())
+    if hit is not None and hit[1] > time.monotonic():
+        return hit[0]
+    return None
+
+
+def _prime_sectors_parallel(tickers: set[str], deadline: float) -> None:
+    """Concurrently fetch uncached STK/ETF sectors into _SECTOR_CACHE; runs after pricing within the shared deadline."""
+    now = time.monotonic()
+    if now >= deadline:
+        return
+    pending_tickers = {t for t in tickers if not _is_sector_cache_fresh(t, now)}
+    if not pending_tickers:
+        return
+
+    executor = ThreadPoolExecutor(
+        max_workers=min(_SECTOR_MAX_WORKERS, len(pending_tickers))
+    )
+    try:
+        future_to_ticker = {
+            executor.submit(_fetch_sector, t): t.upper() for t in pending_tickers
+        }
+        pending = set(future_to_ticker)
+        while pending:
+            timeout = deadline - time.monotonic()
+            if timeout <= 0:
+                break
+            done, pending = wait(pending, timeout=timeout, return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            expires_at = time.monotonic() + _SECTOR_TTL_S
+            for fut in done:
+                try:
+                    sector = fut.result()
+                except Exception:
+                    sector = None
+                # Negative-cache None too, so unresolved tickers are not re-fetched until TTL expiry.
+                with _SECTOR_CACHE_LOCK:
+                    _SECTOR_CACHE[future_to_ticker[fut]] = (sector, expires_at)
+    finally:
+        executor.shutdown(wait=False)
 
 
 # IBKR listing_exchange → yfinance suffix table.
@@ -213,6 +282,50 @@ def latest_snapshot_date(account_id: str) -> Optional[str]:
     return row["d"] if row and row["d"] else None
 
 
+def _instrument_names(con_ids) -> dict[int, str]:
+    """Map con_id -> instruments.description via one query; web-safe (empty dict on failure)."""
+    ids = [c for c in con_ids if c is not None]
+    if not ids:
+        return {}
+    placeholders = ",".join("?" for _ in ids)
+    try:
+        with ledger_store.open_db() as conn:
+            rows = conn.execute(
+                f"SELECT con_id, description FROM instruments WHERE con_id IN ({placeholders})",
+                ids,
+            ).fetchall()
+    except Exception as exc:
+        logger.warning("_instrument_names lookup failed: %s", exc)
+        return {}
+    return {r["con_id"]: r["description"] for r in rows if r["description"]}
+
+
+def _parse_lots(lots_json, currency) -> list[dict]:
+    """Parse positions_snapshot.lots_json into lot dicts; [] on empty/malformed JSON."""
+    if not lots_json:
+        return []
+    try:
+        raw = json.loads(lots_json)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(raw, list):
+        return []
+    lots: list[dict] = []
+    for lot in raw:
+        if not isinstance(lot, dict):
+            continue
+        trade_dt = lot.get("trade_dt")
+        lots.append(
+            {
+                "trade_dt": trade_dt.split(" ")[0] if isinstance(trade_dt, str) else None,
+                "quantity": lot.get("qty_remaining"),
+                "price_native": lot.get("price_native"),
+                "currency": currency,
+            }
+        )
+    return lots
+
+
 def build_portfolio_payload(
     account_id: Optional[str], as_of_date: Optional[str] = None
 ) -> dict:
@@ -243,18 +356,25 @@ def build_portfolio_payload(
     ctx = build_cycle_context(account_id=account_id, as_of_date=as_of_date)
     prices = ctx.prices
     as_of = ctx.portfolio.as_of_date
+    positions = ctx.portfolio.positions
     deadline = time.monotonic() + _PRICE_BUDGET_S
+
+    names = _instrument_names({p.get("con_id") for p in positions})
 
     # Prime STK/ETF prices concurrently so one cold-cache call fills every resolvable ticker; the loop is then cache hits.
     price_reqs = {
         map_analyst_ticker(p["symbol"], p.get("listing_exchange"))[0]: p["asset_class"]
-        for p in ctx.portfolio.positions
+        for p in positions
         if p.get("asset_class") in ("STK", "ETF")
     }
     _prime_prices_parallel(prices, price_reqs, as_of, deadline)
+    # Sector priming runs after pricing, capped by its own budget but never past the shared deadline.
+    _prime_sectors_parallel(
+        set(price_reqs), min(deadline, time.monotonic() + _SECTOR_BUDGET_S)
+    )
 
     valued_positions: list[dict] = []
-    for p in ctx.portfolio.positions:
+    for p in positions:
         symbol = p["symbol"]
         asset_class = p["asset_class"]
         quantity = float(p.get("quantity") or 0.0)
@@ -271,6 +391,13 @@ def build_portfolio_payload(
             value = total_cost
             value_basis = "cost"
 
+        lots = _parse_lots(p.get("lots_json"), p.get("currency"))
+        lot_dates = [lot["trade_dt"] for lot in lots if lot["trade_dt"]]
+        if asset_class in ("STK", "ETF"):
+            sector = _cached_sector(analyst_ticker) or "Other"
+        else:
+            sector = "Other"
+
         valued_positions.append(
             {
                 "symbol": symbol,
@@ -285,6 +412,13 @@ def build_portfolio_payload(
                 "realized_pnl_ytd_base": float(p.get("realized_pnl_ytd_base") or 0.0),
                 "analyst_ticker": analyst_ticker,
                 "ticker_unverified": ticker_unverified,
+                "name": names.get(p.get("con_id")) or symbol,
+                "sector": sector,
+                "unrealized_pnl_base": (
+                    round(value - total_cost, 2) if value_basis == "market" else None
+                ),
+                "first_bought": min(lot_dates) if lot_dates else None,
+                "lots": lots,
             }
         )
 
@@ -322,6 +456,22 @@ def build_portfolio_payload(
         for ac, v in sorted(allocation.items())
     ]
 
+    sector_allocation: dict[str, float] = {}
+    for vp in valued_positions:
+        sector_allocation[vp["sector"]] = (
+            sector_allocation.get(vp["sector"], 0.0) + vp["value"]
+        )
+    allocation_by_sector = [
+        {
+            "sector": s,
+            "value": round(v, 4),
+            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+        }
+        for s, v in sorted(
+            sector_allocation.items(), key=lambda kv: kv[1], reverse=True
+        )
+    ]
+
     return {
         "reconciled": ctx.reconciled,
         "account_id": account_id,
@@ -330,4 +480,5 @@ def build_portfolio_payload(
         "nav_basis": nav_basis,
         "positions": valued_positions,
         "allocation_by_asset_class": allocation_list,
+        "allocation_by_sector": allocation_by_sector,
     }
