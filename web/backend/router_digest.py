@@ -1,0 +1,445 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from typing import Any, Final, TypeVar
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, JsonValue
+
+from tradingagents.storage import news_store
+from tradingagents.storage.artifacts import is_cloud_mode
+from tradingagents.storage.news_store import RefreshInProgressError
+
+router = APIRouter()
+
+DEFAULT_REFRESH_SOURCES: Final = ("youtube", "transcripts", "dataroma", "summarize", "cross_ref")
+DIGEST_FETCH_TIMEOUT_S: Final = 10.0
+DIGEST_REFRESH_STALE_AFTER: Final = timedelta(hours=6)
+DATAROMA_LAG_NOTE: Final = "Dataroma 13F-derived data can lag manager filings and source refreshes."
+DONE_WITH_STAGE_ERRORS_RULE: Final = (
+    "done means every stage was attempted; per-source errors are recorded without aborting. "
+    "error is reserved for jobs that could not run at all."
+)
+
+T = TypeVar("T")
+
+
+class LocalOnlyUnavailable(BaseModel):
+    available: bool = False
+    reason: str = "local-only"
+
+
+class DigestVideoTicker(BaseModel):
+    ticker: str
+    ticker_unverified: bool | None = None
+    stance: str | None = None
+    held: bool | None = None
+    matched_symbol: str | None = None
+    cross_ref_status: str | None = None
+
+
+class DigestVideoReport(BaseModel):
+    summary: str | None = None
+    bullets: JsonValue | None = None
+    overall_stance: str | None = None
+    summary_model: str | None = None
+    summary_provider: str | None = None
+    summary_cost_usd: float | None = None
+    cost_estimated: bool | None = None
+    summarized_at: str | None = None
+
+
+class DigestVideoFreshness(BaseModel):
+    fetched_at: str | None = None
+    summarized_at: str | None = None
+
+
+class DigestVideoItem(BaseModel):
+    video_id: str
+    channel_id: str | None = None
+    channel_name: str | None = None
+    lang: str | None = None
+    title: str | None = None
+    published_at: str | None = None
+    url: str | None = None
+    transcript_status: str | None = None
+    fetched_at: str | None = None
+    report: DigestVideoReport | None = None
+    tickers: list[DigestVideoTicker]
+    wallet_relevant: bool
+    freshness: DigestVideoFreshness
+
+
+class DigestVideosResponse(BaseModel):
+    items: list[DigestVideoItem]
+    total: int
+    limit: int
+    offset: int
+    generated_at: str
+
+
+class DigestAnalystView(BaseModel):
+    channel_id: str
+    rolling_summary: str | None = None
+    window_n: int | None = None
+    updated_at: str | None = None
+
+
+class DigestAnalystsResponse(BaseModel):
+    items: list[DigestAnalystView]
+    total: int
+    generated_at: str
+
+
+class DigestDataromaItem(BaseModel):
+    kind: str
+    investor_code: str
+    derived_summary: str | None = None
+    source_url: str | None = None
+    as_of: str
+    last_checked_at: str | None = None
+    lag_note: str
+
+
+class DigestDataromaResponse(BaseModel):
+    items: list[DigestDataromaItem]
+    total: int
+    as_of: str | None = None
+    lag_note: str
+    generated_at: str
+
+
+class DigestRefreshCreatedResponse(BaseModel):
+    available: bool = True
+    job_id: str
+    status: str
+
+
+class DigestRefreshStatusResponse(BaseModel):
+    job_id: str
+    status: str
+    sources: list[str]
+    counts: dict[str, JsonValue]
+    errors: dict[str, JsonValue]
+    started_at: str | None = None
+    ended_at: str | None = None
+    generated_at: str
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _cloud_unavailable() -> LocalOnlyUnavailable | None:
+    if is_cloud_mode():
+        return LocalOnlyUnavailable()
+    return None
+
+
+async def _run_blocking(request: Request, fn: Callable[[], T]) -> T:
+    loop = asyncio.get_event_loop()
+    executor = getattr(request.app.state, "portfolio_executor", None)
+    if executor is None:
+        from .main import executor as default_executor
+
+        executor = default_executor
+    return await asyncio.wait_for(
+        loop.run_in_executor(executor, fn),
+        timeout=DIGEST_FETCH_TIMEOUT_S,
+    )
+
+
+def _loads_json(raw: str | None, fallback: JsonValue) -> JsonValue:
+    if raw is None:
+        return fallback
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return fallback
+
+
+def _db_bool(value: Any) -> bool | None:
+    if value is None:
+        return None
+    return bool(value)
+
+
+def _video_filter_sql(channel_id: str | None, wallet_relevant: bool | None) -> tuple[str, list[Any]]:
+    where: list[str] = []
+    params: list[Any] = []
+    if channel_id:
+        where.append("v.channel_id = ?")
+        params.append(channel_id)
+    if wallet_relevant is True:
+        where.append(
+            "EXISTS (SELECT 1 FROM report_tickers rt "
+            "WHERE rt.video_id = v.video_id AND rt.held = 1)"
+        )
+    if wallet_relevant is False:
+        where.append(
+            "NOT EXISTS (SELECT 1 FROM report_tickers rt "
+            "WHERE rt.video_id = v.video_id AND rt.held = 1)"
+        )
+    if not where:
+        return "", params
+    return " WHERE " + " AND ".join(where), params
+
+
+def _video_item(conn, row: dict[str, Any]) -> DigestVideoItem:
+    report = news_store.get_video_report(conn, row["video_id"])
+    tickers = [
+        DigestVideoTicker(
+            ticker=ticker["ticker"],
+            ticker_unverified=_db_bool(ticker.get("ticker_unverified")),
+            stance=ticker.get("stance"),
+            held=_db_bool(ticker.get("held")),
+            matched_symbol=ticker.get("matched_symbol"),
+            cross_ref_status=ticker.get("cross_ref_status"),
+        )
+        for ticker in news_store.list_report_tickers(conn, row["video_id"])
+    ]
+    video_report = None
+    summarized_at = None
+    if report is not None:
+        summarized_at = report.get("summarized_at")
+        video_report = DigestVideoReport(
+            summary=report.get("summary"),
+            bullets=_loads_json(report.get("bullets_json"), None),
+            overall_stance=report.get("overall_stance"),
+            summary_model=report.get("summary_model"),
+            summary_provider=report.get("summary_provider"),
+            summary_cost_usd=report.get("summary_cost_usd"),
+            cost_estimated=_db_bool(report.get("cost_estimated")),
+            summarized_at=summarized_at,
+        )
+    return DigestVideoItem(
+        video_id=row["video_id"],
+        channel_id=row.get("channel_id"),
+        channel_name=row.get("channel_name"),
+        lang=row.get("lang"),
+        title=row.get("title"),
+        published_at=row.get("published_at"),
+        url=row.get("url"),
+        transcript_status=row.get("transcript_status"),
+        fetched_at=row.get("fetched_at"),
+        report=video_report,
+        tickers=tickers,
+        wallet_relevant=any(ticker.held is True for ticker in tickers),
+        freshness=DigestVideoFreshness(fetched_at=row.get("fetched_at"), summarized_at=summarized_at),
+    )
+
+
+def _read_videos(
+    channel_id: str | None,
+    wallet_relevant: bool | None,
+    limit: int,
+    offset: int,
+) -> DigestVideosResponse:
+    with news_store.open_db() as conn:
+        where_sql, params = _video_filter_sql(channel_id, wallet_relevant)
+        total = conn.execute(f"SELECT COUNT(*) FROM videos v{where_sql}", params).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT v.* FROM videos v{where_sql} "
+            "ORDER BY v.published_at DESC LIMIT ? OFFSET ?",
+            [*params, limit, offset],
+        ).fetchall()
+        items = [_video_item(conn, dict(row)) for row in rows]
+    return DigestVideosResponse(items=items, total=total, limit=limit, offset=offset, generated_at=_now_iso())
+
+
+def _read_analysts() -> DigestAnalystsResponse:
+    with news_store.open_db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM analyst_views ORDER BY updated_at DESC, channel_id"
+        ).fetchall()
+        items = [DigestAnalystView(**dict(row)) for row in rows]
+    return DigestAnalystsResponse(items=items, total=len(items), generated_at=_now_iso())
+
+
+def _read_dataroma() -> DigestDataromaResponse:
+    with news_store.open_db() as conn:
+        rows = news_store.list_dataroma_snapshots(conn)
+    items = [
+        DigestDataromaItem(
+            kind=row["kind"],
+            investor_code=row["investor_code"],
+            derived_summary=row.get("derived_summary"),
+            source_url=row.get("source_url"),
+            as_of=row["as_of"],
+            last_checked_at=row.get("last_checked_at"),
+            lag_note=DATAROMA_LAG_NOTE,
+        )
+        for row in rows
+    ]
+    as_of = items[0].as_of if items else None
+    return DigestDataromaResponse(
+        items=items,
+        total=len(items),
+        as_of=as_of,
+        lag_note=DATAROMA_LAG_NOTE,
+        generated_at=_now_iso(),
+    )
+
+
+def reap_stale_jobs(conn, *, now: datetime, stale_after: timedelta) -> list[str]:
+    cutoff = now - stale_after
+    rows = conn.execute(
+        "SELECT job_id, started_at FROM digest_refresh_jobs WHERE status = 'running'"
+    ).fetchall()
+    reaped: list[str] = []
+    for row in rows:
+        started_at = row["started_at"]
+        if started_at is None:
+            continue
+        started = datetime.fromisoformat(started_at)
+        if started >= cutoff:
+            continue
+        job_id = row["job_id"]
+        news_store.update_refresh_job(
+            conn,
+            job_id,
+            status="error",
+            errors={"superseded_stale": "running job exceeded stale window"},
+            ended_at=now.isoformat(),
+        )
+        reaped.append(job_id)
+    return reaped
+
+
+def _load_refresh_status(row: dict[str, Any]) -> DigestRefreshStatusResponse:
+    sources = _loads_json(row.get("sources_json"), [])
+    counts = _loads_json(row.get("counts_json"), {})
+    errors = _loads_json(row.get("errors_json"), {})
+    return DigestRefreshStatusResponse(
+        job_id=row["job_id"],
+        status=row["status"],
+        sources=sources if isinstance(sources, list) else [],
+        counts=counts if isinstance(counts, dict) else {},
+        errors=errors if isinstance(errors, dict) else {},
+        started_at=row.get("started_at"),
+        ended_at=row.get("ended_at"),
+        generated_at=_now_iso(),
+    )
+
+
+class DigestRefreshRunner:
+    def __init__(self, job_id: str):
+        self.job_id = job_id
+
+    def run(self) -> None:
+        counts: dict[str, JsonValue] = {}
+        errors: dict[str, JsonValue] = {}
+        with news_store.open_db() as conn:
+            if not news_store.claim_refresh_job(conn, self.job_id):
+                return
+            try:
+                stages = self._stages()
+            except Exception as exc:  # noqa: BLE001
+                news_store.update_refresh_job(
+                    conn,
+                    self.job_id,
+                    status="error",
+                    errors={"runner": str(exc)},
+                )
+                return
+            for stage_name, stage_fn in stages:
+                try:
+                    counts[stage_name] = stage_fn(conn)
+                except Exception as exc:  # noqa: BLE001
+                    errors[stage_name] = str(exc)
+                news_store.update_refresh_job(conn, self.job_id, counts=counts, errors=errors)
+            news_store.update_refresh_job(
+                conn,
+                self.job_id,
+                status="done",
+                counts=counts,
+                errors=errors,
+            )
+
+    def _stages(self) -> list[tuple[str, Callable[[Any], JsonValue]]]:
+        from tradingagents.dataflows import (
+            dataroma,
+            summarize,
+            transcripts,
+            wallet_crossref,
+            youtube,
+        )
+
+        return [
+            ("youtube", youtube.ingest_channels),
+            ("transcripts", transcripts.fetch_pending_transcripts),
+            ("dataroma", lambda conn: {"produced": len(dataroma.refresh_dataroma(conn))}),
+            ("summarize", summarize.summarize_pending),
+            ("cross_ref", wallet_crossref.rerun_cross_reference),
+        ]
+
+
+@router.get("/digest/videos", response_model=DigestVideosResponse | LocalOnlyUnavailable)
+async def list_digest_videos(
+    request: Request,
+    channel_id: str | None = None,
+    wallet_relevant: bool | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+) -> DigestVideosResponse | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    return await _run_blocking(
+        request,
+        lambda: _read_videos(channel_id, wallet_relevant, limit, offset),
+    )
+
+
+@router.get("/digest/analysts", response_model=DigestAnalystsResponse | LocalOnlyUnavailable)
+async def list_digest_analysts(request: Request) -> DigestAnalystsResponse | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    return await _run_blocking(request, _read_analysts)
+
+
+@router.get("/digest/dataroma", response_model=DigestDataromaResponse | LocalOnlyUnavailable)
+async def list_digest_dataroma(request: Request) -> DigestDataromaResponse | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    return await _run_blocking(request, _read_dataroma)
+
+
+@router.post("/digest/refresh", response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable)
+async def create_digest_refresh(request: Request) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    with news_store.open_db() as conn:
+        reap_stale_jobs(conn, now=datetime.now(timezone.utc), stale_after=DIGEST_REFRESH_STALE_AFTER)
+        try:
+            job_id = news_store.create_refresh_job(conn, list(DEFAULT_REFRESH_SOURCES))
+        except RefreshInProgressError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    executor = getattr(request.app.state, "portfolio_executor", None)
+    if executor is None:
+        from .main import executor as default_executor
+
+        executor = default_executor
+    executor.submit(DigestRefreshRunner(job_id).run)
+    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
+
+
+@router.get(
+    "/digest/refresh/{job_id}",
+    response_model=DigestRefreshStatusResponse | LocalOnlyUnavailable,
+)
+async def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    with news_store.open_db() as conn:
+        row = news_store.get_refresh_job(conn, job_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Digest refresh job not found")
+    return _load_refresh_status(row)

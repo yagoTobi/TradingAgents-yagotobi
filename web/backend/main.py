@@ -1,16 +1,18 @@
 from __future__ import annotations
+
 import os
-from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .router_analysis import router as analysis_router
-from .router_jobs import router as jobs_router
 from .router_config import router as config_router
-from .router_reports import router as reports_router
+from .router_digest import router as digest_router
+from .router_jobs import router as jobs_router
 from .router_portfolio import router as portfolio_router
+from .router_reports import router as reports_router
 
 executor = ThreadPoolExecutor(max_workers=3)
 # Dedicated pool: portfolio fetches must not queue behind long analysis graphs.
@@ -40,6 +42,7 @@ app.add_middleware(
 app.include_router(analysis_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(config_router, prefix="/api")
+app.include_router(digest_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 app.include_router(portfolio_router, prefix="/api")
 
@@ -51,6 +54,7 @@ async def health() -> dict:
 
 def start():
     import os
+
     import uvicorn
 
     # reload watches CWD by default. Lazy imports during a run write .pyc files
