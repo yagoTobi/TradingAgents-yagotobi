@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, Fragment } from 'react'
+import { useState, useEffect, useCallback, Fragment, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, LoaderCircle,
@@ -28,6 +28,7 @@ interface Position {
   ticker_unverified: boolean
   name?: string
   sector?: string
+  listing_exchange?: string | null
   unrealized_pnl_base?: number | null
   first_bought?: string | null
   lots?: Lot[]
@@ -132,6 +133,73 @@ function relativeTime(isoDate: string): string {
 }
 
 const POLL_INTERVAL_MS = 2000
+
+// ── TradingView chart helpers ─────────────────────────────────────────────────
+
+// IBKR listing_exchange -> TradingView exchange prefix. Best-effort; unmapped -> null (fallback).
+const TV_EXCHANGE: Record<string, string> = {
+  NASDAQ: 'NASDAQ', NYSE: 'NYSE', ARCA: 'AMEX', BATS: 'BATS', AMEX: 'AMEX',
+  XETRA: 'XETR', IBIS: 'XETR',
+  LSE: 'LSE', LSEETF: 'LSE',
+  SBF: 'EURONEXT', AEB: 'EURONEXT', AMS: 'EURONEXT',
+  BVME: 'MIL', EBS: 'SIX', BM: 'BME', BME: 'BME',
+}
+
+function tvSymbol(symbol: string, listingExchange: string | null): string | null {
+  if (!listingExchange) return null
+  const ex = TV_EXCHANGE[listingExchange.toUpperCase()]
+  return ex ? `${ex}:${symbol}` : null
+}
+
+// smallest TradingView range covering the holding period
+function tvRange(firstBought: string | null): string {
+  if (!firstBought) return '12M'
+  const days = (Date.now() - new Date(firstBought).getTime()) / 86_400_000
+  if (days <= 31) return '1M'
+  if (days <= 93) return '3M'
+  if (days <= 186) return '6M'
+  if (days <= 372) return '12M'
+  if (days <= 1860) return '60M'
+  return 'ALL'
+}
+
+function TradingViewChart({ tvSym, range }: { tvSym: string; range: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.innerHTML = ''
+    const script = document.createElement('script')
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'
+    script.async = true
+    script.type = 'text/javascript'
+    script.innerHTML = JSON.stringify({
+      symbol: tvSym,
+      range,
+      autosize: true,
+      interval: 'D',
+      theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+      style: '1',
+      hide_side_toolbar: true,
+      allow_symbol_change: false,
+      calendar: false,
+    })
+    el.appendChild(script)
+    return () => { el.innerHTML = '' }
+  }, [tvSym, range])
+  return (
+    <div
+      className="tradingview-widget-container"
+      ref={ref}
+      style={{ height: 260 }}
+      data-testid="tv-chart"
+      data-tv-symbol={tvSym}
+      data-tv-range={range}
+    />
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export default function PortfolioPage() {
   const navigate = useNavigate()
@@ -298,7 +366,7 @@ export default function PortfolioPage() {
 
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-border-neutral text-left text-xs text-muted uppercase tracking-wider">
+                  <tr className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-border-neutral text-left text-xs text-muted uppercase tracking-wider">
                     <th className="py-2 w-6"></th>
                     <th className="py-2 pr-4">Instrument</th>
                     <th className="py-2 pr-4">Class</th>
@@ -408,6 +476,12 @@ export default function PortfolioPage() {
                                       ))
                                   }
                                 </div>
+                                {(() => {
+                                  const sym = tvSymbol(p.symbol, p.listing_exchange ?? null)
+                                  return sym
+                                    ? <div className="mt-3"><TradingViewChart tvSym={sym} range={tvRange(p.first_bought ?? null)} /></div>
+                                    : <div className="mt-3 text-xs text-muted">Chart unavailable for this listing.</div>
+                                })()}
                               </div>
                             </td>
                           </tr>
