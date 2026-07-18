@@ -1,0 +1,28 @@
+# YouTube analyst channels polled by the news/digest ingestion plane (cockpit M3).
+#
+# These four channel IDs are COMMITTED CONFIG — the ingestion path never resolves
+# a handle -> UC id at build- or run-time (that would add a fragile network hop
+# to every refresh and risk a wrong match). The `resolve_channel_id(handle)`
+# helper in tradingagents/dataflows/youtube.py exists ONLY to look up the UC id
+# for a FUTURE addition; paste the resulting UC... id here, do not wire the
+# resolver into the poll loop.
+#
+# Each entry:
+#   channel_id : YouTube "UC..." channel id (24 chars). Used to build the Atom
+#                feed URL: https://www.youtube.com/feeds/videos.xml?channel_id=<id>
+#   name       : human-readable channel name (stored on each video row)
+#   lang       : primary spoken language (BCP-47-ish short code) — drives which
+#                transcript language Task 3 requests and how the summary is framed.
+channels:
+  - channel_id: UCvCCLJkQpRg0NdT3zNcI08A
+    name: José Luis Cava
+    lang: es
+  - channel_id: UCrTTBSUr0zhPU56UQljag5A
+    name: Sven Carlin
+    lang: en
+  - channel_id: UCc9J8pSak1Aieeoh1Gr_Zxg
+    name: Beat The Denominator
+    lang: en
+  - channel_id: UCDXTQ8nWmx_EhZ2v-kp7QxA
+    name: Ben Felix
+    lang: en
