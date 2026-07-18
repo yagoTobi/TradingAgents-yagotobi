@@ -1,0 +1,160 @@
+/// <reference types="@testing-library/jest-dom" />
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { ThemeProvider } from '../../context/ThemeContext'
+import PortfolioPage from '../PortfolioPage'
+
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  PieChart: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="pie-chart">{children}</div>
+  ),
+  Pie: () => null,
+  Cell: () => null,
+  Tooltip: () => null,
+  Legend: () => null,
+}))
+
+beforeEach(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false, media: query, onchange: null,
+      addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
+})
+
+function Wrapper({ children }: { children: React.ReactNode }) {
+  return <ThemeProvider><MemoryRouter>{children}</MemoryRouter></ThemeProvider>
+}
+
+const ENRICHED_PORTFOLIO = {
+  reconciled: true,
+  account_id: 'U123',
+  as_of_date: '2026-07-17',
+  nav_eur: 100000,
+  nav_basis: 'market',
+  positions: [
+    {
+      symbol: 'MSFT',
+      name: 'MICROSOFT CORP',
+      sector: 'Technology',
+      asset_class: 'STK',
+      currency: 'USD',
+      quantity: 51.02,
+      avg_cost_base: 490,
+      value: 82000,
+      value_basis: 'market',
+      weight_pct: 82.0,
+      realized_pnl_ytd_base: 300,
+      analyst_ticker: 'MSFT',
+      ticker_unverified: false,
+      unrealized_pnl_base: 1234.56,
+      first_bought: '2025-11-18',
+      lots: [
+        { trade_dt: '2025-11-18', quantity: 51.02, price_native: 489.99, currency: 'USD' },
+      ],
+    },
+    {
+      symbol: 'VWCE',
+      name: 'VANGUARD FTSE ALL-WORLD',
+      sector: 'Other',
+      asset_class: 'ETF',
+      currency: 'EUR',
+      quantity: 10,
+      avg_cost_base: 100,
+      value: 18000,
+      value_basis: 'market',
+      weight_pct: 18.0,
+      realized_pnl_ytd_base: -50,
+      analyst_ticker: 'VWCE.DE',
+      ticker_unverified: false,
+      unrealized_pnl_base: null,
+      first_bought: '2025-12-01',
+      lots: [
+        { trade_dt: '2025-12-01', quantity: 10, price_native: 99.50, currency: 'EUR' },
+      ],
+    },
+  ],
+  allocation_by_sector: [
+    { sector: 'Technology', value: 82000, weight_pct: 82.0 },
+    { sector: 'Other', value: 18000, weight_pct: 18.0 },
+  ],
+  allocation_by_asset_class: [
+    { asset_class: 'STK', value: 82000, weight_pct: 82.0 },
+    { asset_class: 'ETF', value: 18000, weight_pct: 18.0 },
+  ],
+}
+
+function stubFetch(portfolio = ENRICHED_PORTFOLIO) {
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => portfolio } as Response),
+  )
+}
+
+describe('PortfolioEnrichment', () => {
+  it('renders instrument name and ticker', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
+    expect(screen.getByText('MSFT')).toBeInTheDocument()
+    expect(screen.getByText('VANGUARD FTSE ALL-WORLD')).toBeInTheDocument()
+    expect(screen.getByText('VWCE')).toBeInTheDocument()
+  })
+
+  it('pie uses sector heading', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() =>
+      expect(screen.getByText(/allocation by sector/i)).toBeInTheDocument()
+    )
+  })
+
+  it('row expands to show purchase date and unrealized P&L', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /toggle msft details/i }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-MSFT')).toBeInTheDocument()
+    )
+    const detail = screen.getByTestId('detail-MSFT')
+    expect(detail.textContent).toContain('2025-11-18')
+    expect(detail.textContent).toMatch(/1[,.]?234/)
+    expect(detail.textContent).toContain('489.99')
+  })
+
+  it('unrealized P&L shows cost-basis placeholder when null', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('VANGUARD FTSE ALL-WORLD')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /toggle vwce details/i }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-VWCE')).toBeInTheDocument()
+    )
+    expect(screen.getByTestId('detail-VWCE').textContent).toContain('cost basis')
+  })
+
+  it('collapse hides detail', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
+
+    const toggleBtn = screen.getByRole('button', { name: /toggle msft details/i })
+    fireEvent.click(toggleBtn)
+    await waitFor(() => expect(screen.getByTestId('detail-MSFT')).toBeInTheDocument())
+
+    fireEvent.click(toggleBtn)
+    await waitFor(() =>
+      expect(screen.queryByTestId('detail-MSFT')).not.toBeInTheDocument()
+    )
+  })
+})

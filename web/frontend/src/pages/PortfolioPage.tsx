@@ -1,9 +1,19 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BarChart2, RefreshCw, AlertTriangle } from 'lucide-react'
+import {
+  BarChart2, RefreshCw, AlertTriangle, ArrowRight, LoaderCircle,
+  ChevronRight, ChevronDown,
+} from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+
+interface Lot {
+  trade_dt: string
+  quantity: number
+  price_native: number
+  currency: string
+}
 
 interface Position {
   symbol: string
@@ -11,17 +21,33 @@ interface Position {
   quantity: number
   avg_cost_base: number
   value: number
-  value_basis: string   // "market" | "cost"
+  value_basis: string
   weight_pct: number
   realized_pnl_ytd_base: number
   analyst_ticker: string
   ticker_unverified: boolean
+  name?: string
+  sector?: string
+  unrealized_pnl_base?: number | null
+  first_bought?: string | null
+  lots?: Lot[]
 }
 
 interface AllocSlice {
   asset_class: string
   value: number
   weight_pct: number
+}
+
+interface SectorSlice {
+  sector: string
+  value: number
+  weight_pct: number
+}
+
+interface PieSlice {
+  name: string
+  value: number
 }
 
 interface PortfolioData {
@@ -32,6 +58,7 @@ interface PortfolioData {
   nav_basis?: string
   positions?: Position[]
   allocation_by_asset_class?: AllocSlice[]
+  allocation_by_sector?: SectorSlice[]
 }
 
 interface RefreshStatus {
@@ -40,42 +67,33 @@ interface RefreshStatus {
 }
 
 // Explicit hex colours for SVG fills — CSS variables do not work inside SVG paint.
-// Sourced from the design token palette in src/index.css.
 const PIE_COLORS = [
-  '#3b82f6',  // blue  — matches --color-accent light
-  '#10b981',  // green
-  '#f59e0b',  // amber
-  '#8b5cf6',  // purple
-  '#ef4444',  // red
-  '#06b6d4',  // cyan
+  '#3b82f6',
+  '#10b981',
+  '#f59e0b',
+  '#8b5cf6',
+  '#ef4444',
+  '#06b6d4',
 ]
 
-function AllocationPie({ data }: { data: AllocSlice[] }) {
+function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
   if (!data || data.length === 0) return null
-
-  // Single-slice guard: recharts renders a full circle but no arcs for 1 slice.
-  // paddingAngle is forced to 0 in the single-slice case to avoid a rendering glitch.
-  const pieData = data.map((d) => ({ name: d.asset_class, value: d.value }))
-
   return (
     <div className="mb-6">
-      <h2 className="text-xs text-muted uppercase tracking-wider mb-2">Allocation</h2>
+      <h2 className="text-xs text-muted uppercase tracking-wider mb-2">{heading}</h2>
       <ResponsiveContainer width="100%" height={220}>
         <PieChart>
           <Pie
-            data={pieData}
+            data={data}
             cx="50%"
             cy="50%"
             innerRadius={55}
             outerRadius={90}
             dataKey="value"
-            paddingAngle={pieData.length > 1 ? 2 : 0}
+            paddingAngle={data.length > 1 ? 2 : 0}
           >
-            {pieData.map((_, index) => (
-              <Cell
-                key={`cell-${index}`}
-                fill={PIE_COLORS[index % PIE_COLORS.length]}
-              />
+            {data.map((_, index) => (
+              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
             ))}
           </Pie>
           <Tooltip
@@ -106,10 +124,10 @@ function AllocationPie({ data }: { data: AllocSlice[] }) {
 function relativeTime(isoDate: string): string {
   const ms = Date.now() - new Date(isoDate).getTime()
   const mins = Math.floor(ms / 60_000)
-  if (mins < 1) return 'just now'
+  if (mins < 1)  return 'just now'
   if (mins < 60) return `${mins} min ago`
   const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs} hr ago`
+  if (hrs < 24)  return `${hrs} hr ago`
   return `${Math.floor(hrs / 24)} d ago`
 }
 
@@ -125,6 +143,8 @@ export default function PortfolioPage() {
   const [refreshReason, setRefreshReason] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [refreshError, setRefreshError] = useState<string | null>(null)
+
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   const fetchPortfolio = useCallback(async () => {
     setPortfolioLoading(true)
@@ -163,17 +183,11 @@ export default function PortfolioPage() {
         return
       }
       const jobId: string = postJson.job_id
-
       const poll = async (): Promise<void> => {
         const r = await fetch(`${API_BASE}/api/portfolio/refresh/${jobId}`)
         const j = (await r.json()) as RefreshStatus
-        if (j.status === 'done') {
-          await fetchPortfolio()
-          return
-        }
-        if (j.status === 'error') {
-          throw new Error(j.error ?? 'Refresh failed')
-        }
+        if (j.status === 'done') { await fetchPortfolio(); return }
+        if (j.status === 'error') throw new Error(j.error ?? 'Refresh failed')
         await new Promise((res) => setTimeout(res, POLL_INTERVAL_MS))
         return poll()
       }
@@ -185,26 +199,41 @@ export default function PortfolioPage() {
     }
   }
 
-  const asOf = portfolio?.as_of_date
+  function toggleExpand(symbol: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(symbol)) {
+        next.delete(symbol)
+      } else {
+        next.add(symbol)
+      }
+      return next
+    })
+  }
+
+  const asOf      = portfolio?.as_of_date
   const positions = portfolio?.positions ?? []
+
+  const usingSectorData = (portfolio?.allocation_by_sector?.length ?? 0) > 0
+  const sectorPieData: PieSlice[] = usingSectorData
+    ? (portfolio?.allocation_by_sector ?? []).map((s) => ({ name: s.sector, value: s.value }))
+    : (portfolio?.allocation_by_asset_class ?? []).map((s) => ({ name: s.asset_class, value: s.value }))
+  const pieHeading = usingSectorData ? 'Allocation by sector' : 'Allocation'
 
   return (
     <div data-testid="portfolio-page" className="flex flex-col h-full">
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 dark:border-neutral-700">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border-neutral">
         <div className="flex items-center gap-3">
           <BarChart2 className="w-5 h-5 text-accent" />
           <h1 className="text-lg font-semibold text-fg">Portfolio</h1>
-          {asOf && (
-            <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>
-          )}
+          {asOf && <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>}
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handleRefresh}
             disabled={!refreshAvailable || refreshing}
             title={!refreshAvailable ? refreshReason || 'IBKR Flex not configured' : undefined}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-neutral-300 dark:border-neutral-600 text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Refreshing…' : 'Refresh from IBKR'}
@@ -212,21 +241,16 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      {/* ── Summary bar (NAV, basis, date, count, reconciled badge) ── */}
       {portfolio && positions.length > 0 && (
-        <div className="flex items-center gap-4 px-6 py-3 border-b border-neutral-200 dark:border-neutral-700 text-sm">
+        <div className="flex items-center gap-4 px-6 py-3 border-b border-border-neutral text-sm">
           <span className="text-fg font-semibold">
             €{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </span>
           <span className="text-muted capitalize">{portfolio.nav_basis}</span>
-          {portfolio.as_of_date && (
-            <span className="text-muted">as of {portfolio.as_of_date}</span>
-          )}
-          <span className="text-muted">
-            {positions.length} position{positions.length !== 1 ? 's' : ''}
-          </span>
+          {portfolio.as_of_date && <span className="text-muted">as of {portfolio.as_of_date}</span>}
+          <span className="text-muted">{positions.length} position{positions.length !== 1 ? 's' : ''}</span>
           {portfolio.reconciled && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-positive/10 text-positive border border-positive/30">
               Reconciled ✓
             </span>
           )}
@@ -234,44 +258,49 @@ export default function PortfolioPage() {
       )}
 
       {refreshError && (
-        <div className="mx-6 mt-3 px-3 py-2 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm rounded">
+        <div className="mx-6 mt-3 px-3 py-2 bg-negative/10 border border-negative/40 text-negative text-sm rounded">
           Refresh failed: {refreshError}
         </div>
       )}
 
-      {/* ── Body ── */}
       <div className="flex-1 overflow-auto px-6 py-4">
-        {portfolioLoading && <p className="text-muted text-sm">Loading portfolio…</p>}
+        {portfolioLoading && (
+          <p className="text-muted text-sm flex items-center gap-2">
+            <LoaderCircle size={14} className="animate-spin text-muted" />
+            Loading portfolio…
+          </p>
+        )}
 
         {portfolioError && !portfolioLoading && (
-          <p className="text-red-500 text-sm">Failed to load portfolio: {portfolioError}</p>
+          <p className="text-negative text-sm">Failed to load portfolio: {portfolioError}</p>
         )}
 
         {!portfolioLoading && !portfolioError && portfolio && (
           positions.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center py-16">
-              <BarChart2 className="w-8 h-8 text-neutral-400 mb-4" />
+              <BarChart2 className="w-8 h-8 text-muted mb-4" />
               <p className="text-muted text-sm">
                 No positions found. Run a Flex pull to populate your portfolio.
               </p>
             </div>
           ) : (
-            <div>
-              {/* Pie chart — only when allocation data is present */}
-              {portfolio.allocation_by_asset_class && portfolio.allocation_by_asset_class.length > 0 && (
-                <AllocationPie data={portfolio.allocation_by_asset_class} />
+            <div className="animate-fade-in motion-reduce:animate-none">
+              {sectorPieData.length > 0 && (
+                <AllocationPie data={sectorPieData} heading={pieHeading} />
               )}
 
               {!portfolio.reconciled && (
-                <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 text-yellow-700 dark:text-yellow-400 text-sm rounded">
+                <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/40 text-warning text-sm rounded">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>Positions shown may be unreconciled as of {portfolio.as_of_date}</span>
                 </div>
               )}
+
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-neutral-200 dark:border-neutral-700 text-left text-xs text-muted uppercase tracking-wider">
-                    <th className="py-2 pr-4">Symbol</th>
+                  <tr className="border-b border-border-neutral text-left text-xs text-muted uppercase tracking-wider">
+                    <th className="py-2 w-6"></th>
+                    <th className="py-2 pr-4">Instrument</th>
                     <th className="py-2 pr-4">Class</th>
                     <th className="py-2 pr-4 text-right">Qty</th>
                     <th className="py-2 pr-4 text-right">Avg Cost</th>
@@ -283,57 +312,109 @@ export default function PortfolioPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {positions.map((p) => (
-                    <tr
-                      key={p.symbol}
-                      className="border-b border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
-                    >
-                      <td className="py-2 pr-4 font-medium text-fg">{p.symbol}</td>
-                      <td className="py-2 pr-4 text-muted">{p.asset_class}</td>
-                      <td className="py-2 pr-4 text-right text-fg">{p.quantity}</td>
-                      <td className="py-2 pr-4 text-right text-fg">
-                        {p.avg_cost_base?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                      </td>
-                      <td className="py-2 pr-4 text-right text-fg">
-                        {p.value?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                      </td>
-                      <td className="py-2 pr-2 text-center">
-                        <span
-                          className={`text-xs px-1 rounded ${
-                            p.value_basis === 'market'
-                              ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400'
-                              : 'bg-neutral-100 dark:bg-neutral-800 text-muted'
-                          }`}
-                        >
-                          {p.value_basis === 'market' ? 'M' : 'C'}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-4 text-right text-fg">
-                        {p.weight_pct?.toFixed(1)}%
-                      </td>
-                      <td
-                        className={`py-2 text-right text-sm ${
-                          p.realized_pnl_ytd_base >= 0
-                            ? 'text-green-600 dark:text-green-400'
-                            : 'text-red-500 dark:text-red-400'
-                        }`}
-                      >
-                        {p.realized_pnl_ytd_base >= 0 ? '+' : ''}
-                        {p.realized_pnl_ytd_base?.toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}
-                      </td>
-                      <td className="py-2 pl-4">
-                        <button
-                          onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
-                          title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker} — please verify before running` : undefined}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
-                        >
-                          Analyse →
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {positions.map((p) => {
+                    const isExpanded = expanded.has(p.symbol)
+                    const lots = p.lots ?? []
+                    return (
+                      <Fragment key={p.symbol}>
+                        <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
+                          <td className="py-2 w-6">
+                            <button
+                              onClick={() => toggleExpand(p.symbol)}
+                              aria-label={`Toggle ${p.symbol} details`}
+                              className="text-muted hover:text-fg transition-colors"
+                            >
+                              {isExpanded
+                                ? <ChevronDown size={14} />
+                                : <ChevronRight size={14} />
+                              }
+                            </button>
+                          </td>
+                          <td className="py-2 pr-4">
+                            <div className="font-medium text-fg">{p.name ?? p.symbol}</div>
+                            {p.name && (
+                              <div className="text-xs text-muted">{p.symbol}</div>
+                            )}
+                          </td>
+                          <td className="py-2 pr-4 text-muted">{p.asset_class}</td>
+                          <td className="py-2 pr-4 text-right text-fg">{p.quantity}</td>
+                          <td className="py-2 pr-4 text-right text-fg">
+                            {p.avg_cost_base?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          </td>
+                          <td className="py-2 pr-4 text-right text-fg">
+                            {p.value?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                          </td>
+                          <td className="py-2 pr-2 text-center">
+                            <span
+                              className={`text-xs px-1 rounded ${
+                                p.value_basis === 'market'
+                                  ? 'bg-accent/15 text-accent'
+                                  : 'bg-neutral-100 dark:bg-neutral-800 text-muted'
+                              }`}
+                            >
+                              {p.value_basis === 'market' ? 'M' : 'C'}
+                            </span>
+                          </td>
+                          <td className="py-2 pr-4 text-right text-fg">{p.weight_pct?.toFixed(1)}%</td>
+                          <td className={`py-2 text-right text-sm ${
+                            p.realized_pnl_ytd_base >= 0 ? 'text-positive' : 'text-negative'
+                          }`}>
+                            {p.realized_pnl_ytd_base >= 0 ? '+' : ''}
+                            {p.realized_pnl_ytd_base?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                          </td>
+                          <td className="py-2 pl-4">
+                            <button
+                              onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
+                              title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker} — please verify before running` : undefined}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
+                            >
+                              Analyse
+                              <ArrowRight size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr className="border-b border-border-neutral/60">
+                            <td colSpan={10} className="py-3 px-4 bg-neutral-50 dark:bg-neutral-900/50">
+                              <div
+                                data-testid={`detail-${p.symbol}`}
+                                className="flex flex-col gap-1.5 text-xs"
+                              >
+                                <div className="text-muted">
+                                  First bought:{' '}
+                                  <span className="text-fg">{p.first_bought ?? '—'}</span>
+                                </div>
+                                <div className="text-muted">
+                                  Unrealized P&L:{' '}
+                                  {p.unrealized_pnl_base == null
+                                    ? <span className="text-fg">— (cost basis)</span>
+                                    : <span className={
+                                        p.unrealized_pnl_base >= 0
+                                          ? 'text-green-600 dark:text-green-400'
+                                          : 'text-red-500 dark:text-red-400'
+                                      }>
+                                        {p.unrealized_pnl_base >= 0 ? '+' : ''}
+                                        {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                      </span>
+                                  }
+                                </div>
+                                <div className="mt-1">
+                                  {lots.length === 0
+                                    ? <span className="text-muted">No lot detail available.</span>
+                                    : lots.map((lot, i) => (
+                                        <div key={i} className="text-muted">
+                                          {lot.trade_dt} · {lot.quantity} @ {lot.price_native} {lot.currency}
+                                        </div>
+                                      ))
+                                  }
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
