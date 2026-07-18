@@ -107,6 +107,20 @@ def resolve_account_web(account_id: Optional[str] = None) -> Optional[str]:
     return None
 
 
+def latest_snapshot_date(account_id: str) -> Optional[str]:
+    """Most recent positions_snapshot date for the account, or None if no snapshot exists."""
+    try:
+        with ledger_store.open_db() as conn:
+            row = conn.execute(
+                "SELECT MAX(as_of_date) AS d FROM positions_snapshot WHERE account_id = ?",
+                (account_id,),
+            ).fetchone()
+    except Exception as exc:
+        logger.warning("latest_snapshot_date lookup failed: %s", exc)
+        return None
+    return row["d"] if row and row["d"] else None
+
+
 def build_portfolio_payload(
     account_id: Optional[str], as_of_date: Optional[str] = None
 ) -> dict:
@@ -129,6 +143,11 @@ def build_portfolio_payload(
     if account_id is None:
         return {"reconciled": False, "positions": [], "nav_eur": 0, "account_id": None}
 
+    # Resolve to the freshest stored snapshot: build_cycle_context's default
+    # rolls back to the last business day, which misses a weekend snapshot.
+    # None (no snapshot at all) falls through to that default.
+    if as_of_date is None:
+        as_of_date = latest_snapshot_date(account_id)
     ctx = build_cycle_context(account_id=account_id, as_of_date=as_of_date)
     prices = ctx.prices
 
