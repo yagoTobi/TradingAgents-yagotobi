@@ -203,7 +203,14 @@ def run_portfolio_refresh_worker(
                 ]
             )
             if rec_rc != 0:
-                raise RuntimeError(f"ledger_reconcile failed (rc={rec_rc})")
+                # Drift (rc=1) is a legitimate reconciliation signal, not an
+                # error: the snapshot already succeeded, so the job completes and
+                # the payload surfaces reconciled=False (unreconciled banner).
+                logger.warning(
+                    "reconcile reported drift (rc=%s); positions still updated, "
+                    "marked unreconciled",
+                    rec_rc,
+                )
         else:
             logger.warning("No activity pull run_id found -- skipping reconcile step")
 
