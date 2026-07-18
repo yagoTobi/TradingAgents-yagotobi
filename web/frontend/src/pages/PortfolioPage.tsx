@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback, Fragment, useRef } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, LoaderCircle,
-  ChevronRight, ChevronDown,
+  ChevronRight, ChevronDown, ArrowUpRight,
 } from 'lucide-react'
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import {
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
+  LineChart, Line, XAxis, YAxis, ReferenceLine,
+} from 'recharts'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -134,7 +137,7 @@ function relativeTime(isoDate: string): string {
 
 const POLL_INTERVAL_MS = 2000
 
-// ── TradingView chart helpers ─────────────────────────────────────────────────
+// ── TradingView helpers ───────────────────────────────────────────────────────
 
 // IBKR listing_exchange -> TradingView exchange prefix. Best-effort; unmapped -> null (fallback).
 const TV_EXCHANGE: Record<string, string> = {
@@ -151,51 +154,70 @@ function tvSymbol(symbol: string, listingExchange: string | null): string | null
   return ex ? `${ex}:${symbol}` : null
 }
 
-// smallest TradingView range covering the holding period
-function tvRange(firstBought: string | null): string {
-  if (!firstBought) return '12M'
-  const days = (Date.now() - new Date(firstBought).getTime()) / 86_400_000
-  if (days <= 31) return '1M'
-  if (days <= 93) return '3M'
-  if (days <= 186) return '6M'
-  if (days <= 372) return '12M'
-  if (days <= 1860) return '60M'
-  return 'ALL'
+function tvHref(symbol: string, listingExchange: string | null): string {
+  const sym = tvSymbol(symbol, listingExchange)
+  return sym
+    ? `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`
+    : `https://www.tradingview.com/symbols/${encodeURIComponent(symbol)}/`
 }
 
-function TradingViewChart({ tvSym, range }: { tvSym: string; range: string }) {
-  const ref = useRef<HTMLDivElement>(null)
+// ── Sparkline component ───────────────────────────────────────────────────────
+
+interface HistPoint { date: string; close: number }
+
+function Sparkline({ analystTicker, from, buyPrices }: {
+  analystTicker: string
+  from: string | null
+  buyPrices: number[]
+}) {
+  const [points, setPoints] = useState<HistPoint[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.innerHTML = ''
-    const script = document.createElement('script')
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'
-    script.async = true
-    script.type = 'text/javascript'
-    script.innerHTML = JSON.stringify({
-      symbol: tvSym,
-      range,
-      autosize: true,
-      interval: 'D',
-      theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-      style: '1',
-      hide_side_toolbar: true,
-      allow_symbol_change: false,
-      calendar: false,
-    })
-    el.appendChild(script)
-    return () => { el.innerHTML = '' }
-  }, [tvSym, range])
+    let alive = true
+    const qs = new URLSearchParams({ ticker: analystTicker })
+    if (from) qs.set('from', from)
+    fetch(`${API_BASE}/api/portfolio/history?${qs.toString()}`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setPoints(Array.isArray(d.points) ? d.points : []) })
+      .catch(() => { if (alive) { setFailed(true); setPoints([]) } })
+    return () => { alive = false }
+  }, [analystTicker, from])
+
+  if (points === null) return (
+    <div className="text-xs text-muted" data-testid="sparkline-loading">Loading chart…</div>
+  )
+  if (failed || points.length === 0) return (
+    <div className="text-xs text-muted" data-testid="sparkline-empty">No chart data available.</div>
+  )
+
+  const first = points[0].close
+  const last = points[points.length - 1].close
+  const lineColor = last >= first ? '#16a34a' : '#dc2626'
+  const axisTick = { fill: '#9ca3af', fontSize: 10 }
+  const levels = Array.from(new Set(buyPrices.filter((n) => Number.isFinite(n) && n > 0))).slice(0, 4)
+  const fmtDate = (d: string) => d?.slice(2, 7)
+
   return (
-    <div
-      className="tradingview-widget-container"
-      ref={ref}
-      style={{ height: 260 }}
-      data-testid="tv-chart"
-      data-tv-symbol={tvSym}
-      data-tv-range={range}
-    />
+    <div data-testid="sparkline">
+      <ResponsiveContainer width="100%" height={170}>
+        <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
+          <XAxis dataKey="date" tick={axisTick} tickFormatter={fmtDate} minTickGap={40} axisLine={false} tickLine={false} />
+          <YAxis tick={axisTick} domain={['auto', 'auto']} width={44} axisLine={false} tickLine={false}
+                 tickFormatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 0 })} />
+          <Tooltip
+            formatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            labelFormatter={(l) => String(l)}
+            contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)', fontSize: 12 }}
+          />
+          {levels.map((lvl, i) => (
+            <ReferenceLine key={i} y={lvl} stroke="#d97706" strokeDasharray="4 3" strokeWidth={1}
+              label={{ value: `buy ${lvl.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, position: 'insideTopRight', fill: '#d97706', fontSize: 9 }} />
+          ))}
+          <Line type="monotone" dataKey="close" stroke={lineColor} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   )
 }
 
@@ -446,42 +468,53 @@ export default function PortfolioPage() {
                             <td colSpan={10} className="py-3 px-4 bg-neutral-50 dark:bg-neutral-900/50">
                               <div
                                 data-testid={`detail-${p.symbol}`}
-                                className="flex flex-col gap-1.5 text-xs"
+                                className="flex flex-col md:flex-row gap-4 text-xs"
                               >
-                                <div className="text-muted">
-                                  First bought:{' '}
-                                  <span className="text-fg">{p.first_bought ?? '—'}</span>
+                                <div className="md:w-2/5 flex flex-col gap-1.5">
+                                  <div className="text-muted">
+                                    First bought:{' '}
+                                    <span className="text-fg">{p.first_bought ?? '—'}</span>
+                                  </div>
+                                  <div className="text-muted">
+                                    Unrealized P&L:{' '}
+                                    {p.unrealized_pnl_base == null
+                                      ? <span className="text-fg">— (cost basis)</span>
+                                      : <span className={
+                                          p.unrealized_pnl_base >= 0
+                                            ? 'text-green-600 dark:text-green-400'
+                                            : 'text-red-500 dark:text-red-400'
+                                        }>
+                                          {p.unrealized_pnl_base >= 0 ? '+' : ''}
+                                          {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                        </span>
+                                    }
+                                  </div>
+                                  <div className="mt-1">
+                                    {lots.length === 0
+                                      ? <span className="text-muted">No lot detail available.</span>
+                                      : lots.map((lot, i) => (
+                                          <div key={i} className="text-muted">
+                                            {lot.trade_dt} · {lot.quantity} @ {lot.price_native} {lot.currency}
+                                          </div>
+                                        ))
+                                    }
+                                  </div>
+                                  <a
+                                    href={tvHref(p.symbol, p.listing_exchange ?? null)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1 inline-flex items-center gap-1 text-accent hover:underline w-fit"
+                                  >
+                                    View on TradingView <ArrowUpRight className="w-3 h-3" />
+                                  </a>
                                 </div>
-                                <div className="text-muted">
-                                  Unrealized P&L:{' '}
-                                  {p.unrealized_pnl_base == null
-                                    ? <span className="text-fg">— (cost basis)</span>
-                                    : <span className={
-                                        p.unrealized_pnl_base >= 0
-                                          ? 'text-green-600 dark:text-green-400'
-                                          : 'text-red-500 dark:text-red-400'
-                                      }>
-                                        {p.unrealized_pnl_base >= 0 ? '+' : ''}
-                                        {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                                      </span>
-                                  }
+                                <div className="md:w-3/5 min-w-0">
+                                  <Sparkline
+                                    analystTicker={p.analyst_ticker}
+                                    from={p.first_bought ?? null}
+                                    buyPrices={(p.lots ?? []).map((l) => l.price_native)}
+                                  />
                                 </div>
-                                <div className="mt-1">
-                                  {lots.length === 0
-                                    ? <span className="text-muted">No lot detail available.</span>
-                                    : lots.map((lot, i) => (
-                                        <div key={i} className="text-muted">
-                                          {lot.trade_dt} · {lot.quantity} @ {lot.price_native} {lot.currency}
-                                        </div>
-                                      ))
-                                  }
-                                </div>
-                                {(() => {
-                                  const sym = tvSymbol(p.symbol, p.listing_exchange ?? null)
-                                  return sym
-                                    ? <div className="mt-3"><TradingViewChart tvSym={sym} range={tvRange(p.first_bought ?? null)} /></div>
-                                    : <div className="mt-3 text-xs text-muted">Chart unavailable for this listing.</div>
-                                })()}
                               </div>
                             </td>
                           </tr>

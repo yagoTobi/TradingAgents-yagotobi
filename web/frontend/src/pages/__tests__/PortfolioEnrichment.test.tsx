@@ -13,6 +13,11 @@ vi.mock('recharts', () => ({
   Cell: () => null,
   Tooltip: () => null,
   Legend: () => null,
+  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Line: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  ReferenceLine: () => null,
 }))
 
 beforeEach(() => {
@@ -90,10 +95,19 @@ const ENRICHED_PORTFOLIO = {
 }
 
 function stubFetch(portfolio = ENRICHED_PORTFOLIO) {
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => portfolio } as Response),
-  )
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
+    const u = String(url)
+    if (u.includes('/api/portfolio/history')) {
+      return Promise.resolve({ ok: true, json: async () => ({ ticker: '', points: [] }) })
+    }
+    if (u.includes('/api/portfolio/refresh')) {
+      return Promise.resolve({ ok: true, json: async () => ({ available: false }) })
+    }
+    if (u.includes('/api/portfolio')) {
+      return Promise.resolve({ ok: true, json: async () => portfolio })
+    }
+    return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+  }))
 }
 
 describe('PortfolioEnrichment', () => {

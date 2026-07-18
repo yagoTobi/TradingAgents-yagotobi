@@ -13,6 +13,11 @@ vi.mock('recharts', () => ({
   Cell: () => null,
   Tooltip: () => null,
   Legend: () => null,
+  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Line: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  ReferenceLine: () => null,
 }))
 
 beforeEach(() => {
@@ -79,11 +84,26 @@ const CHART_PORTFOLIO = {
   ],
 }
 
-function stubFetch(portfolio = CHART_PORTFOLIO) {
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => portfolio } as Response),
-  )
+function stubFetch(
+  portfolio = CHART_PORTFOLIO,
+  historyPoints: { date: string; close: number }[] = [
+    { date: '2025-11-18', close: 420 },
+    { date: '2026-07-18', close: 450 },
+  ],
+) {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
+    const u = String(url)
+    if (u.includes('/api/portfolio/history')) {
+      return Promise.resolve({ ok: true, json: async () => ({ ticker: '', points: historyPoints }) })
+    }
+    if (u.includes('/api/portfolio/refresh')) {
+      return Promise.resolve({ ok: true, json: async () => ({ available: false }) })
+    }
+    if (u.includes('/api/portfolio')) {
+      return Promise.resolve({ ok: true, json: async () => portfolio })
+    }
+    return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+  }))
 }
 
 describe('PortfolioChart', () => {
@@ -97,48 +117,48 @@ describe('PortfolioChart', () => {
     expect(theadRow.className).toContain('top-0')
   })
 
-  it('no chart when collapsed', async () => {
+  it('no sparkline when collapsed', async () => {
     stubFetch()
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
-    expect(screen.queryByTestId('tv-chart')).toBeNull()
+    expect(screen.queryByTestId('sparkline')).toBeNull()
+    expect(screen.queryByTestId('sparkline-loading')).toBeNull()
+    expect(screen.queryByTestId('sparkline-empty')).toBeNull()
   })
 
-  it('chart mounts on expand for mapped symbol', async () => {
+  it('sparkline renders on expand for mapped symbol', async () => {
     stubFetch()
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: /toggle msft details/i }))
 
-    await waitFor(() => expect(screen.getByTestId('tv-chart')).toBeInTheDocument())
-    const chart = screen.getByTestId('tv-chart')
-    expect(chart.getAttribute('data-tv-symbol')).toBe('NASDAQ:MSFT')
-    expect(chart.getAttribute('data-tv-range')).toMatch(/^(1M|3M|6M|12M|60M|ALL)$/)
+    await waitFor(() => expect(screen.getByTestId('sparkline')).toBeInTheDocument())
   })
 
-  it('fallback for unmapped exchange', async () => {
-    stubFetch()
+  it('sparkline empty state for unmapped exchange with no history', async () => {
+    stubFetch(CHART_PORTFOLIO, [])
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('SOME GETTEX FUND')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: /toggle xmk9 details/i }))
 
     await waitFor(() => expect(screen.getByTestId('detail-XMK9')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('sparkline-empty')).toBeInTheDocument())
     expect(screen.queryByTestId('tv-chart')).toBeNull()
-    expect(screen.getByText('Chart unavailable for this listing.')).toBeInTheDocument()
+    expect(screen.queryByText('Chart unavailable for this listing.')).toBeNull()
   })
 
-  it('chart unmounts on collapse', async () => {
+  it('sparkline unmounts on collapse', async () => {
     stubFetch()
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
 
     const toggleBtn = screen.getByRole('button', { name: /toggle msft details/i })
     fireEvent.click(toggleBtn)
-    await waitFor(() => expect(screen.getByTestId('tv-chart')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('sparkline')).toBeInTheDocument())
 
     fireEvent.click(toggleBtn)
-    await waitFor(() => expect(screen.queryByTestId('tv-chart')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('sparkline')).toBeNull())
   })
 })
