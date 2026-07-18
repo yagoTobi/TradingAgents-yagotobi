@@ -238,6 +238,10 @@ web/frontend/node_modules/
 web/frontend/dist/
 web/frontend/.vite/
 web/frontend/*.log
+web/frontend/test-results/
+web/frontend/playwright-report/
+web/frontend/blob-report/
+web/frontend/.playwright/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
