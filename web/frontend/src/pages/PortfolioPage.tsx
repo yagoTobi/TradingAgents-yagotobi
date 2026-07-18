@@ -783,7 +783,7 @@ export default function PortfolioPage() {
         </div>
       )}
 
-      <div className="flex-1 overflow-auto px-6 py-4">
+      <div className="flex-1 overflow-auto px-6 pb-4">
         {portfolioLoading && !portfolio && (
           <p className="text-muted text-sm flex items-center gap-2">
             <LoaderCircle size={14} className="animate-spin text-muted" />
@@ -804,7 +804,7 @@ export default function PortfolioPage() {
               </p>
             </div>
           ) : (
-            <div className="animate-fade-in motion-reduce:animate-none">
+            <div className="pt-4 animate-fade-in motion-reduce:animate-none">
               {pieData.length > 0 && (
                 <AllocationPie data={pieData} heading={pieHeading} />
               )}
