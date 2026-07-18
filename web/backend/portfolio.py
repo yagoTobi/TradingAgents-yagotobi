@@ -482,3 +482,42 @@ def build_portfolio_payload(
         "allocation_by_asset_class": allocation_list,
         "allocation_by_sector": allocation_by_sector,
     }
+
+
+# ── Daily close-price history (feat-portfolio-history-backend) ────────────────
+# Powers the frontend sparkline (first_bought -> today). Process-wide cache keyed
+# by (TICKER.upper(), from_date) with a 15-min TTL; like the price/sector caches
+# it is intentionally web-safe — every failure path degrades to [] (never 500).
+_HISTORY_TTL_S = 900.0
+_HISTORY_CACHE: dict[tuple[str, str], tuple[list[dict], float]] = {}  # (TICKER, from) -> (points, expires_at)
+
+
+def fetch_price_history(analyst_ticker: str, from_date: Optional[str] = None) -> list[dict]:
+    """Daily [{date, close}] for analyst_ticker from `from_date`..today. [] on any failure (web-safe)."""
+    import datetime, time
+    if from_date is None:
+        from_date = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
+    key = (analyst_ticker.upper(), from_date)
+    hit = _HISTORY_CACHE.get(key)
+    now = time.monotonic()
+    if hit is not None and hit[1] > now:
+        return hit[0]
+    points: list[dict] = []
+    try:
+        from tradingagents.dataflows.stockstats_utils import load_ohlcv
+        import pandas as pd
+        today = datetime.date.today().isoformat()
+        df = load_ohlcv(analyst_ticker, today)
+        if df is not None and not df.empty and "Close" in df.columns and "Date" in df.columns:
+            frm = pd.to_datetime(from_date)
+            sub = df[df["Date"] >= frm]
+            points = [
+                {"date": pd.to_datetime(d).strftime("%Y-%m-%d"), "close": round(float(c), 4)}
+                for d, c in zip(sub["Date"], sub["Close"])
+                if pd.notna(c)
+            ]
+    except Exception as exc:   # NoMarketDataError, network, parse — all degrade to []
+        logger.warning("fetch_price_history failed for %s: %s", analyst_ticker, exc)
+        points = []
+    _HISTORY_CACHE[key] = (points, now + _HISTORY_TTL_S)
+    return points

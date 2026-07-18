@@ -16,10 +16,10 @@ import asyncio
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
-from .portfolio import build_portfolio_payload, resolve_account_web
+from .portfolio import build_portfolio_payload, fetch_price_history, resolve_account_web
 from .portfolio_refresh import (
     is_refresh_available,
     refresh_job_store,
@@ -114,3 +114,22 @@ async def get_refresh_status(job_id: str):
         "created_at": job.created_at,
         "completed_at": job.completed_at,
     }
+
+
+@router.get("/portfolio/history")
+async def get_portfolio_history(
+    request: Request, ticker: str, from_: Optional[str] = Query(None, alias="from")
+):
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+    try:
+        points = await asyncio.wait_for(
+            loop.run_in_executor(executor, fetch_price_history, ticker, from_),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        points = []
+    except Exception as e:
+        logger.warning("history endpoint error: %s", e)
+        points = []
+    return {"ticker": ticker, "from": from_, "points": points}
