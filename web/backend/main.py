@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
@@ -26,9 +27,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="TradingAgents Web API", lifespan=lifespan)
 
+_DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:5174,http://localhost:4173"
+_allowed_origins = os.environ.get("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[o.strip() for o in _allowed_origins if o.strip()],
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )

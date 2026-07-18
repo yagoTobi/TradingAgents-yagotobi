@@ -1,0 +1,210 @@
+"""Portfolio refresh worker: Flex pull -> snapshot -> reconcile chain.
+
+Triggered by ``POST /api/portfolio/refresh``. The (blocking, DB-touching)
+pull->snapshot->reconcile chain runs on the shared portfolio ThreadPoolExecutor
+so the event loop is never blocked, and progress is tracked in a tiny in-memory
+``RefreshJobStore`` (a deliberately simpler thing than ``job_manager.JobManager``
+-- no asyncio queue, no SSE, no request model).
+
+Security contract: the IBKR Flex token is NEVER logged, printed, or returned in
+any response. Availability is reported only as a boolean + a token-free reason
+string; each pull step reads the token itself via its own config/env lookup.
+"""
+
+from __future__ import annotations
+
+import datetime
+import logging
+import os
+import time
+import uuid
+from typing import Optional
+
+from tradingagents.default_config import DEFAULT_CONFIG
+
+logger = logging.getLogger(__name__)
+
+# -- availability check ------------------------------------------------------
+
+
+def is_refresh_available() -> tuple[bool, str]:
+    """Return (available, reason). Token + at least one query ID must be set.
+
+    The token value itself is never included in the returned reason string.
+    """
+    token = DEFAULT_CONFIG.get("ibkr_flex_token") or os.environ.get("IBKR_FLEX_TOKEN")
+    tcf = DEFAULT_CONFIG.get("ibkr_flex_query_id_tcf") or os.environ.get(
+        "IBKR_FLEX_QUERY_ID_TCF"
+    )
+    activity = DEFAULT_CONFIG.get("ibkr_flex_query_id_activity_daily") or os.environ.get(
+        "IBKR_FLEX_QUERY_ID_ACTIVITY_DAILY"
+    )
+    if not token:
+        return False, "IBKR_FLEX_TOKEN not configured"
+    if not tcf and not activity:
+        return (
+            False,
+            "No Flex query IDs configured "
+            "(IBKR_FLEX_QUERY_ID_TCF or IBKR_FLEX_QUERY_ID_ACTIVITY_DAILY)",
+        )
+    return True, ""
+
+
+# -- in-memory job store -----------------------------------------------------
+
+
+class RefreshJob:
+    """A single refresh job's lifecycle state. Status: queued|running|done|error."""
+
+    def __init__(self, job_id: str):
+        self.job_id = job_id
+        self.status = "queued"
+        self.error: Optional[str] = None
+        self.created_at = time.time()
+        self.completed_at: Optional[float] = None
+
+
+class RefreshJobStore:
+    """In-memory store of refresh jobs. Per-replica, non-persistent by design."""
+
+    def __init__(self) -> None:
+        self._jobs: dict[str, RefreshJob] = {}
+
+    def create(self) -> RefreshJob:
+        job = RefreshJob(str(uuid.uuid4()))
+        self._jobs[job.job_id] = job
+        return job
+
+    def get(self, job_id: str) -> Optional[RefreshJob]:
+        return self._jobs.get(job_id)
+
+    def set_running(self, job_id: str) -> None:
+        j = self._jobs.get(job_id)
+        if j:
+            j.status = "running"
+
+    def set_done(self, job_id: str) -> None:
+        j = self._jobs.get(job_id)
+        if j:
+            j.status = "done"
+            j.completed_at = time.time()
+
+    def set_error(self, job_id: str, msg: str) -> None:
+        j = self._jobs.get(job_id)
+        if j:
+            j.status = "error"
+            j.error = msg
+            j.completed_at = time.time()
+
+
+# -- module-level store (singleton, accessed from router) --------------------
+
+refresh_job_store = RefreshJobStore()
+
+
+# -- worker ------------------------------------------------------------------
+
+
+def run_portfolio_refresh_worker(
+    job_id: str,
+    store: RefreshJobStore,
+    account_id: Optional[str],
+    as_of: Optional[str],
+) -> None:
+    """Runs on a thread. Executes pull -> snapshot -> reconcile.
+
+    Mirrors ``cli/ledger.py`` cmd_refresh: each step is a self-contained
+    ``main(argv)`` call that logs through its own logger. The token value is
+    never logged or surfaced -- only step return codes and token-free messages.
+    """
+    from tradingagents.storage import ledger_pull as _pull_mod
+    from tradingagents.storage import ledger_snapshot as _snap_mod
+    from tradingagents.storage import ledger_reconcile as _rec_mod
+    from tradingagents.storage import ledger_store
+
+    store.set_running(job_id)
+    try:
+        if as_of is None:
+            as_of = datetime.date.today().isoformat()
+
+        # 1. Pull TCF
+        tcf_rc = _pull_mod.main(["--kind", "tcf"])
+        if tcf_rc != 0:
+            raise RuntimeError(f"ledger_pull tcf failed (rc={tcf_rc})")
+
+        # 2. Pull Activity-Daily
+        activity_rc = _pull_mod.main(["--kind", "activity-daily"])
+        if activity_rc != 0:
+            raise RuntimeError(f"ledger_pull activity-daily failed (rc={activity_rc})")
+
+        # 3. Resolve account_id if not passed
+        if not account_id:
+            try:
+                with ledger_store.open_db() as conn:
+                    row = conn.execute(
+                        "SELECT account_id FROM ledger_trades "
+                        "GROUP BY account_id ORDER BY COUNT(*) DESC LIMIT 1"
+                    ).fetchone()
+                account_id = row["account_id"] if row else None
+            except Exception as exc:
+                logger.warning("account_id DB inference failed: %s", exc)
+        if not account_id:
+            raise RuntimeError("account_id unresolvable -- run a Flex pull first")
+
+        # 4. Snapshot
+        snap_rc = _snap_mod.main(["--account", account_id, "--as-of", as_of])
+        if snap_rc != 0:
+            raise RuntimeError(f"ledger_snapshot failed (rc={snap_rc})")
+
+        # 5. Find latest activity pull run_id.
+        # NOTE: flex_pulls.status is 'ok' on success (see FlexPullResult.status
+        # default + the parsers), which is what cli.ledger._latest_activity_pull_run_id
+        # matches on -- NOT 'SUCCESS'. Using the wrong literal here silently skips
+        # reconcile forever.
+        daily_qid_raw = DEFAULT_CONFIG.get(
+            "ibkr_flex_query_id_activity_daily"
+        ) or os.environ.get("IBKR_FLEX_QUERY_ID_ACTIVITY_DAILY")
+        try:
+            daily_qid = int(daily_qid_raw) if daily_qid_raw else None
+        except ValueError:
+            daily_qid = None
+
+        run_id: Optional[str] = None
+        try:
+            with ledger_store.open_db() as conn:
+                q = "SELECT run_id FROM flex_pulls WHERE status = 'ok'"
+                params: list = []
+                if daily_qid is not None:
+                    q += " AND query_id = ?"
+                    params.append(daily_qid)
+                else:
+                    q += " AND query_id != 0"
+                q += " ORDER BY pulled_at DESC LIMIT 1"
+                row = conn.execute(q, params).fetchone()
+                run_id = row["run_id"] if row else None
+        except Exception as e:
+            logger.warning("Could not find latest activity pull run_id: %s", e)
+
+        # 6. Reconcile (skip gracefully if no activity pull found)
+        if run_id:
+            rec_rc = _rec_mod.main(
+                [
+                    "--account",
+                    account_id,
+                    "--as-of",
+                    as_of,
+                    "--from-pull",
+                    run_id,
+                ]
+            )
+            if rec_rc != 0:
+                raise RuntimeError(f"ledger_reconcile failed (rc={rec_rc})")
+        else:
+            logger.warning("No activity pull run_id found -- skipping reconcile step")
+
+        store.set_done(job_id)
+
+    except Exception as exc:
+        msg = f"{type(exc).__name__}: {exc}"
+        logger.exception("Portfolio refresh worker failed: %s", msg)
+        store.set_error(job_id, msg)

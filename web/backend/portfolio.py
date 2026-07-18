@@ -9,9 +9,14 @@ request):
   returns ``None`` so the handler can degrade to an empty payload instead of a
   500. Do not reuse ``_resolve_account`` here — it raises ``typer.Exit``.
 
-- ``build_portfolio_payload`` — T1 stub. Assembles the cycle context and returns
-  a minimal payload shape. Valuation (nav_eur, positions, allocation) is filled
-  in T2; for now those ship as zeros/empties.
+- ``build_portfolio_payload`` — assembles the cycle context and computes the
+  full valuation payload: per-position market/cost value, NAV (the sum of those
+  values, NOT the cost-only ``PortfolioContext.nav_eur`` proxy), weights,
+  allocation-by-asset-class, and the ``nav_basis`` market/cost/mixed flag. Each
+  position also carries a yfinance-safe ``analyst_ticker`` +
+  ``ticker_unverified`` flag from ``map_analyst_ticker`` (T3). The three
+  reconciliation states (no positions, unreconciled, reconciled) surface
+  through ``reconciled`` + the (possibly empty) ``positions`` list.
 """
 
 from __future__ import annotations
@@ -24,6 +29,47 @@ from tradingagents.cycle.context import build_cycle_context
 from tradingagents.storage import ledger_store
 
 logger = logging.getLogger(__name__)
+
+
+# IBKR listing_exchange → yfinance suffix table.
+# Source: yfinance exchange documentation + IBKR listingExchange XML attribute values.
+_EXCHANGE_SUFFIX: dict[str, str] = {
+    # European exchanges
+    "XETRA":   ".DE",
+    "IBIS":    ".DE",   # Frankfurt/IBIS = same yfinance suffix
+    "AEB":     ".AS",   # Amsterdam - Euronext Amsterdam
+    "AMS":     ".AS",   # Amsterdam variant
+    "LSE":     ".L",    # London Stock Exchange
+    "LSEETF":  ".L",    # LSE ETF segment
+    "SBF":     ".PA",   # Paris - Euronext Paris
+    "BVME":    ".MI",   # Milan - Borsa Italiana
+    "EBS":     ".SW",   # Switzerland - SIX Swiss Exchange
+    # US exchanges - no suffix in yfinance
+    "NYSE":     "",
+    "NASDAQ":   "",
+    "ARCA":     "",     # NYSE Arca (ETFs)
+    "BATS":     "",     # BATS exchange
+    "AMEX":     "",
+    "US":       "",     # generic US
+}
+
+
+def map_analyst_ticker(symbol: str, listing_exchange: Optional[str]) -> tuple[str, bool]:
+    """Map an IBKR symbol + listingExchange to a yfinance-safe (analyst_ticker, ticker_unverified).
+
+    Returns (symbol + suffix, False) for known exchanges.
+    Returns (symbol, True) for unknown or missing exchange codes — callers
+    should surface a 'verify ticker' caveat to the user.
+
+    Does NOT call normalize_symbol() — that function handles crypto/forex
+    aliases; this function handles EU/US exchange suffix routing only.
+    """
+    if listing_exchange is None:
+        return symbol, True
+    suffix = _EXCHANGE_SUFFIX.get(listing_exchange.upper())
+    if suffix is None:
+        return symbol, True   # unknown exchange — pass through, flag as unverified
+    return f"{symbol}{suffix}", False
 
 
 def resolve_account_web(account_id: Optional[str] = None) -> Optional[str]:
@@ -64,24 +110,104 @@ def resolve_account_web(account_id: Optional[str] = None) -> Optional[str]:
 def build_portfolio_payload(
     account_id: Optional[str], as_of_date: Optional[str] = None
 ) -> dict:
-    """Assemble the /api/portfolio payload. T1 stub — valuation lands in T2.
+    """Assemble the /api/portfolio payload with full valuation.
 
     ``account_id is None`` (unresolvable account) returns the graceful empty
-    payload. Otherwise the cycle context is built and its reconciliation +
-    as-of date are surfaced; nav/positions/allocation ship empty until T2.
+    payload. Otherwise each position is valued at ``price × quantity`` for priced
+    STK/ETF; funds and unfetched symbols fall back to cost basis. ``nav_eur`` is
+    the sum of those per-position values and is the weight denominator — it is
+    deliberately NOT ``PortfolioContext.nav_eur`` (a cost-only proxy).
+
+    The three reconciliation states surface through ``reconciled`` + the
+    ``positions`` list: no positions -> ``positions=[]`` + ``reconciled=False``;
+    unreconciled -> ``positions!=[]`` + ``reconciled=False``; reconciled ->
+    ``positions!=[]`` + ``reconciled=True``.
 
     Runs on a worker thread (offloaded by the router) because
     ``build_cycle_context`` touches the ledger DB synchronously.
     """
     if account_id is None:
         return {"reconciled": False, "positions": [], "nav_eur": 0, "account_id": None}
+
     ctx = build_cycle_context(account_id=account_id, as_of_date=as_of_date)
+    prices = ctx.prices
+
+    valued_positions: list[dict] = []
+    for p in ctx.portfolio.positions:
+        symbol = p["symbol"]
+        asset_class = p["asset_class"]
+        quantity = float(p.get("quantity") or 0.0)
+        total_cost = float(p.get("total_cost_basis_base") or 0.0)
+
+        price = prices.get(symbol, asset_class)
+        if price is not None and quantity != 0:
+            value = price * quantity
+            value_basis = "market"
+        else:
+            value = total_cost
+            value_basis = "cost"
+
+        analyst_ticker, ticker_unverified = map_analyst_ticker(
+            symbol, p.get("listing_exchange")
+        )
+
+        valued_positions.append(
+            {
+                "symbol": symbol,
+                "asset_class": asset_class,
+                "currency": p.get("currency"),
+                "listing_exchange": p.get("listing_exchange"),
+                "quantity": quantity,
+                "avg_cost_base": float(p.get("avg_cost_base") or 0.0),
+                "value": value,
+                "value_basis": value_basis,
+                "weight_pct": 0.0,
+                "realized_pnl_ytd_base": float(p.get("realized_pnl_ytd_base") or 0.0),
+                "analyst_ticker": analyst_ticker,
+                "ticker_unverified": ticker_unverified,
+            }
+        )
+
+    nav_eur = sum(vp["value"] for vp in valued_positions)
+
+    if not valued_positions:
+        nav_basis = "cost"
+    else:
+        market_count = sum(
+            1 for vp in valued_positions if vp["value_basis"] == "market"
+        )
+        if market_count == len(valued_positions):
+            nav_basis = "market"
+        elif market_count == 0:
+            nav_basis = "cost"
+        else:
+            nav_basis = "mixed"
+
+    for vp in valued_positions:
+        vp["weight_pct"] = (
+            round(vp["value"] / nav_eur * 100, 4) if nav_eur != 0 else 0.0
+        )
+
+    allocation: dict[str, float] = {}
+    for vp in valued_positions:
+        allocation[vp["asset_class"]] = (
+            allocation.get(vp["asset_class"], 0.0) + vp["value"]
+        )
+    allocation_list = [
+        {
+            "asset_class": ac,
+            "value": round(v, 4),
+            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+        }
+        for ac, v in sorted(allocation.items())
+    ]
+
     return {
         "reconciled": ctx.reconciled,
         "account_id": account_id,
         "as_of_date": ctx.portfolio.as_of_date,
-        "nav_eur": 0,         # T2 fills this
-        "nav_basis": "cost",  # T2 fills this
-        "positions": [],      # T2 fills this
-        "allocation_by_asset_class": [],  # T2 fills this
+        "nav_eur": round(nav_eur, 4),
+        "nav_basis": nav_basis,
+        "positions": valued_positions,
+        "allocation_by_asset_class": allocation_list,
     }

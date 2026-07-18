@@ -16,10 +16,15 @@ import asyncio
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from .portfolio import build_portfolio_payload, resolve_account_web
+from .portfolio_refresh import (
+    is_refresh_available,
+    refresh_job_store,
+    run_portfolio_refresh_worker,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -57,3 +62,55 @@ async def get_portfolio(request: Request, account_id: Optional[str] = None):
                 "account_id": None,
             },
         )
+
+
+# ── Flex refresh (cockpit-m2 T9) ─────────────────────────────────────────────
+# Static /portfolio/refresh paths only; no /portfolio/{param} wildcard exists in
+# this file, so route ordering can never shadow them.
+
+
+@router.get("/portfolio/refresh")
+async def get_refresh_availability():
+    """Report whether Flex refresh is configured. Never 500/404; the reason is token-free."""
+    available, reason = is_refresh_available()
+    return {"available": available, "reason": reason}
+
+
+@router.post("/portfolio/refresh")
+async def trigger_portfolio_refresh(request: Request, account_id: Optional[str] = None):
+    """Queue a background Flex pull → snapshot → reconcile. Returns 200 {available:false} when unconfigured."""
+    available, reason = is_refresh_available()
+    if not available:
+        return JSONResponse(
+            status_code=200, content={"available": False, "reason": reason}
+        )
+
+    resolved_account = resolve_account_web(account_id)
+    job = refresh_job_store.create()
+
+    executor = request.app.state.portfolio_executor
+    as_of_defaults_to_today = None
+    executor.submit(
+        run_portfolio_refresh_worker,
+        job.job_id,
+        refresh_job_store,
+        resolved_account,
+        as_of_defaults_to_today,
+    )
+
+    return {"job_id": job.job_id, "status": job.status, "available": True}
+
+
+@router.get("/portfolio/refresh/{job_id}")
+async def get_refresh_status(job_id: str):
+    """Poll a refresh job's status; 404 if the job_id is unknown."""
+    job = refresh_job_store.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Refresh job not found")
+    return {
+        "job_id": job.job_id,
+        "status": job.status,
+        "error": job.error,
+        "created_at": job.created_at,
+        "completed_at": job.completed_at,
+    }
