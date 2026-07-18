@@ -32,6 +32,7 @@ dependencies = [
     "finnhub-python>=2.4.20",
     "feedparser>=6.0.11",
     "praw>=7.7.1",
+    "youtube-transcript-api==1.2.4",
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.34.0",
     "sse-starlette>=2.1.0",

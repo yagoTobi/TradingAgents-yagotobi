@@ -25,6 +25,11 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "TRADINGAGENTS_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "TRADINGAGENTS_ANTHROPIC_EFFORT":        "anthropic_effort",
+    # News/transcripts — transcript fetch retry/backoff policy (cockpit M3).
+    "TRADINGAGENTS_TRANSCRIPT_MAX_ATTEMPTS":          "transcript_max_attempts",
+    "TRADINGAGENTS_TRANSCRIPT_BACKOFF_BASE_SECONDS":  "transcript_backoff_base_seconds",
+    "TRADINGAGENTS_TRANSCRIPT_BACKOFF_CAP_SECONDS":   "transcript_backoff_cap_seconds",
+    "TRADINGAGENTS_TRANSCRIPT_FETCH_TIMEOUT_SECONDS": "transcript_fetch_timeout_seconds",
 }
 
 
@@ -129,6 +134,14 @@ DEFAULT_CONFIG = _apply_env_overrides({
     "news_article_limit": 20,             # max articles per ticker (ticker-news)
     "global_news_article_limit": 10,      # max articles for global/macro news
     "global_news_lookback_days": 7,       # macro news lookback window
+    # Transcript fetch retry/backoff (cockpit M3). Full-jitter exponential
+    # backoff: wait for attempt n is uniform(0, min(cap, base * 2**(n-1))). A
+    # still-retryable status that reaches max_attempts is forced terminal.
+    # Env-overridable via TRADINGAGENTS_TRANSCRIPT_* (int coercion).
+    "transcript_max_attempts": 5,
+    "transcript_backoff_base_seconds": 2,
+    "transcript_backoff_cap_seconds": 3600,
+    "transcript_fetch_timeout_seconds": 30,
     # Search queries used by get_global_news for macro headlines. Extend or
     # replace to broaden geographic / sector coverage.
     "global_news_queries": [
