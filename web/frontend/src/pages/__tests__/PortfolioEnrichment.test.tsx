@@ -60,6 +60,8 @@ const ENRICHED_PORTFOLIO = {
       ticker_unverified: false,
       unrealized_pnl_base: 1234.56,
       first_bought: '2025-11-18',
+      instrument_key: 'US5949181045',
+      subcategory: { id: 1, label: 'Global Core Equity', color_hex: '#3b82f6' },
       lots: [
         { trade_dt: '2025-11-18', quantity: 51.02, price_native: 489.99, currency: 'USD' },
       ],
@@ -80,6 +82,8 @@ const ENRICHED_PORTFOLIO = {
       ticker_unverified: false,
       unrealized_pnl_base: null,
       first_bought: '2025-12-01',
+      instrument_key: 'IE00B3RBWM25',
+      subcategory: { id: 2, label: 'Global Diversified ETF', color_hex: '#10b981' },
       lots: [
         { trade_dt: '2025-12-01', quantity: 10, price_native: 99.50, currency: 'EUR' },
       ],
@@ -93,11 +97,18 @@ const ENRICHED_PORTFOLIO = {
     { asset_class: 'STK', value: 82000, weight_pct: 82.0 },
     { asset_class: 'ETF', value: 18000, weight_pct: 18.0 },
   ],
+  allocation_by_subcategory: [
+    { id: 1, label: 'Global Core Equity', color_hex: '#3b82f6', value: 82000, weight_pct: 82.0 },
+    { id: 2, label: 'Global Diversified ETF', color_hex: '#10b981', value: 18000, weight_pct: 18.0 },
+  ],
 }
 
 function stubFetch(portfolio = ENRICHED_PORTFOLIO) {
   vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
     const u = String(url)
+    if (u.includes('/api/portfolio/subcategories')) {
+      return Promise.resolve({ ok: true, json: async () => ({ subcategories: [] }) })
+    }
     if (u.includes('/api/portfolio/history')) {
       return Promise.resolve({ ok: true, json: async () => ({ ticker: '', points: [] }) })
     }
@@ -121,11 +132,11 @@ describe('PortfolioEnrichment', () => {
     expect(screen.getByText('VWCE')).toBeInTheDocument()
   })
 
-  it('pie uses sector heading', async () => {
+  it('pie uses subcategory heading when allocation_by_subcategory present', async () => {
     stubFetch()
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() =>
-      expect(screen.getByText(/allocation by sector/i)).toBeInTheDocument()
+      expect(screen.getByText(/allocation by subcategory/i)).toBeInTheDocument()
     )
   })
 
