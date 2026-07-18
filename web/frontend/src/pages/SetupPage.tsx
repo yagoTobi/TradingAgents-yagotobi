@@ -54,7 +54,7 @@ export default function SetupPage() {
   return (
     <>
       {error && (
-        <div className="fixed top-4 right-4 bg-red-900 border border-red-600 text-red-200 text-sm px-4 py-2 rounded font-mono z-50">
+        <div className="fixed top-4 right-4 bg-negative/10 border border-negative/40 text-negative backdrop-blur text-sm px-4 py-2 rounded-md shadow-lg font-mono z-50 animate-slide-up-fade motion-reduce:animate-none">
           {error}
         </div>
       )}

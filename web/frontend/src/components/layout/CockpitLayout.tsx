@@ -1,13 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Sun, Moon, BarChart2, Bot, BookOpen } from 'lucide-react'
+import { Sun, Moon, BarChart2, Bot, BookOpen, TrendingUp } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
-    'flex items-center gap-2.5 px-3 py-2 text-sm rounded-md transition-colors',
+    'flex items-center gap-2.5 px-3 py-2 text-sm rounded-md transition-all duration-200',
     isActive
       ? 'bg-accent/10 text-accent font-medium border-l-2 border-accent pl-[10px]'
-      : 'text-muted hover:text-fg hover:bg-neutral-100 dark:hover:bg-neutral-800 border-l-2 border-transparent pl-[10px]',
+      : 'text-muted hover:text-fg hover:bg-fg/5 border-l-2 border-transparent pl-[10px]',
   ].join(' ')
 
 export default function CockpitLayout() {
@@ -18,7 +18,8 @@ export default function CockpitLayout() {
       {/* Left sidebar */}
       <aside className="w-52 flex flex-col border-r border-border-neutral bg-surface shrink-0">
         {/* Brand */}
-        <div className="px-4 py-4 border-b border-border-neutral shrink-0">
+        <div className="flex items-center gap-2 px-4 py-4 border-b border-border-neutral shrink-0">
+          <TrendingUp size={16} className="text-accent shrink-0" />
           <span className="text-sm font-semibold text-fg">TradingAgents</span>
         </div>
 
@@ -43,7 +44,7 @@ export default function CockpitLayout() {
           <button
             onClick={() => setTheme(effectiveTheme === 'dark' ? 'light' : 'dark')}
             aria-label="Toggle theme"
-            className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md text-muted hover:text-fg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md text-muted hover:text-fg hover:bg-fg/5 transition-all duration-200"
           >
             {effectiveTheme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             <span>{effectiveTheme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
@@ -52,7 +53,7 @@ export default function CockpitLayout() {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
+      <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-bg">
         <Outlet />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Sparkles } from 'lucide-react'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -49,26 +50,27 @@ export default function PoweredByBadge({ variant = 'chip' }: Props) {
 
   if (variant === 'hero') {
     return (
-      <div className="inline-flex items-center gap-2 text-[11px] font-mono text-gray-400 border border-gray-700 rounded px-3 py-1.5 bg-gray-900/60">
-        <span className="text-gray-500">Powered by</span>
-        <span className="text-cyan-300 font-bold">{providerLabel}</span>
-        <span className="text-gray-600">·</span>
-        <span className="text-gray-200">{deep}</span>
-        <span className="text-gray-600">+</span>
-        <span className="text-gray-300">{quick}</span>
+      <div className="inline-flex items-center gap-2 text-[11px] font-mono text-muted border border-border-neutral rounded px-3 py-1.5 bg-surface/60">
+        <Sparkles size={12} className="shrink-0 text-info" />
+        <span>Powered by</span>
+        <span className="text-info font-bold">{providerLabel}</span>
+        <span className="text-muted/60">·</span>
+        <span className="text-fg">{deep}</span>
+        <span className="text-muted/60">+</span>
+        <span className="text-fg/80">{quick}</span>
       </div>
     )
   }
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-[10px] font-mono text-gray-400"
+      className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted"
       title={`Deep: ${defaults.deep_think_llm} · Quick: ${defaults.quick_think_llm}`}
     >
-      <span className="text-gray-500">Powered by</span>
-      <span className="text-cyan-300 font-bold">{providerLabel}</span>
-      <span className="text-gray-600">·</span>
-      <span className="text-gray-200">{deep}</span>
+      <span>Powered by</span>
+      <span className="text-info font-bold">{providerLabel}</span>
+      <span className="text-muted/60">·</span>
+      <span className="text-fg/80">{deep}</span>
     </span>
   )
 }

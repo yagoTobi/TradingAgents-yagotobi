@@ -133,7 +133,7 @@ describe('PortfolioSparkline', () => {
     expect(detail.contains(screen.getByTestId('sparkline'))).toBe(true)
   })
 
-  it('View on TradingView link', async () => {
+  it('Full chart link opens Yahoo Finance for the analyst ticker', async () => {
     makeFetch(AAPL_PORTFOLIO, [{ date: '2025-12-01', close: 92.89 }])
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('APPLE INC')).toBeInTheDocument())
@@ -141,13 +141,14 @@ describe('PortfolioSparkline', () => {
     fireEvent.click(screen.getByRole('button', { name: /toggle aapl details/i }))
 
     await waitFor(() => expect(screen.getByTestId('detail-AAPL')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('sparkline')).toBeInTheDocument())
 
-    const link = screen.getByRole('link', { name: /view on tradingview/i })
+    const link = screen.getByRole('link', { name: /full chart/i })
     expect(link).toHaveAttribute('target', '_blank')
     expect(link.getAttribute('rel')).toMatch(/noopener/)
     const href = link.getAttribute('href') ?? ''
-    expect(href).toMatch(/tradingview\.com/)
-    expect(href).toContain('NASDAQ')
+    expect(href).toMatch(/finance\.yahoo\.com/)
+    expect(href).toContain('AAPL')
   })
 
   it('no history fetch when collapsed', async () => {
@@ -164,7 +165,7 @@ describe('PortfolioSparkline', () => {
     expect(historyCalls).toHaveLength(0)
   })
 
-  it('unmapped exchange link fallback', async () => {
+  it('empty history still links out to the full chart', async () => {
     const portfolio = {
       ...AAPL_PORTFOLIO,
       positions: [{
@@ -183,11 +184,11 @@ describe('PortfolioSparkline', () => {
     fireEvent.click(screen.getByRole('button', { name: /toggle xm29 details/i }))
 
     await waitFor(() => expect(screen.getByTestId('detail-XM29')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('sparkline-empty')).toBeInTheDocument())
 
-    const link = screen.getByRole('link', { name: /view on tradingview/i })
+    const link = screen.getByRole('link', { name: /full chart/i })
     const href = link.getAttribute('href') ?? ''
-    expect(href).toMatch(/tradingview\.com/)
+    expect(href).toMatch(/finance\.yahoo\.com/)
     expect(href).toContain('XM29')
-    expect(href).toMatch(/symbols\/XM29/)
   })
 })

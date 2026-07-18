@@ -33,18 +33,21 @@ export default function AnalysisPanel({
   const showRiskDebate = activeSection === 'final_trade_decision' && riskDebate
 
   return (
-    <div className="h-full flex flex-col border border-green-800 bg-gray-900">
+    <div className="h-full flex flex-col border-t border-border-neutral bg-surface">
       <div className="flex items-center justify-between px-3 pt-2 pb-1 shrink-0">
-        <div className="text-xs font-bold text-green-400 uppercase tracking-wider">
+        <div className="text-xs font-semibold text-fg uppercase tracking-wider">
           Analysis Reports
         </div>
         {!streamDone && (
-          <div className="text-[10px] text-blue-400 font-mono animate-pulse">● LIVE</div>
+          <div className="inline-flex items-center gap-1.5 text-[10px] text-info font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-info animate-pulse motion-reduce:animate-none" />
+            LIVE
+          </div>
         )}
       </div>
 
       {populated.length > 0 && (
-        <div className="flex gap-0 overflow-x-auto shrink-0 border-b border-gray-700">
+        <div className="flex gap-0 overflow-x-auto shrink-0 border-b border-border-neutral">
           {populated.map((key) => {
             const isActive = activeSection === key
             const isLive = liveSection === key && !streamDone
@@ -52,14 +55,14 @@ export default function AnalysisPanel({
               <button
                 key={key}
                 onClick={() => onSelectSection?.(key)}
-                className={`px-3 py-1.5 text-xs whitespace-nowrap border-r border-gray-700 transition-colors flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 border-b-2 ${
                   isActive
-                    ? 'bg-green-900 text-green-300'
-                    : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'
+                    ? 'text-accent border-accent bg-accent/5 font-medium'
+                    : 'text-muted border-transparent hover:text-fg hover:bg-fg/5'
                 }`}
               >
                 {SECTION_TITLES[key]}
-                {isLive && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
+                {isLive && <span className="w-1.5 h-1.5 rounded-full bg-info animate-pulse motion-reduce:animate-none" />}
               </button>
             )
           })}
@@ -67,17 +70,19 @@ export default function AnalysisPanel({
       )}
 
       <div className="flex-1 overflow-hidden">
-        {showResearchDebate ? (
-          <DebateView team="research" debate={researchDebate} streamDone={streamDone} />
-        ) : showRiskDebate ? (
-          <DebateView team="risk" debate={riskDebate} streamDone={streamDone} />
-        ) : current ? (
-          <ReportSectionComponent section={current} />
-        ) : (
-          <div className="h-full flex items-center justify-center text-gray-500 text-sm">
-            {sections.size === 0 ? 'Analysis in progress — waiting for first report...' : 'Select a report section above'}
-          </div>
-        )}
+        <div key={activeSection ?? 'empty'} className="h-full animate-fade-in motion-reduce:animate-none">
+          {showResearchDebate ? (
+            <DebateView team="research" debate={researchDebate} streamDone={streamDone} />
+          ) : showRiskDebate ? (
+            <DebateView team="risk" debate={riskDebate} streamDone={streamDone} />
+          ) : current ? (
+            <ReportSectionComponent section={current} />
+          ) : (
+            <div className="h-full flex items-center justify-center text-muted text-sm">
+              {sections.size === 0 ? 'Analysis in progress — waiting for first report...' : 'Select a report section above'}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

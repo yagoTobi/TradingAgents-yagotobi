@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, Fragment } from 'react'
+import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  BarChart2, RefreshCw, AlertTriangle, ArrowRight, LoaderCircle,
+  BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
   ChevronRight, ChevronDown, ArrowUpRight,
 } from 'lucide-react'
 import {
@@ -137,33 +137,69 @@ function relativeTime(isoDate: string): string {
 
 const POLL_INTERVAL_MS = 2000
 
-// ── TradingView helpers ───────────────────────────────────────────────────────
-
-// IBKR listing_exchange -> TradingView exchange prefix. Best-effort; unmapped -> null (fallback).
-const TV_EXCHANGE: Record<string, string> = {
-  NASDAQ: 'NASDAQ', NYSE: 'NYSE', ARCA: 'AMEX', BATS: 'BATS', AMEX: 'AMEX',
-  XETRA: 'XETR', IBIS: 'XETR',
-  LSE: 'LSE', LSEETF: 'LSE',
-  SBF: 'EURONEXT', AEB: 'EURONEXT', AMS: 'EURONEXT',
-  BVME: 'MIL', EBS: 'SIX', BM: 'BME', BME: 'BME',
+function sixMonthsAgoIso(): string {
+  const d = new Date()
+  d.setMonth(d.getMonth() - 6)
+  return d.toISOString().slice(0, 10)
 }
 
-function tvSymbol(symbol: string, listingExchange: string | null): string | null {
-  if (!listingExchange) return null
-  const ex = TV_EXCHANGE[listingExchange.toUpperCase()]
-  return ex ? `${ex}:${symbol}` : null
+// ── Column sorting ────────────────────────────────────────────────────────────
+
+type SortKey = 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base' | 'value' | 'weight_pct' | 'realized_pnl_ytd_base'
+type SortDir = 'asc' | 'desc'
+interface SortState { key: SortKey; dir: SortDir }
+
+function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
+  const mul = dir === 'asc' ? 1 : -1
+  if (key === 'instrument') {
+    return mul * (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, undefined, { sensitivity: 'base' })
+  }
+  if (key === 'asset_class') {
+    return mul * a.asset_class.localeCompare(b.asset_class, undefined, { sensitivity: 'base' })
+  }
+  const av = a[key]
+  const bv = b[key]
+  if (av == null && bv == null) return 0
+  if (av == null) return 1
+  if (bv == null) return -1
+  return mul * (av - bv)
 }
 
-function tvHref(symbol: string, listingExchange: string | null): string {
-  const sym = tvSymbol(symbol, listingExchange)
-  return sym
-    ? `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`
-    : `https://www.tradingview.com/symbols/${encodeURIComponent(symbol)}/`
+function SortableTh({ label, sortKey, sort, onSort, align = 'left', extraCls = '' }: {
+  label: string
+  sortKey: SortKey
+  sort: SortState | null
+  onSort: (key: SortKey) => void
+  align?: 'left' | 'right' | 'center'
+  extraCls?: string
+}) {
+  const active = sort?.key === sortKey
+  const alignCls = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
+  const justifyCls = align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
+  return (
+    <th className={`py-2 bg-surface ${alignCls} ${extraCls}`}>
+      <button
+        onClick={() => onSort(sortKey)}
+        aria-label={`Sort by ${label}`}
+        className={`inline-flex items-center gap-1 uppercase tracking-wider w-full ${justifyCls} transition-colors ${
+          active ? 'text-accent' : 'text-muted hover:text-fg'
+        }`}
+      >
+        {label}
+        {active && (sort!.dir === 'desc' ? <ArrowDown size={11} className="shrink-0" /> : <ArrowUp size={11} className="shrink-0" />)}
+      </button>
+    </th>
+  )
 }
 
 // ── Sparkline component ───────────────────────────────────────────────────────
 
 interface HistPoint { date: string; close: number }
+
+const SNAPSHOT_COLORS = {
+  light: { up: '#059669', down: '#dc2626' },
+  dark:  { up: '#34d399', down: '#f87171' },
+}
 
 function Sparkline({ analystTicker, from, buyPrices }: {
   analystTicker: string
@@ -184,22 +220,54 @@ function Sparkline({ analystTicker, from, buyPrices }: {
     return () => { alive = false }
   }, [analystTicker, from])
 
+  const fullChartLink = (
+    <a
+      href={`https://finance.yahoo.com/quote/${encodeURIComponent(analystTicker)}/chart`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-0.5 text-muted hover:text-accent transition-colors"
+      title={`Open full ${analystTicker} chart on Yahoo Finance`}
+    >
+      Full chart
+      <ArrowUpRight size={12} className="shrink-0" />
+    </a>
+  )
+
   if (points === null) return (
-    <div className="text-xs text-muted" data-testid="sparkline-loading">Loading chart…</div>
+    <div className="flex h-[150px] items-center justify-center gap-2 rounded-md border border-border-neutral bg-surface text-xs text-muted" data-testid="sparkline-loading">
+      <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" />
+      Loading chart…
+    </div>
   )
   if (failed || points.length === 0) return (
-    <div className="text-xs text-muted" data-testid="sparkline-empty">No chart data available.</div>
+    <div className="flex items-center justify-between rounded-md border border-border-neutral bg-surface px-3 py-2 text-xs text-muted" data-testid="sparkline-empty">
+      <span>No chart data available.</span>
+      {fullChartLink}
+    </div>
   )
 
   const first = points[0].close
   const last = points[points.length - 1].close
-  const lineColor = last >= first ? '#16a34a' : '#dc2626'
+  const changePct = first > 0 ? ((last - first) / first) * 100 : 0
+  const up = last >= first
+  const isDark = document.documentElement.classList.contains('dark')
+  const lineColor = SNAPSHOT_COLORS[isDark ? 'dark' : 'light'][up ? 'up' : 'down']
   const axisTick = { fill: '#9ca3af', fontSize: 10 }
   const levels = Array.from(new Set(buyPrices.filter((n) => Number.isFinite(n) && n > 0))).slice(0, 4)
   const fmtDate = (d: string) => d?.slice(2, 7)
 
   return (
-    <div data-testid="sparkline">
+    <div data-testid="sparkline" className="rounded-md border border-border-neutral bg-surface px-3 pt-2 pb-1 animate-fade-in motion-reduce:animate-none">
+      <div className="flex items-center justify-between text-xs mb-1">
+        <div className="flex items-center gap-2">
+          <span className="text-muted uppercase tracking-wider text-[10px]">6M snapshot</span>
+          <span className={`font-mono font-medium ${up ? 'text-positive' : 'text-negative'}`}>
+            {up ? '+' : ''}{changePct.toFixed(1)}%
+          </span>
+          <span className="font-mono text-fg">{last.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+        </div>
+        {fullChartLink}
+      </div>
       <ResponsiveContainer width="100%" height={170}>
         <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
           <XAxis dataKey="date" tick={axisTick} tickFormatter={fmtDate} minTickGap={40} axisLine={false} tickLine={false} />
@@ -235,6 +303,7 @@ export default function PortfolioPage() {
   const [refreshError, setRefreshError] = useState<string | null>(null)
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [sort, setSort] = useState<SortState | null>(null)
 
   const fetchPortfolio = useCallback(async () => {
     setPortfolioLoading(true)
@@ -303,6 +372,19 @@ export default function PortfolioPage() {
 
   const asOf      = portfolio?.as_of_date
   const positions = portfolio?.positions ?? []
+
+  const sortedPositions = useMemo(() => {
+    if (!sort) return positions
+    return [...positions].sort((a, b) => compareBy(a, b, sort))
+  }, [positions, sort])
+
+  function handleSort(key: SortKey) {
+    setSort((prev) => {
+      if (!prev || prev.key !== key) return { key, dir: 'desc' }
+      if (prev.dir === 'desc') return { key, dir: 'asc' }
+      return null
+    })
+  }
 
   const usingSectorData = (portfolio?.allocation_by_sector?.length ?? 0) > 0
   const sectorPieData: PieSlice[] = usingSectorData
@@ -388,29 +470,30 @@ export default function PortfolioPage() {
 
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="sticky top-0 z-20 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 text-left text-xs text-muted uppercase tracking-wider">
-                    <th className="py-2 w-6 bg-white dark:bg-neutral-900"></th>
-                    <th className="py-2 pr-4 bg-white dark:bg-neutral-900">Instrument</th>
-                    <th className="py-2 pr-4 bg-white dark:bg-neutral-900">Class</th>
-                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Qty</th>
-                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Avg Cost</th>
-                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Value (€)</th>
-                    <th className="py-2 pr-2 text-center bg-white dark:bg-neutral-900">Basis</th>
-                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Weight</th>
-                    <th className="py-2 text-right bg-white dark:bg-neutral-900">YTD P&L</th>
-                    <th className="py-2 pl-4 bg-white dark:bg-neutral-900"></th>
+                  <tr className="sticky top-0 z-20 bg-surface border-b border-border-neutral text-left text-xs text-muted">
+                    <th className="py-2 w-6 bg-surface"></th>
+                    <SortableTh label="Instrument" sortKey="instrument" sort={sort} onSort={handleSort} extraCls="pr-4" />
+                    <SortableTh label="Class" sortKey="asset_class" sort={sort} onSort={handleSort} extraCls="pr-4" />
+                    <SortableTh label="Qty" sortKey="quantity" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <SortableTh label="Avg Cost" sortKey="avg_cost_base" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <SortableTh label="Value (€)" sortKey="value" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <th className="py-2 pr-2 text-center bg-surface uppercase tracking-wider">Basis</th>
+                    <SortableTh label="Weight" sortKey="weight_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <SortableTh label="YTD P&L" sortKey="realized_pnl_ytd_base" sort={sort} onSort={handleSort} align="right" />
+                    <th className="py-2 pl-4 bg-surface"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {positions.map((p) => {
-                    const isExpanded = expanded.has(p.symbol)
+                  {sortedPositions.map((p, idx) => {
+                    const rowKey = `${p.symbol}:${p.listing_exchange ?? idx}`
+                    const isExpanded = expanded.has(rowKey)
                     const lots = p.lots ?? []
                     return (
-                      <Fragment key={p.symbol}>
+                      <Fragment key={rowKey}>
                         <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
                           <td className="py-2 w-6">
                             <button
-                              onClick={() => toggleExpand(p.symbol)}
+                              onClick={() => toggleExpand(rowKey)}
                               aria-label={`Toggle ${p.symbol} details`}
                               className="text-muted hover:text-fg transition-colors"
                             >
@@ -465,7 +548,7 @@ export default function PortfolioPage() {
                         </tr>
                         {isExpanded && (
                           <tr className="border-b border-border-neutral/60">
-                            <td colSpan={10} className="py-3 px-4 bg-neutral-50 dark:bg-neutral-900/50">
+                            <td colSpan={10} className="py-3 px-4 bg-surface/60">
                               <div
                                 data-testid={`detail-${p.symbol}`}
                                 className="flex flex-col md:flex-row gap-4 text-xs"
@@ -479,11 +562,7 @@ export default function PortfolioPage() {
                                     Unrealized P&L:{' '}
                                     {p.unrealized_pnl_base == null
                                       ? <span className="text-fg">— (cost basis)</span>
-                                      : <span className={
-                                          p.unrealized_pnl_base >= 0
-                                            ? 'text-green-600 dark:text-green-400'
-                                            : 'text-red-500 dark:text-red-400'
-                                        }>
+                                      : <span className={p.unrealized_pnl_base >= 0 ? 'text-positive' : 'text-negative'}>
                                           {p.unrealized_pnl_base >= 0 ? '+' : ''}
                                           {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                                         </span>
@@ -499,19 +578,11 @@ export default function PortfolioPage() {
                                         ))
                                     }
                                   </div>
-                                  <a
-                                    href={tvHref(p.symbol, p.listing_exchange ?? null)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="mt-1 inline-flex items-center gap-1 text-accent hover:underline w-fit"
-                                  >
-                                    View on TradingView <ArrowUpRight className="w-3 h-3" />
-                                  </a>
                                 </div>
                                 <div className="md:w-3/5 min-w-0">
                                   <Sparkline
                                     analystTicker={p.analyst_ticker}
-                                    from={p.first_bought ?? null}
+                                    from={sixMonthsAgoIso()}
                                     buyPrices={(p.lots ?? []).map((l) => l.price_native)}
                                   />
                                 </div>

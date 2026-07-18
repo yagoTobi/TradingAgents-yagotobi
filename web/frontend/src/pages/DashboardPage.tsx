@@ -64,7 +64,7 @@ export default function DashboardPage() {
   return (
     <div className="relative">
       {sseError && (
-        <div className="fixed top-2 right-2 bg-yellow-900 border border-yellow-600 text-yellow-200 text-xs px-3 py-1.5 rounded font-mono z-50">
+        <div className="fixed top-2 right-2 bg-warning/10 border border-warning/40 text-warning backdrop-blur text-xs px-3 py-1.5 rounded-md shadow-lg font-mono z-50 animate-slide-up-fade motion-reduce:animate-none">
           {sseError}
         </div>
       )}

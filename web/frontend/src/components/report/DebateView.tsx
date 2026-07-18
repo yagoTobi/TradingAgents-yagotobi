@@ -1,3 +1,4 @@
+import { CircleCheck } from 'lucide-react'
 import type { ResearchDebate, RiskDebate, ResearchSpeaker, RiskSpeaker } from '../../types'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 
@@ -36,13 +37,48 @@ const SPEAKER_LABELS: Record<ResearchSpeaker | RiskSpeaker, string> = {
 }
 
 const ACCENTS: Record<string, { border: string; text: string; bg: string; dot: string }> = {
-  green:   { border: 'border-green-700',   text: 'text-green-300',   bg: 'bg-green-950/40',   dot: 'bg-green-400' },
-  red:     { border: 'border-red-700',     text: 'text-red-300',     bg: 'bg-red-950/40',     dot: 'bg-red-400' },
-  orange:  { border: 'border-orange-700',  text: 'text-orange-300',  bg: 'bg-orange-950/40',  dot: 'bg-orange-400' },
-  cyan:    { border: 'border-cyan-700',    text: 'text-cyan-300',    bg: 'bg-cyan-950/40',    dot: 'bg-cyan-400' },
-  slate:   { border: 'border-slate-600',   text: 'text-slate-300',   bg: 'bg-slate-900/60',   dot: 'bg-slate-400' },
-  yellow:  { border: 'border-yellow-700',  text: 'text-yellow-300',  bg: 'bg-yellow-950/40',  dot: 'bg-yellow-400' },
-  emerald: { border: 'border-emerald-700', text: 'text-emerald-300', bg: 'bg-emerald-950/40', dot: 'bg-emerald-400' },
+  green: {
+    border: 'border-green-300 dark:border-green-800',
+    text: 'text-green-700 dark:text-green-300',
+    bg: 'bg-green-50/60 dark:bg-green-950/40',
+    dot: 'bg-green-500 dark:bg-green-400',
+  },
+  red: {
+    border: 'border-red-300 dark:border-red-800',
+    text: 'text-red-700 dark:text-red-300',
+    bg: 'bg-red-50/60 dark:bg-red-950/40',
+    dot: 'bg-red-500 dark:bg-red-400',
+  },
+  orange: {
+    border: 'border-orange-300 dark:border-orange-800',
+    text: 'text-orange-700 dark:text-orange-300',
+    bg: 'bg-orange-50/60 dark:bg-orange-950/40',
+    dot: 'bg-orange-500 dark:bg-orange-400',
+  },
+  cyan: {
+    border: 'border-cyan-300 dark:border-cyan-800',
+    text: 'text-cyan-700 dark:text-cyan-300',
+    bg: 'bg-cyan-50/60 dark:bg-cyan-950/40',
+    dot: 'bg-cyan-500 dark:bg-cyan-400',
+  },
+  slate: {
+    border: 'border-neutral-300 dark:border-neutral-700',
+    text: 'text-neutral-600 dark:text-neutral-300',
+    bg: 'bg-neutral-100/60 dark:bg-neutral-900/60',
+    dot: 'bg-neutral-400',
+  },
+  yellow: {
+    border: 'border-yellow-300 dark:border-yellow-800',
+    text: 'text-yellow-700 dark:text-yellow-300',
+    bg: 'bg-yellow-50/60 dark:bg-yellow-950/40',
+    dot: 'bg-yellow-500 dark:bg-yellow-400',
+  },
+  emerald: {
+    border: 'border-emerald-300 dark:border-emerald-800',
+    text: 'text-emerald-700 dark:text-emerald-300',
+    bg: 'bg-emerald-50/60 dark:bg-emerald-950/40',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+  },
 }
 
 function DebaterColumn({
@@ -60,17 +96,17 @@ function DebaterColumn({
     <div
       className={`${isFlex ? 'flex-1 min-w-0' : ''} flex flex-col border ${a.border} ${a.bg} rounded overflow-hidden`}
     >
-      <div className={`flex items-center justify-between px-3 py-1.5 border-b ${a.border} bg-gray-900/80 sticky top-0 z-10`}>
+      <div className={`flex items-center justify-between px-3 py-1.5 border-b ${a.border} bg-surface/90 sticky top-0 z-10`}>
         <span className={`text-xs font-mono font-bold uppercase tracking-wider ${a.text}`}>
           {spec.label}
         </span>
         {isLive && (
-          <span className={`w-1.5 h-1.5 rounded-full ${a.dot} animate-pulse`} title="Currently speaking" />
+          <span className={`w-1.5 h-1.5 rounded-full ${a.dot} animate-pulse motion-reduce:animate-none`} title="Currently speaking" />
         )}
       </div>
       <div className="flex-1 overflow-y-auto p-3 text-sm">
         {empty ? (
-          <div className="text-gray-500 font-mono text-xs italic">Waiting for response…</div>
+          <div className="text-muted font-mono text-xs italic">Waiting for response…</div>
         ) : (
           <MarkdownRenderer content={spec.content} />
         )}
@@ -84,7 +120,7 @@ export default function DebateView(props: Props) {
 
   if (!debate) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500 text-sm font-mono">
+      <div className="h-full flex items-center justify-center text-muted text-sm font-mono">
         {props.emptyMessage ?? `Waiting for ${team} debate to begin…`}
       </div>
     )
@@ -119,19 +155,25 @@ export default function DebateView(props: Props) {
   const totalLabel = debate.total_rounds > 0 ? ` of ${debate.total_rounds}` : ''
 
   return (
-    <div className="h-full flex flex-col gap-2 p-2">
+    <div className="h-full flex flex-col gap-2 p-2 animate-fade-in motion-reduce:animate-none">
       <div className="flex items-center justify-between px-1 shrink-0">
         <div className="flex items-center gap-3 text-xs font-mono">
-          <span className="text-cyan-400 font-bold uppercase tracking-wider">
+          <span className="text-info font-bold uppercase tracking-wider">
             Round {debate.round}{totalLabel}
           </span>
-          <span className="text-gray-600">·</span>
-          <span className="text-gray-300">{speakerLabel}</span>
+          <span className="text-muted">·</span>
+          <span className="text-fg">{speakerLabel}</span>
           {liveSpeaker && (
-            <span className="text-blue-400 animate-pulse">● LIVE</span>
+            <span className="inline-flex items-center gap-1.5 text-info">
+              <span className="w-1.5 h-1.5 rounded-full bg-info animate-pulse motion-reduce:animate-none" />
+              LIVE
+            </span>
           )}
           {debate.is_final && (
-            <span className="text-emerald-400">✓ FINAL</span>
+            <span className="inline-flex items-center gap-1 text-positive">
+              <CircleCheck size={12} className="shrink-0" />
+              FINAL
+            </span>
           )}
         </div>
       </div>
@@ -149,19 +191,19 @@ export default function DebateView(props: Props) {
 
       {(judgeContent || streamDone) && (
         <div className={`shrink-0 max-h-[40%] overflow-y-auto border ${ACCENTS.yellow.border} ${ACCENTS.yellow.bg} rounded`}>
-          <div className={`flex items-center justify-between px-3 py-1.5 border-b ${ACCENTS.yellow.border} bg-gray-900/80 sticky top-0`}>
+          <div className={`flex items-center justify-between px-3 py-1.5 border-b ${ACCENTS.yellow.border} bg-surface/90 sticky top-0`}>
             <span className={`text-xs font-mono font-bold uppercase tracking-wider ${ACCENTS.yellow.text}`}>
               {judgeLabel}
             </span>
             {liveSpeaker === 'manager' || liveSpeaker === 'judge' ? (
-              <span className={`w-1.5 h-1.5 rounded-full ${ACCENTS.yellow.dot} animate-pulse`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${ACCENTS.yellow.dot} animate-pulse motion-reduce:animate-none`} />
             ) : null}
           </div>
           <div className="p-3 text-sm">
             {judgeContent ? (
               <MarkdownRenderer content={judgeContent} />
             ) : (
-              <div className="text-gray-500 font-mono text-xs italic">Awaiting decision…</div>
+              <div className="text-muted font-mono text-xs italic">Awaiting decision…</div>
             )}
           </div>
         </div>

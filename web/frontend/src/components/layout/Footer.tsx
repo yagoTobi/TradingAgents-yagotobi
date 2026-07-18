@@ -1,3 +1,4 @@
+import { Timer } from 'lucide-react'
 import type { Stats } from '../../types'
 
 function fmt(n: number, suffix = ''): string {
@@ -25,22 +26,25 @@ interface Props {
 
 export default function Footer({ stats, ticker }: Props) {
   return (
-    <div className="h-full flex items-center px-3 border-t border-gray-600 bg-gray-900 text-xs font-mono text-gray-400">
-      <span className="text-green-400 mr-2">TradingAgents</span>
-      <span className="text-gray-600 mr-2">|</span>
+    <div className="h-full flex items-center px-3 border-t border-border-neutral bg-surface text-xs font-mono text-muted">
+      <span className="text-accent mr-2">TradingAgents</span>
+      <span className="text-muted/50 mr-2">|</span>
       <span>{ticker}</span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span>Agents: <span className="text-gray-200">{stats.agents_completed}/{stats.agents_total}</span></span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span>LLM: <span className="text-gray-200">{stats.llm_calls}</span></span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span>Tools: <span className="text-gray-200">{stats.tool_calls}</span></span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span>Tokens: <span className="text-green-300">{fmt(stats.tokens_in)}↑</span> <span className="text-blue-300">{fmt(stats.tokens_out)}↓</span></span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span>Cost: <span className="text-emerald-300">{fmtCost(stats.cost_usd)}</span></span>
-      <span className="text-gray-600 mx-2">|</span>
-      <span className="text-yellow-400">⏱ {fmtTime(stats.elapsed_seconds)}</span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span>Agents: <span className="text-fg">{stats.agents_completed}/{stats.agents_total}</span></span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span>LLM: <span className="text-fg">{stats.llm_calls}</span></span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span>Tools: <span className="text-fg">{stats.tool_calls}</span></span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span>Tokens: <span className="text-positive">{fmt(stats.tokens_in)}↑</span> <span className="text-info">{fmt(stats.tokens_out)}↓</span></span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span>Cost: <span className="text-positive">{fmtCost(stats.cost_usd)}</span></span>
+      <span className="text-muted/50 mx-2">|</span>
+      <span className="inline-flex items-center gap-1 text-warning">
+        <Timer size={12} className="shrink-0" />
+        {fmtTime(stats.elapsed_seconds)}
+      </span>
     </div>
   )
 }

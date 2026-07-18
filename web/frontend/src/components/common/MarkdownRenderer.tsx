@@ -12,7 +12,7 @@ export default function MarkdownRenderer({ content }: Props) {
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeHighlight]}
-      className="prose prose-invert prose-sm max-w-none"
+      className="prose prose-sm max-w-none dark:prose-invert"
     >
       {content}
     </ReactMarkdown>

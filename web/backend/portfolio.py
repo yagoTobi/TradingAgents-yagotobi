@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -134,10 +135,66 @@ def _prime_prices_parallel(
         executor.shutdown(wait=False)  # never block on stragglers past the deadline
 
 
+# ── Sector classification ────────────────────────────────────────────────────
+# yfinance only knows sectors for single stocks; ETFs/funds come back empty and
+# used to pile into "Other". Keyword rules on the IBKR instrument name run
+# FIRST so thematic holdings (gold miners, hydrogen, bond ladders) group
+# meaningfully; the yfinance equity sector/category is the fallback. Bond
+# patterns are deliberately narrow ("EUR CORP", "CORP BOND", iBonds
+# "MAT SEP29") so company names like "MICROSOFT CORP" never match.
+
+_SECTOR_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    ("Cash & Money Market", re.compile(
+        r"MONEY\s?MARKET|\bMMF\b|ULTRASHORT|OVERNIGHT|\bXEON\b|\bCSH2?\b")),
+    ("Crypto", re.compile(
+        r"BITCOIN|ETHEREUM|\bETHER\b|CRYPTO|\bBTC\b|\bETH\b|SOLANA|\bETP\b")),
+    ("Fixed Income", re.compile(
+        r"BOND|TREASUR|\bGILTS?\b|\bGOVT\b|AGGREGATE|\bHY\b|HIGH\s?YIELD"
+        r"|USDCPBD|\bMAT\s+[A-Z]{3}\d{2}\b"
+        r"|(?:EUR|EURO|USD|GBP|GLOBAL)\s?CORP\b|CORP\s?(?:BOND|1C|1D)\b")),
+    ("Gold & Miners", re.compile(
+        r"GOLD|SILVER|PLATIN|PALLAD|PRECIOUS|\bMINERS?\b|MINING")),
+    ("Clean Energy & Hydrogen", re.compile(
+        r"HYDROGEN|CLEAN\s?(?:ENERGY|NRG)|\bCL\s?EN\b|SOLAR|WIND\s?ENERGY|RENEWABL|NEW\s?ENERGY")),
+    ("Commodities", re.compile(
+        r"COMMODIT|CRUDE|\bOIL\b|NATURAL\s?GAS|COPPER|URANIUM|LITHIUM")),
+    ("Real Estate", re.compile(r"\bREITS?\b|REAL\s?ESTATE|PROPERTY")),
+    ("Infrastructure", re.compile(r"\bINFRA(?:STRUCTURE)?\b")),
+    ("Utilities", re.compile(r"UTILIT")),
+    ("Technology", re.compile(
+        r"SEMICONDUCTOR|\bCHIPS?\b|CYBER|QUANTUM|ROBOTIC|ARTIFICIAL\s?INTEL|\bAI\b|DIGITAL")),
+    ("Defence & Aerospace", re.compile(r"DEFENCE|DEFENSE|AEROSPACE")),
+    ("Healthcare & Biotech", re.compile(r"HEALTH\s?CARE|BIOTECH|PHARMA|MEDICAL")),
+    ("Broad Market Equity", re.compile(
+        r"MSCI|\bMSC?\b|FTSE|STOXX|S&P|SP\s?500|NASDAQ|RUSSELL|ACWI|ALL[-\s]?WORLD"
+        r"|\bWORLD\b|EMERGING\s?M(?:AR)?KTS?|\bEM\s?(?:IMI|ASIA)\b|CORE\s?EQUITY"
+        r"|DIVIDEND|\bVALUE\b|EQUITY|\bEQ\b|S/C|SM\s?CAP|SMALL\s?CAP"
+        r"|\bDAX\b|EUROZONE|EURO?\s?600|AFRICA|AGEING|DEMOGRAPH|ALPHADX")),
+]
+
+
+def classify_sector(
+    name: Optional[str],
+    symbol: str,
+    asset_class: str,
+    yf_sector: Optional[str],
+) -> str:
+    """Group a position into a portfolio-meaningful sector bucket."""
+    if asset_class == "CASH":
+        return "Cash & Money Market"
+    text = f"{name or ''} {symbol} {yf_sector or ''}".upper()
+    for label, pattern in _SECTOR_RULES:
+        if pattern.search(text):
+            return label
+    if yf_sector:
+        return yf_sector
+    return "Other"
+
+
 def _fetch_sector(ticker: str) -> Optional[str]:
     try:
         info = yf.Ticker(ticker).get_info() or {}
-        s = info.get("sector")
+        s = info.get("sector") or info.get("category")
         return s if s else None
     except Exception:
         return None
@@ -393,10 +450,13 @@ def build_portfolio_payload(
 
         lots = _parse_lots(p.get("lots_json"), p.get("currency"))
         lot_dates = [lot["trade_dt"] for lot in lots if lot["trade_dt"]]
-        if asset_class in ("STK", "ETF"):
-            sector = _cached_sector(analyst_ticker) or "Other"
-        else:
-            sector = "Other"
+        instrument_name = names.get(p.get("con_id")) or symbol
+        yf_sector = (
+            _cached_sector(analyst_ticker)
+            if asset_class in ("STK", "ETF")
+            else None
+        )
+        sector = classify_sector(instrument_name, symbol, asset_class, yf_sector)
 
         valued_positions.append(
             {

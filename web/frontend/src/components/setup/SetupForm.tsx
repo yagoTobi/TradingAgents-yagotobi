@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { ArrowLeft, ArrowRight, LoaderCircle, Play, TriangleAlert } from 'lucide-react'
 import type { AnalysisFormData } from '../../types'
 import PoweredByBadge from '../common/PoweredByBadge'
 import RecentReports from './RecentReports'
@@ -143,7 +144,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
     onSubmit(form)
   }
 
-  const inputCls = 'w-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 text-fg rounded px-3 py-2 text-sm focus:outline-none focus:border-accent'
+  const inputCls = 'w-full bg-surface border border-border-neutral text-fg rounded px-3 py-2 text-sm focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors'
   const btnCls = 'px-4 py-2 text-sm rounded border transition-colors'
 
   return (
@@ -157,7 +158,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm rounded">
+          <div className="mb-4 p-3 bg-negative/10 border border-negative/40 text-negative text-sm rounded">
             {error}
           </div>
         )}
@@ -167,7 +168,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
           {steps.map((s, i) => (
             <div
               key={s.label}
-              className={`h-1 flex-1 rounded-full transition-colors ${i + 1 <= step ? 'bg-accent' : 'bg-neutral-200 dark:bg-neutral-700'}`}
+              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i + 1 <= step ? 'bg-accent' : 'bg-border-neutral'}`}
             />
           ))}
         </div>
@@ -178,7 +179,8 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
         </div>
 
         {/* Step content */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 mb-4">
+        <div className="bg-bg border border-border-neutral rounded-lg p-6 mb-4">
+          <div key={currentStep} className="animate-slide-up-fade motion-reduce:animate-none">
 
           {currentStep === 'ticker' && (
             <div>
@@ -193,8 +195,9 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
                 autoFocus
               />
               {initialTicker && (
-                <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                  ⚠ Ticker pre-filled from your portfolio ({initialTicker}). Please verify this is the correct Yahoo Finance symbol before running.
+                <p className="mt-2 flex items-start gap-1.5 text-xs bg-warning/10 text-warning rounded px-2 py-1.5">
+                  <TriangleAlert size={13} className="shrink-0 mt-0.5" />
+                  <span>Ticker pre-filled from your portfolio ({initialTicker}). Please verify this is the correct Yahoo Finance symbol before running.</span>
                 </p>
               )}
             </div>
@@ -232,7 +235,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
               <label className="block text-sm text-fg mb-3">Select Analysts (min 1)</label>
               <div className="space-y-2">
                 {ANALYSTS_OPTIONS.map(({ key, label, desc }) => (
-                  <label key={key} className="flex items-start gap-3 cursor-pointer p-2 rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                  <label key={key} className="flex items-start gap-3 cursor-pointer p-2 rounded hover:bg-fg/5 transition-colors">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -260,7 +263,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
               <label className="block text-sm text-fg mb-3">Research Depth</label>
               <div className="space-y-2">
                 {DEPTH_OPTIONS.map(({ label, value }) => (
-                  <label key={value} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                  <label key={value} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-fg/5 transition-colors">
                     <input
                       type="radio"
                       name="depth"
@@ -299,13 +302,13 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
                         form.llm_provider === p
                           ? 'border-accent bg-accent/10 text-accent'
                           : configured
-                            ? 'border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-fg hover:border-neutral-400'
-                            : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-400 cursor-not-allowed'
+                            ? 'border-border-neutral bg-bg text-fg hover:border-accent/50'
+                            : 'border-border-neutral/60 bg-surface text-muted/60 cursor-not-allowed'
                       }`}
                     >
                       <span>{p}</span>
                       {!configured && (
-                        <span className="block text-[10px] text-neutral-400 truncate">
+                        <span className="block text-[10px] text-muted/60 truncate">
                           not configured
                         </span>
                       )}
@@ -383,6 +386,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
               </div>
             </div>
           )}
+          </div>
         </div>
 
         {/* Navigation */}
@@ -390,26 +394,33 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '' }: Pro
           <button
             onClick={() => setStep((s) => Math.max(1, s - 1))}
             disabled={step === 1}
-            className={`${btnCls} border-neutral-300 dark:border-neutral-600 text-muted hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed`}
+            className={`${btnCls} border-border-neutral text-muted hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1.5`}
           >
-            ← Back
+            <ArrowLeft size={14} className="shrink-0" />
+            Back
           </button>
 
           {step < totalSteps ? (
             <button
               onClick={() => setStep((s) => s + 1)}
               disabled={!canNext()}
-              className={`${btnCls} border-accent text-accent hover:bg-accent/10 disabled:opacity-30 disabled:cursor-not-allowed`}
+              className={`${btnCls} border-accent text-accent hover:bg-accent/10 disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1.5`}
             >
-              Next →
+              Next
+              <ArrowRight size={14} className="shrink-0" />
             </button>
           ) : (
             <button
               onClick={handleSubmit}
               disabled={!canNext() || loading}
-              className={`${btnCls} bg-accent border-accent text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed`}
+              className={`${btnCls} bg-accent border-accent text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1.5`}
             >
-              {loading ? 'Starting...' : '▶ Run Analysis'}
+              {loading ? (
+                <LoaderCircle size={14} className="shrink-0 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Play size={14} className="shrink-0 fill-current" />
+              )}
+              {loading ? 'Starting...' : 'Run Analysis'}
             </button>
           )}
         </div>
