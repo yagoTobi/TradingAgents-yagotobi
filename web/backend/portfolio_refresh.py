@@ -132,6 +132,11 @@ def run_portfolio_refresh_worker(
         if tcf_rc != 0:
             raise RuntimeError(f"ledger_pull tcf failed (rc={tcf_rc})")
 
+        # IBKR rate-limit (code 1018): consecutive SendRequest calls within the
+        # same token window are rejected. A 5-second pause between pulls is
+        # enough for the server-side bucket to reset.
+        time.sleep(5)
+
         # 2. Pull Activity-Daily
         activity_rc = _pull_mod.main(["--kind", "activity-daily"])
         if activity_rc != 0:
