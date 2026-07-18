@@ -201,6 +201,8 @@ const SNAPSHOT_COLORS = {
   dark:  { up: '#34d399', down: '#f87171' },
 }
 
+const HISTORY_CACHE = new Map<string, HistPoint[]>()
+
 function Sparkline({ analystTicker, from, buyPrices }: {
   analystTicker: string
   from: string | null
@@ -210,12 +212,22 @@ function Sparkline({ analystTicker, from, buyPrices }: {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    const cacheKey = `${analystTicker}:${from ?? ''}`
+    if (HISTORY_CACHE.has(cacheKey)) {
+      setPoints(HISTORY_CACHE.get(cacheKey)!)
+      return
+    }
     let alive = true
     const qs = new URLSearchParams({ ticker: analystTicker })
     if (from) qs.set('from', from)
     fetch(`${API_BASE}/api/portfolio/history?${qs.toString()}`)
       .then((r) => r.json())
-      .then((d) => { if (alive) setPoints(Array.isArray(d.points) ? d.points : []) })
+      .then((d) => {
+        if (!alive) return
+        const pts = Array.isArray(d.points) ? (d.points as HistPoint[]) : []
+        if (pts.length > 0) HISTORY_CACHE.set(cacheKey, pts)
+        setPoints(pts)
+      })
       .catch(() => { if (alive) { setFailed(true); setPoints([]) } })
     return () => { alive = false }
   }, [analystTicker, from])
@@ -289,12 +301,28 @@ function Sparkline({ analystTicker, from, buyPrices }: {
   )
 }
 
+// ── Page-level cache ──────────────────────────────────────────────────────────
+// The route unmounts on every tab switch; module scope keeps the last payload
+// and view state alive so returning to Portfolio paints instantly from cache
+// (stale-while-revalidate: a silent background fetch then updates in place).
+
+let portfolioCache: PortfolioData | null = null
+let sortCache: SortState | null = null
+let expandedCache: ReadonlySet<string> = new Set()
+
+export function __resetPortfolioPageCache() {
+  portfolioCache = null
+  sortCache = null
+  expandedCache = new Set()
+  HISTORY_CACHE.clear()
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function PortfolioPage() {
   const navigate = useNavigate()
-  const [portfolio, setPortfolio] = useState<PortfolioData | null>(null)
-  const [portfolioLoading, setPortfolioLoading] = useState(true)
+  const [portfolio, setPortfolio] = useState<PortfolioData | null>(portfolioCache)
+  const [portfolioLoading, setPortfolioLoading] = useState(portfolioCache === null)
   const [portfolioError, setPortfolioError] = useState<string | null>(null)
 
   const [refreshAvailable, setRefreshAvailable] = useState(false)
@@ -302,16 +330,21 @@ export default function PortfolioPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [refreshError, setRefreshError] = useState<string | null>(null)
 
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const [sort, setSort] = useState<SortState | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(expandedCache))
+  const [sort, setSort] = useState<SortState | null>(sortCache)
+
+  useEffect(() => { sortCache = sort }, [sort])
+  useEffect(() => { expandedCache = expanded }, [expanded])
 
   const fetchPortfolio = useCallback(async () => {
-    setPortfolioLoading(true)
+    if (portfolioCache === null) setPortfolioLoading(true)
     setPortfolioError(null)
     try {
       const r = await fetch(`${API_BASE}/api/portfolio`)
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      setPortfolio((await r.json()) as PortfolioData)
+      const data = (await r.json()) as PortfolioData
+      portfolioCache = data
+      setPortfolio(data)
     } catch (e) {
       setPortfolioError(e instanceof Error ? e.message : 'Fetch failed')
     } finally {
@@ -436,18 +469,18 @@ export default function PortfolioPage() {
       )}
 
       <div className="flex-1 overflow-auto px-6 py-4">
-        {portfolioLoading && (
+        {portfolioLoading && !portfolio && (
           <p className="text-muted text-sm flex items-center gap-2">
             <LoaderCircle size={14} className="animate-spin text-muted" />
             Loading portfolio…
           </p>
         )}
 
-        {portfolioError && !portfolioLoading && (
+        {portfolioError && !portfolioLoading && !portfolio && (
           <p className="text-negative text-sm">Failed to load portfolio: {portfolioError}</p>
         )}
 
-        {!portfolioLoading && !portfolioError && portfolio && (
+        {portfolio && (
           positions.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center py-16">
               <BarChart2 className="w-8 h-8 text-muted mb-4" />

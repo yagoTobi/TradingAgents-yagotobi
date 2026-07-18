@@ -2,7 +2,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
-import PortfolioPage from '../PortfolioPage'
+import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
 // recharts may be introduced by a sibling task (AllocationPie). Mock it so
 // these state tests are resilient whether or not recharts is installed.
@@ -17,6 +17,7 @@ vi.mock('recharts', () => ({
 
 // mock matchMedia for jsdom
 beforeEach(() => {
+  __resetPortfolioPageCache()
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({

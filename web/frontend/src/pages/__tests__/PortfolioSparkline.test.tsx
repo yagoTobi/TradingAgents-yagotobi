@@ -2,7 +2,7 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
-import PortfolioPage from '../PortfolioPage'
+import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -21,6 +21,7 @@ vi.mock('recharts', () => ({
 }))
 
 beforeEach(() => {
+  __resetPortfolioPageCache()
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({

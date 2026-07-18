@@ -2,10 +2,11 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
-import PortfolioPage from '../PortfolioPage'
+import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
 // mock matchMedia for jsdom
 beforeEach(() => {
+  __resetPortfolioPageCache()
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({
