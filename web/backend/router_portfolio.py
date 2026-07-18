@@ -18,6 +18,9 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from tradingagents.storage import ledger_store
 
 from .portfolio import build_portfolio_payload, fetch_price_history, resolve_account_web
 from .portfolio_refresh import (
@@ -136,3 +139,162 @@ async def get_portfolio_history(
         logger.warning("history endpoint error: %s", e)
         points = []
     return {"ticker": ticker, "from": from_, "points": points}
+
+
+# ── Subcategory taxonomy (T4) ─────────────────────────────────────────────────
+class _SubcatCreate(BaseModel):
+    label: str
+    color_hex: str
+
+
+class _SubcatUpdate(BaseModel):
+    label: Optional[str] = None
+    color_hex: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
+class _AssignBody(BaseModel):
+    subcategory_id: int
+
+
+@router.get("/portfolio/subcategories")
+async def list_portfolio_subcategories(request: Request):
+    """Return all subcategory buckets ordered by sort_order."""
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+
+    def _read():
+        with ledger_store.open_db() as conn:
+            return ledger_store.list_subcategories(conn)
+
+    try:
+        buckets = await asyncio.wait_for(
+            loop.run_in_executor(executor, _read),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning("list_subcategories error: %s", e)
+        buckets = []
+    return {"subcategories": buckets}
+
+
+@router.put("/portfolio/holdings/{instrument_key:path}/subcategory")
+async def assign_holding_subcategory(instrument_key: str, body: _AssignBody, request: Request):
+    """Assign a holding to a subcategory (sets source='user'). 404 if bucket unknown."""
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+
+    def _write():
+        with ledger_store.open_db() as conn:
+            bucket = ledger_store.get_subcategory(conn, body.subcategory_id)
+            if bucket is None:
+                return None
+            ledger_store.set_instrument_subcategory(conn, instrument_key, body.subcategory_id, "user")
+            return True
+
+    try:
+        result = await asyncio.wait_for(
+            loop.run_in_executor(executor, _write),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning("assign_holding error: %s", e)
+        raise HTTPException(status_code=500, detail="Assignment failed") from e
+
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Subcategory id={body.subcategory_id} not found")
+    return {"ok": True}
+
+
+@router.post("/portfolio/subcategories")
+async def create_portfolio_subcategory(body: _SubcatCreate, request: Request):
+    """Create a new user bucket. 409 if the label already exists."""
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+
+    def _write():
+        with ledger_store.open_db() as conn:
+            if ledger_store.get_subcategory_by_label(conn, body.label) is not None:
+                return "dup"
+            return ledger_store.create_subcategory(conn, body.label, body.color_hex)
+
+    try:
+        result = await asyncio.wait_for(
+            loop.run_in_executor(executor, _write),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning("create_subcategory error: %s", e)
+        raise HTTPException(status_code=500, detail="Create failed") from e
+
+    if result == "dup":
+        raise HTTPException(status_code=409, detail=f"Label '{body.label}' already exists")
+    return result
+
+
+@router.patch("/portfolio/subcategories/{subcategory_id}")
+async def update_portfolio_subcategory(subcategory_id: int, body: _SubcatUpdate, request: Request):
+    """Rename / recolor / reorder a bucket. 404 if not found. 409 if new label duplicates."""
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+
+    def _write():
+        with ledger_store.open_db() as conn:
+            existing = ledger_store.get_subcategory(conn, subcategory_id)
+            if existing is None:
+                return "notfound"
+            if body.label is not None and body.label != existing["label"]:
+                dup = ledger_store.get_subcategory_by_label(conn, body.label)
+                if dup is not None:
+                    return "dup"
+            return ledger_store.update_subcategory(
+                conn, subcategory_id,
+                label=body.label, color_hex=body.color_hex, sort_order=body.sort_order
+            )
+
+    try:
+        result = await asyncio.wait_for(
+            loop.run_in_executor(executor, _write),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning("update_subcategory error: %s", e)
+        raise HTTPException(status_code=500, detail="Update failed") from e
+
+    if result == "notfound":
+        raise HTTPException(status_code=404, detail=f"Subcategory id={subcategory_id} not found")
+    if result == "dup":
+        raise HTTPException(status_code=409, detail=f"Label '{body.label}' already exists")
+    return result
+
+
+@router.delete("/portfolio/subcategories/{subcategory_id}")
+async def delete_portfolio_subcategory(subcategory_id: int, request: Request):
+    """Delete a bucket; holdings are reassigned to Unassigned. 400 if not deletable."""
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+
+    def _write():
+        with ledger_store.open_db() as conn:
+            bucket = ledger_store.get_subcategory(conn, subcategory_id)
+            if bucket is None:
+                return "notfound"
+            if not bucket["deletable"]:
+                return "nodelete"
+            ledger_store.delete_subcategory(conn, subcategory_id)
+            return "ok"
+
+    try:
+        result = await asyncio.wait_for(
+            loop.run_in_executor(executor, _write),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning("delete_subcategory error: %s", e)
+        raise HTTPException(status_code=500, detail="Delete failed") from e
+
+    if result == "notfound":
+        raise HTTPException(status_code=404, detail=f"Subcategory id={subcategory_id} not found")
+    if result == "nodelete":
+        raise HTTPException(status_code=400, detail="This subcategory cannot be deleted")
+    return {"ok": True}
