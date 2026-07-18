@@ -532,6 +532,22 @@ def build_portfolio_payload(
     names = _instrument_names({p.get("con_id") for p in positions})
     isins = _instrument_isins({p.get("con_id") for p in positions})
 
+    # ── subcategory mapping (T3) ──────────────────────────────────────────
+    # seed_auto_subcategories runs idempotently (skips user overrides) so a
+    # fresh or upgraded DB is always classified without a separate step.
+    try:
+        with ledger_store.open_db() as _sub_conn:
+            seed_auto_subcategories(_sub_conn)
+            _subcategories = ledger_store.list_subcategories(_sub_conn)
+            _instrument_subcat_map = ledger_store.get_instrument_subcategories(_sub_conn)
+    except Exception as _sub_exc:
+        logger.warning("subcategory load failed: %s", _sub_exc)
+        _subcategories = []
+        _instrument_subcat_map = {}
+    _subcat_by_id = {b["id"]: b for b in _subcategories}
+    _unassigned = next((b for b in _subcategories if b["label"] == "Unassigned"), None)
+    _unassigned_stub = _unassigned or {"id": 0, "label": "Unassigned", "color_hex": "#6b7280"}
+
     # Prime STK/ETF prices concurrently so one cold-cache call fills every resolvable ticker; the loop is then cache hits.
     price_reqs = {
         map_analyst_ticker(p["symbol"], p.get("listing_exchange"))[0]: p["asset_class"]
@@ -572,6 +588,20 @@ def build_portfolio_payload(
         )
         sector = classify_sector(instrument_name, symbol, asset_class, yf_sector)
 
+        # instrument_key and subcategory
+        _isin = isins.get(p.get("con_id"))
+        _ikey = ledger_store.make_instrument_key(_isin, symbol)
+        _subcat_mapping = _instrument_subcat_map.get(_ikey)
+        if _subcat_mapping:
+            _resolved_subcat = _subcat_by_id.get(_subcat_mapping["subcategory_id"], _unassigned_stub)
+        else:
+            _resolved_subcat = _unassigned_stub
+        _subcat_out = {
+            "id": _resolved_subcat["id"],
+            "label": _resolved_subcat["label"],
+            "color_hex": _resolved_subcat["color_hex"],
+        }
+
         valued_positions.append(
             {
                 "symbol": symbol,
@@ -592,6 +622,8 @@ def build_portfolio_payload(
                     round(value - total_cost, 2) if value_basis == "market" else None
                 ),
                 "isin": isins.get(p.get("con_id")),
+                "instrument_key": _ikey,
+                "subcategory": _subcat_out,
                 "first_bought": min(lot_dates) if lot_dates else None,
                 "lots": lots,
             }
@@ -647,6 +679,25 @@ def build_portfolio_payload(
         )
     ]
 
+    # Build allocation_by_subcategory — only buckets with >0 holdings, sorted by sort_order.
+    _subcat_value_map: dict[int, float] = {}
+    for vp in valued_positions:
+        sid = vp["subcategory"]["id"]
+        _subcat_value_map[sid] = _subcat_value_map.get(sid, 0.0) + vp["value"]
+
+    _sort_order = {b["id"]: b.get("sort_order", 999) for b in _subcategories}
+    allocation_by_subcategory = [
+        {
+            "id": sid,
+            "label": _subcat_by_id[sid]["label"] if sid in _subcat_by_id else _unassigned_stub["label"],
+            "color_hex": _subcat_by_id[sid]["color_hex"] if sid in _subcat_by_id else _unassigned_stub["color_hex"],
+            "value": round(v, 4),
+            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+        }
+        for sid, v in sorted(_subcat_value_map.items(), key=lambda kv: _sort_order.get(kv[0], 999))
+        if v > 0
+    ]
+
     return {
         "reconciled": ctx.reconciled,
         "account_id": account_id,
@@ -656,6 +707,7 @@ def build_portfolio_payload(
         "positions": valued_positions,
         "allocation_by_asset_class": allocation_list,
         "allocation_by_sector": allocation_by_sector,
+        "allocation_by_subcategory": allocation_by_subcategory,
     }
 
 
