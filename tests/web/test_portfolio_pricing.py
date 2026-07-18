@@ -11,6 +11,7 @@ No real DB and no live yfinance: ``build_cycle_context`` is monkeypatched and
 
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -128,3 +129,84 @@ def test_cache_hit_is_free_even_over_budget(monkeypatch):
     assert prices.calls == []
     assert pos["value_basis"] == "market"
     assert pos["value"] == 2000.0
+
+
+class SleepyPrices:
+    def __init__(self, sleep_s, price_for=None):
+        self.sleep_s = sleep_s
+        self.price_for = price_for or {}
+        self.calls = []
+        self._lock = threading.Lock()
+
+    def get(self, ticker, asset_class):
+        with self._lock:
+            self.calls.append(ticker)
+        time.sleep(self.sleep_s)
+        return self.price_for.get(ticker)
+
+
+def _make_positions(n, asset_class="STK", exchange="NASDAQ"):
+    return [
+        {
+            "symbol": f"SYM{i}",
+            "asset_class": asset_class,
+            "currency": "USD",
+            "listing_exchange": exchange,
+            "quantity": 10.0,
+            "avg_cost_base": 100.0,
+            "total_cost_basis_base": 1000.0,
+            "realized_pnl_ytd_base": 0.0,
+        }
+        for i in range(n)
+    ]
+
+
+def test_parallel_prices_all_in_one_call(monkeypatch):
+    positions = _make_positions(6)
+    prices = SleepyPrices(0.2, price_for={f"SYM{i}": 200.0 + i for i in range(6)})
+    _install_ctx(monkeypatch, positions, prices)
+
+    t0 = time.monotonic()
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+    elapsed = time.monotonic() - t0
+
+    assert len(payload["positions"]) == 6
+    assert all(p["value_basis"] == "market" for p in payload["positions"])
+    assert elapsed < 0.8, f"6x0.2s serial=1.2s vs parallel~0.2s; got {elapsed:.2f}s"
+
+
+def test_parallel_respects_budget(monkeypatch):
+    monkeypatch.setattr(portfolio_mod, "_PRICE_BUDGET_S", 0.1)
+    positions = _make_positions(6)
+    prices = SleepyPrices(1.0, price_for={f"SYM{i}": 200.0 for i in range(6)})
+    _install_ctx(monkeypatch, positions, prices)
+
+    t0 = time.monotonic()
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+    elapsed = time.monotonic() - t0
+
+    assert elapsed < 0.9, f"0.1s budget must not block on 1s fetches; got {elapsed:.2f}s"
+    assert all(p["value_basis"] == "cost" for p in payload["positions"])
+
+
+def test_parallel_negative_cache(monkeypatch):
+    prices = RecordingPrices(price_for={})
+    _install_ctx(monkeypatch, _make_positions(3), prices)
+
+    portfolio_mod.build_portfolio_payload("U123", AS_OF)
+    assert sorted(prices.calls) == ["SYM0", "SYM1", "SYM2"]
+
+    portfolio_mod.build_portfolio_payload("U123", AS_OF)
+    assert sorted(prices.calls) == ["SYM0", "SYM1", "SYM2"]
+
+
+def test_parallel_thread_safety_smoke(monkeypatch):
+    positions = _make_positions(30)
+    prices = SleepyPrices(0.01, price_for={f"SYM{i}": 100.0 + i for i in range(30)})
+    _install_ctx(monkeypatch, positions, prices)
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    assert len(payload["positions"]) == 30
+    assert all(p["value_basis"] == "market" for p in payload["positions"])
+    assert len(portfolio_mod._PRICE_CACHE) == 30

@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Optional
 
 from tradingagents.cycle.context import build_cycle_context
@@ -34,7 +36,14 @@ logger = logging.getLogger(__name__)
 
 _PRICE_TTL_S = 900.0
 _PRICE_CACHE: dict[tuple[str, str], tuple[Optional[float], float]] = {}
-_PRICE_BUDGET_S = 6.0  # 6 < router's 10s wait_for so the endpoint returns under budget instead of 503ing
+_PRICE_CACHE_LOCK = threading.Lock()  # guards _PRICE_CACHE writes; reads stay lock-free (GIL-atomic dict get)
+_PRICE_BUDGET_S = 8.0  # < router's 10s wait_for; parallel fetch fills most tickers within it in one pass
+_PRICE_MAX_WORKERS = 10
+
+
+def _is_cache_fresh(ticker: str, as_of: str, now: float) -> bool:
+    hit = _PRICE_CACHE.get((ticker.upper(), as_of))
+    return hit is not None and hit[1] > now
 
 
 def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> Optional[float]:
@@ -45,7 +54,8 @@ def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> Optional
         return hit[0]
     value = prices.get(ticker, asset_class)
     # Negative-cache None too, so unresolvable symbols are not re-fetched until TTL expiry.
-    _PRICE_CACHE[key] = (value, now + _PRICE_TTL_S)
+    with _PRICE_CACHE_LOCK:
+        _PRICE_CACHE[key] = (value, now + _PRICE_TTL_S)
     return value
 
 
@@ -60,6 +70,57 @@ def _get_price_budgeted(
     if now >= deadline:
         return None
     return _cached_price(prices, ticker, asset_class, as_of)
+
+
+def _prime_prices_parallel(
+    prices, requests: dict[str, str], as_of: str, deadline: float
+) -> None:
+    """Concurrently fetch every uncached STK/ETF price into _PRICE_CACHE before the loop.
+
+    Serial pricing spent the whole budget on a handful of the ~40 EU symbols per
+    request; a short-lived local pool prices all resolvable tickers in one pass.
+    The only shared state is _PRICE_CACHE (guarded by _PRICE_CACHE_LOCK); each
+    worker just calls prices.get(). PriceCache's own _missing/_cache are never
+    read on the web path, so their internal races are harmless here.
+    """
+    now = time.monotonic()
+    if now >= deadline:
+        return  # no budget left — the serial loop cost-bases everything
+    pending_reqs = {
+        ticker: ac
+        for ticker, ac in requests.items()
+        if not _is_cache_fresh(ticker, as_of, now)
+    }
+    if not pending_reqs:
+        return
+
+    executor = ThreadPoolExecutor(
+        max_workers=min(_PRICE_MAX_WORKERS, len(pending_reqs))
+    )
+    try:
+        future_to_key = {
+            executor.submit(prices.get, ticker, ac): (ticker.upper(), as_of)
+            for ticker, ac in pending_reqs.items()
+        }
+        pending = set(future_to_key)
+        while pending:
+            timeout = deadline - time.monotonic()
+            if timeout <= 0:
+                break  # budget spent; stragglers stay uncached -> cost basis, retried next request
+            done, pending = wait(pending, timeout=timeout, return_when=FIRST_COMPLETED)
+            if not done:
+                break  # timed out with nothing newly completed
+            expires_at = time.monotonic() + _PRICE_TTL_S
+            for fut in done:
+                try:
+                    value = fut.result()
+                except Exception:
+                    value = None  # PriceCache.get already logs+swallows; defensive
+                # Negative-cache None too, so unresolvable symbols are not re-fetched until TTL expiry.
+                with _PRICE_CACHE_LOCK:
+                    _PRICE_CACHE[future_to_key[fut]] = (value, expires_at)
+    finally:
+        executor.shutdown(wait=False)  # never block on stragglers past the deadline
 
 
 # IBKR listing_exchange → yfinance suffix table.
@@ -183,6 +244,14 @@ def build_portfolio_payload(
     prices = ctx.prices
     as_of = ctx.portfolio.as_of_date
     deadline = time.monotonic() + _PRICE_BUDGET_S
+
+    # Prime STK/ETF prices concurrently so one cold-cache call fills every resolvable ticker; the loop is then cache hits.
+    price_reqs = {
+        map_analyst_ticker(p["symbol"], p.get("listing_exchange"))[0]: p["asset_class"]
+        for p in ctx.portfolio.positions
+        if p.get("asset_class") in ("STK", "ETF")
+    }
+    _prime_prices_parallel(prices, price_reqs, as_of, deadline)
 
     valued_positions: list[dict] = []
     for p in ctx.portfolio.positions:
