@@ -366,17 +366,17 @@ export default function PortfolioPage() {
 
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-border-neutral text-left text-xs text-muted uppercase tracking-wider">
-                    <th className="py-2 w-6"></th>
-                    <th className="py-2 pr-4">Instrument</th>
-                    <th className="py-2 pr-4">Class</th>
-                    <th className="py-2 pr-4 text-right">Qty</th>
-                    <th className="py-2 pr-4 text-right">Avg Cost</th>
-                    <th className="py-2 pr-4 text-right">Value (€)</th>
-                    <th className="py-2 pr-2 text-center">Basis</th>
-                    <th className="py-2 pr-4 text-right">Weight</th>
-                    <th className="py-2 text-right">YTD P&L</th>
-                    <th className="py-2 pl-4"></th>
+                  <tr className="sticky top-0 z-20 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 text-left text-xs text-muted uppercase tracking-wider">
+                    <th className="py-2 w-6 bg-white dark:bg-neutral-900"></th>
+                    <th className="py-2 pr-4 bg-white dark:bg-neutral-900">Instrument</th>
+                    <th className="py-2 pr-4 bg-white dark:bg-neutral-900">Class</th>
+                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Qty</th>
+                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Avg Cost</th>
+                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Value (€)</th>
+                    <th className="py-2 pr-2 text-center bg-white dark:bg-neutral-900">Basis</th>
+                    <th className="py-2 pr-4 text-right bg-white dark:bg-neutral-900">Weight</th>
+                    <th className="py-2 text-right bg-white dark:bg-neutral-900">YTD P&L</th>
+                    <th className="py-2 pl-4 bg-white dark:bg-neutral-900"></th>
                   </tr>
                 </thead>
                 <tbody>
