@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
-  ChevronRight, ChevronDown, ArrowUpRight,
+  ChevronRight, ChevronDown, ArrowUpRight, Search,
 } from 'lucide-react'
 import {
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   LineChart, Line, XAxis, YAxis, ReferenceLine,
 } from 'recharts'
 
@@ -36,6 +36,7 @@ interface Position {
   first_bought?: string | null
   lots?: Lot[]
   isin?: string | null
+  subcategory?: { id: string; label: string; color_hex?: string } | null
 }
 
 interface AllocSlice {
@@ -73,55 +74,83 @@ interface RefreshStatus {
 
 // Explicit hex colours for SVG fills — CSS variables do not work inside SVG paint.
 const PIE_COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#ef4444',
-  '#06b6d4',
+  '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4',
+  '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#a855f7', '#eab308',
+  '#64748b', '#0ea5e9',
 ]
 
 function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
   if (!data || data.length === 0) return null
+  const total = data.reduce((sum, d) => sum + d.value, 0)
+  const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0)
+  const sorted = [...data].sort((a, b) => b.value - a.value)
+  const totalLabel =
+    total >= 1e6 ? `€${(total / 1e6).toFixed(1)}M`
+    : total >= 1e3 ? `€${(total / 1e3).toFixed(0)}k`
+    : `€${total.toFixed(0)}`
+
   return (
     <div className="mb-6">
-      <h2 className="text-xs text-muted uppercase tracking-wider mb-2">{heading}</h2>
-      <ResponsiveContainer width="100%" height={220}>
-        <PieChart>
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            innerRadius={55}
-            outerRadius={90}
-            dataKey="value"
-            paddingAngle={data.length > 1 ? 2 : 0}
-          >
-            {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip
-            formatter={(value: number) =>
-              `€${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
-            }
-            contentStyle={{
-              backgroundColor: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              borderRadius: '6px',
-              color: 'var(--color-fg)',
-              fontSize: '12px',
-            }}
-          />
-          <Legend
-            iconType="circle"
-            iconSize={8}
-            formatter={(value) => (
-              <span style={{ color: 'var(--color-fg)', fontSize: '12px' }}>{value}</span>
-            )}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+      <h2 className="text-xs text-muted uppercase tracking-wider mb-3">{heading}</h2>
+      <div className="flex flex-col md:flex-row md:items-center gap-4">
+        {/* Category breakdown (left) */}
+        <div className="md:w-2/5 min-w-0">
+          <table className="w-full text-xs border-collapse">
+            <tbody>
+              {sorted.map((d, i) => (
+                <tr key={d.name} className="border-b border-border-neutral/40">
+                  <td className="py-1 pr-2">
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                      <span className="text-fg truncate">{d.name}</span>
+                    </span>
+                  </td>
+                  <td className="py-1 text-right font-mono text-muted tabular-nums">{pct(d.value).toFixed(1)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {/* Smooth donut with centered total (center) */}
+        <div className="md:w-3/5 min-w-0 relative">
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie
+                data={sorted}
+                cx="50%"
+                cy="50%"
+                innerRadius={70}
+                outerRadius={100}
+                dataKey="value"
+                paddingAngle={0}
+                stroke="var(--color-bg)"
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              >
+                {sorted.map((d, i) => (
+                  <Cell key={d.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip
+                formatter={(value: number) =>
+                  `€${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} · ${pct(value).toFixed(1)}%`
+                }
+                contentStyle={{
+                  backgroundColor: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  color: 'var(--color-fg)',
+                  fontSize: '12px',
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-base font-semibold text-fg font-mono">{totalLabel}</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted">Total</span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -138,17 +167,73 @@ function relativeTime(isoDate: string): string {
 
 const POLL_INTERVAL_MS = 2000
 
-function sixMonthsAgoIso(): string {
+function monthsAgoIso(months: number): string {
   const d = new Date()
-  d.setMonth(d.getMonth() - 6)
+  d.setMonth(d.getMonth() - months)
   return d.toISOString().slice(0, 10)
+}
+
+type SparkRange = '6M' | '1Y' | 'MAX'
+
+// Default the snapshot window to whatever actually covers the holding period —
+// a position first bought last November is uninformative on a 6-month view.
+function defaultSparkRange(firstBought: string | null): SparkRange {
+  if (!firstBought) return '6M'
+  const months = (Date.now() - new Date(firstBought).getTime()) / (1000 * 60 * 60 * 24 * 30.44)
+  if (months <= 6) return '6M'
+  if (months <= 12) return '1Y'
+  return 'MAX'
+}
+
+function sparkRangeFrom(range: SparkRange, firstBought: string | null): string {
+  if (range === '6M') return monthsAgoIso(6)
+  if (range === '1Y') return monthsAgoIso(12)
+  return firstBought ?? monthsAgoIso(60)
+}
+
+function RangeSwitch({ range, onChange }: { range: SparkRange; onChange: (r: SparkRange) => void }) {
+  return (
+    <div className="inline-flex rounded border border-border-neutral overflow-hidden">
+      {(['6M', '1Y', 'MAX'] as SparkRange[]).map((r) => (
+        <button
+          key={r}
+          onClick={() => onChange(r)}
+          className={`px-1.5 py-0.5 text-[10px] font-mono transition-colors ${
+            range === r ? 'bg-accent/15 text-accent' : 'text-muted hover:text-fg hover:bg-fg/5'
+          }`}
+        >
+          {r}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // ── Column sorting ────────────────────────────────────────────────────────────
 
-type SortKey = 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base' | 'value' | 'weight_pct' | 'realized_pnl_ytd_base'
+type SortKey = 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base' | 'value' | 'weight_pct' | 'pnl_pct' | 'ytd_pnl_pct' | 'pnl_abs'
 type SortDir = 'asc' | 'desc'
 interface SortState { key: SortKey; dir: SortDir }
+
+function costBasis(p: Position): number {
+  return (p.avg_cost_base ?? 0) * (p.quantity ?? 0)
+}
+function pnlPct(p: Position): number | null {
+  const cost = costBasis(p)
+  return p.unrealized_pnl_base != null && cost > 0 ? (p.unrealized_pnl_base / cost) * 100 : null
+}
+function ytdPnlPct(p: Position): number | null {
+  const cost = costBasis(p)
+  return cost > 0 ? (p.realized_pnl_ytd_base / cost) * 100 : null
+}
+function pnlAbs(p: Position): number | null {
+  return p.unrealized_pnl_base ?? null
+}
+const DERIVED_SORT: Record<string, (p: Position) => number | null> = {
+  pnl_pct: pnlPct,
+  ytd_pnl_pct: ytdPnlPct,
+  pnl_abs: pnlAbs,
+}
 
 function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   const mul = dir === 'asc' ? 1 : -1
@@ -158,8 +243,9 @@ function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   if (key === 'asset_class') {
     return mul * a.asset_class.localeCompare(b.asset_class, undefined, { sensitivity: 'base' })
   }
-  const av = a[key]
-  const bv = b[key]
+  const derived = DERIVED_SORT[key]
+  const av = derived ? derived(a) : (a as unknown as Record<string, number>)[key]
+  const bv = derived ? derived(b) : (b as unknown as Record<string, number>)[key]
   if (av == null && bv == null) return 0
   if (av == null) return 1
   if (bv == null) return -1
@@ -230,24 +316,26 @@ const SNAPSHOT_COLORS = {
 
 const HISTORY_CACHE = new Map<string, HistPoint[]>()
 
-function Sparkline({ analystTicker, from, isin, buyPrices }: {
+function Sparkline({ analystTicker, firstBought, isin, buyPrices }: {
   analystTicker: string
-  from: string | null
+  firstBought: string | null
   isin?: string | null
   buyPrices: number[]
 }) {
   const [points, setPoints] = useState<HistPoint[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [range, setRange] = useState<SparkRange>(() => defaultSparkRange(firstBought))
+  const from = sparkRangeFrom(range, firstBought)
 
   useEffect(() => {
-    const cacheKey = `${analystTicker}:${from ?? ''}`
+    setFailed(false)
+    const cacheKey = `${analystTicker}:${from}`
     if (HISTORY_CACHE.has(cacheKey)) {
       setPoints(HISTORY_CACHE.get(cacheKey)!)
       return
     }
     let alive = true
-    const qs = new URLSearchParams({ ticker: analystTicker })
-    if (from) qs.set('from', from)
+    const qs = new URLSearchParams({ ticker: analystTicker, from })
     if (isin) qs.set('isin', isin)
     fetch(`${API_BASE}/api/portfolio/history?${qs.toString()}`)
       .then((r) => r.json())
@@ -283,7 +371,10 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
   if (failed || points.length === 0) return (
     <div className="flex items-center justify-between rounded-md border border-border-neutral bg-surface px-3 py-2 text-xs text-muted" data-testid="sparkline-empty">
       <span>No chart data available.</span>
-      {fullChartLink}
+      <div className="flex items-center gap-2">
+        <RangeSwitch range={range} onChange={setRange} />
+        {fullChartLink}
+      </div>
     </div>
   )
 
@@ -301,13 +392,16 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
     <div data-testid="sparkline" className="rounded-md border border-border-neutral bg-surface px-3 pt-2 pb-1 animate-fade-in motion-reduce:animate-none">
       <div className="flex items-center justify-between text-xs mb-1">
         <div className="flex items-center gap-2">
-          <span className="text-muted uppercase tracking-wider text-[10px]">6M snapshot</span>
+          <span className="text-muted uppercase tracking-wider text-[10px]">{range} snapshot</span>
           <span className={`font-mono font-medium ${up ? 'text-positive' : 'text-negative'}`}>
             {up ? '+' : ''}{changePct.toFixed(1)}%
           </span>
           <span className="font-mono text-fg">{last.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
         </div>
-        {fullChartLink}
+        <div className="flex items-center gap-2">
+          <RangeSwitch range={range} onChange={setRange} />
+          {fullChartLink}
+        </div>
       </div>
       <ResponsiveContainer width="100%" height={170}>
         <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
@@ -361,6 +455,7 @@ export default function PortfolioPage() {
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(expandedCache))
   const [sort, setSort] = useState<SortState | null>(sortCache)
+  const [query, setQuery] = useState('')
 
   useEffect(() => { sortCache = sort }, [sort])
   useEffect(() => { expandedCache = expanded }, [expanded])
@@ -439,6 +534,18 @@ export default function PortfolioPage() {
     if (!sort) return positions
     return [...positions].sort((a, b) => compareBy(a, b, sort))
   }, [positions, sort])
+
+  const visiblePositions = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return sortedPositions
+    return sortedPositions.filter((p) => {
+      const hay = [p.name, p.symbol, p.analyst_ticker, p.sector, p.subcategory?.label]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [sortedPositions, query])
 
   function handleSort(key: SortKey) {
     setSort((prev) => {
@@ -530,6 +637,25 @@ export default function PortfolioPage() {
                 </div>
               )}
 
+              <div className="mb-3 flex items-center gap-3">
+                <div className="relative flex-1 max-w-xs">
+                  <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search instrument, ticker, sector…"
+                    aria-label="Search positions"
+                    className="w-full bg-surface border border-border-neutral rounded-md pl-8 pr-3 py-1.5 text-xs text-fg placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                  />
+                </div>
+                {query && (
+                  <span className="text-xs text-muted whitespace-nowrap">
+                    {visiblePositions.length} of {positions.length}
+                  </span>
+                )}
+              </div>
+
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr className="sticky top-0 z-20 bg-surface border-b border-border-neutral text-left text-xs text-muted">
@@ -541,15 +667,20 @@ export default function PortfolioPage() {
                     <SortableTh label="Value (€)" sortKey="value" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
                     <th className="py-2 pr-2 text-center bg-surface uppercase tracking-wider">Basis</th>
                     <SortableTh label="Weight" sortKey="weight_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
-                    <SortableTh label="YTD P&L" sortKey="realized_pnl_ytd_base" sort={sort} onSort={handleSort} align="right" />
+                    <SortableTh label="P&L %" sortKey="pnl_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <SortableTh label="YTD %" sortKey="ytd_pnl_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
+                    <SortableTh label="P&L" sortKey="pnl_abs" sort={sort} onSort={handleSort} align="right" />
                     <th className="py-2 pl-4 bg-surface"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedPositions.map((p, idx) => {
+                  {visiblePositions.map((p, idx) => {
                     const rowKey = `${p.symbol}:${p.listing_exchange ?? idx}`
                     const isExpanded = expanded.has(rowKey)
                     const lots = p.lots ?? []
+                    const pnlP = pnlPct(p)
+                    const ytdP = ytdPnlPct(p)
+                    const pnlA = pnlAbs(p)
                     return (
                       <Fragment key={rowKey}>
                         <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
@@ -591,11 +722,20 @@ export default function PortfolioPage() {
                             </span>
                           </td>
                           <td className="py-2 pr-4 text-right text-fg">{p.weight_pct?.toFixed(1)}%</td>
-                          <td className={`py-2 text-right text-sm ${
-                            p.realized_pnl_ytd_base >= 0 ? 'text-positive' : 'text-negative'
-                          }`}>
-                            {p.realized_pnl_ytd_base >= 0 ? '+' : ''}
-                            {p.realized_pnl_ytd_base?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                          <td className="py-2 pr-4 text-right text-sm">
+                            {pnlP == null
+                              ? <span className="text-muted">—</span>
+                              : <span className={pnlP >= 0 ? 'text-positive' : 'text-negative'}>{pnlP >= 0 ? '+' : ''}{pnlP.toFixed(1)}%</span>}
+                          </td>
+                          <td className="py-2 pr-4 text-right text-sm">
+                            {ytdP == null
+                              ? <span className="text-muted">—</span>
+                              : <span className={ytdP >= 0 ? 'text-positive' : 'text-negative'}>{ytdP >= 0 ? '+' : ''}{ytdP.toFixed(1)}%</span>}
+                          </td>
+                          <td className="py-2 text-right text-sm">
+                            {pnlA == null
+                              ? <span className="text-muted">—</span>
+                              : <span className={pnlA >= 0 ? 'text-positive' : 'text-negative'}>{pnlA >= 0 ? '+' : ''}{pnlA.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>}
                           </td>
                           <td className="py-2 pl-4">
                             <button
@@ -610,7 +750,7 @@ export default function PortfolioPage() {
                         </tr>
                         {isExpanded && (
                           <tr className="border-b border-border-neutral/60">
-                            <td colSpan={10} className="py-3 px-4 bg-surface/60">
+                            <td colSpan={12} className="py-3 px-4 bg-surface/60">
                               <div
                                 data-testid={`detail-${p.symbol}`}
                                 className="flex flex-col md:flex-row gap-4 text-xs"
@@ -618,7 +758,7 @@ export default function PortfolioPage() {
                                 <div className="md:w-3/5 min-w-0">
                                   <Sparkline
                                     analystTicker={p.analyst_ticker}
-                                    from={sixMonthsAgoIso()}
+                                    firstBought={p.first_bought ?? null}
                                     isin={p.isin}
                                     buyPrices={(p.lots ?? []).map((l) => l.price_native)}
                                   />
@@ -649,13 +789,15 @@ export default function PortfolioPage() {
                                     const ccy = groups[0]?.currency ?? ''
                                     const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
                                     const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                    const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
                                     return (
                                       <table className="w-full text-xs border-collapse font-mono">
                                         <thead>
                                           <tr className="text-left text-[10px] uppercase tracking-wider text-muted border-b border-border-neutral">
                                             <th className="py-1 pr-3 font-medium">Date</th>
                                             <th className="py-1 pr-3 font-medium text-right">Qty</th>
-                                            <th className="py-1 font-medium text-right">Avg Price</th>
+                                            <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
+                                            <th className="py-1 font-medium text-right">Cost</th>
                                           </tr>
                                         </thead>
                                         <tbody>
@@ -663,19 +805,19 @@ export default function PortfolioPage() {
                                             <tr key={g.date} className="border-b border-border-neutral/40">
                                               <td className="py-1 pr-3 text-fg">{g.date}</td>
                                               <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
-                                              <td className="py-1 text-right text-fg">{priceFmt(g.avgPrice)} {g.currency}</td>
+                                              <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
+                                              <td className="py-1 text-right text-fg">{costFmt(g.quantity * g.avgPrice)} {g.currency}</td>
                                             </tr>
                                           ))}
                                         </tbody>
-                                        {groups.length > 1 && (
-                                          <tfoot>
-                                            <tr className="text-fg font-semibold">
-                                              <td className="py-1 pr-3">Total</td>
-                                              <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
-                                              <td className="py-1 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)} {ccy}</td>
-                                            </tr>
-                                          </tfoot>
-                                        )}
+                                        <tfoot>
+                                          <tr className="text-fg font-semibold border-t border-border-neutral">
+                                            <td className="py-1 pr-3">Total</td>
+                                            <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
+                                            <td className="py-1 pr-3 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)}</td>
+                                            <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
+                                          </tr>
+                                        </tfoot>
                                       </table>
                                     )
                                   })()}
@@ -689,6 +831,9 @@ export default function PortfolioPage() {
                   })}
                 </tbody>
               </table>
+              {query && visiblePositions.length === 0 && (
+                <div className="py-6 text-center text-sm text-muted">No positions match &ldquo;{query}&rdquo;.</div>
+              )}
             </div>
           )
         )}
