@@ -23,12 +23,43 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Optional
 
 from tradingagents.cycle.context import build_cycle_context
 from tradingagents.storage import ledger_store
 
 logger = logging.getLogger(__name__)
+
+
+_PRICE_TTL_S = 900.0
+_PRICE_CACHE: dict[tuple[str, str], tuple[Optional[float], float]] = {}
+_PRICE_BUDGET_S = 6.0  # 6 < router's 10s wait_for so the endpoint returns under budget instead of 503ing
+
+
+def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> Optional[float]:
+    key = (ticker.upper(), as_of)
+    hit = _PRICE_CACHE.get(key)
+    now = time.monotonic()
+    if hit is not None and hit[1] > now:
+        return hit[0]
+    value = prices.get(ticker, asset_class)
+    # Negative-cache None too, so unresolvable symbols are not re-fetched until TTL expiry.
+    _PRICE_CACHE[key] = (value, now + _PRICE_TTL_S)
+    return value
+
+
+def _get_price_budgeted(
+    prices, ticker: str, asset_class: str, as_of: str, deadline: float
+) -> Optional[float]:
+    key = (ticker.upper(), as_of)
+    hit = _PRICE_CACHE.get(key)
+    now = time.monotonic()
+    if hit is not None and hit[1] > now:
+        return hit[0]
+    if now >= deadline:
+        return None
+    return _cached_price(prices, ticker, asset_class, as_of)
 
 
 # IBKR listing_exchange → yfinance suffix table.
@@ -150,6 +181,8 @@ def build_portfolio_payload(
         as_of_date = latest_snapshot_date(account_id)
     ctx = build_cycle_context(account_id=account_id, as_of_date=as_of_date)
     prices = ctx.prices
+    as_of = ctx.portfolio.as_of_date
+    deadline = time.monotonic() + _PRICE_BUDGET_S
 
     valued_positions: list[dict] = []
     for p in ctx.portfolio.positions:
@@ -158,17 +191,16 @@ def build_portfolio_payload(
         quantity = float(p.get("quantity") or 0.0)
         total_cost = float(p.get("total_cost_basis_base") or 0.0)
 
-        price = prices.get(symbol, asset_class)
+        analyst_ticker, ticker_unverified = map_analyst_ticker(
+            symbol, p.get("listing_exchange")
+        )
+        price = _get_price_budgeted(prices, analyst_ticker, asset_class, as_of, deadline)
         if price is not None and quantity != 0:
             value = price * quantity
             value_basis = "market"
         else:
             value = total_cost
             value_basis = "cost"
-
-        analyst_ticker, ticker_unverified = map_analyst_ticker(
-            symbol, p.get("listing_exchange")
-        )
 
         valued_positions.append(
             {

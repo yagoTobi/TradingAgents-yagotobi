@@ -9,11 +9,20 @@ that ``PriceCache.get`` reads. ``build_cycle_context`` is monkeypatched on the
 
 from __future__ import annotations
 
+import pytest
+
 from tradingagents.cycle.context import CycleContext, PortfolioContext
 from tradingagents.cycle.prices import PriceCache
 from web.backend import portfolio as portfolio_mod
 
 AS_OF = "2026-01-01"
+
+
+@pytest.fixture(autouse=True)
+def _clear_price_cache():
+    portfolio_mod._PRICE_CACHE.clear()
+    yield
+    portfolio_mod._PRICE_CACHE.clear()
 
 MIXED_POSITIONS = [
     {
@@ -48,7 +57,7 @@ MIXED_POSITIONS = [
     },
 ]
 
-MIXED_PRICES = {"AAPL": 200.0, "VWCE": 100.0}
+MIXED_PRICES = {"AAPL": 200.0, "VWCE.DE": 100.0}
 
 
 def _fake_prices(price_map: dict[str, float]) -> PriceCache:
