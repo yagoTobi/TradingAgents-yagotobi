@@ -30,6 +30,10 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_TRANSCRIPT_BACKOFF_BASE_SECONDS":  "transcript_backoff_base_seconds",
     "TRADINGAGENTS_TRANSCRIPT_BACKOFF_CAP_SECONDS":   "transcript_backoff_cap_seconds",
     "TRADINGAGENTS_TRANSCRIPT_FETCH_TIMEOUT_SECONDS": "transcript_fetch_timeout_seconds",
+    "NEWS_SUMMARY_PROVIDER":                         "news_summary_provider",
+    "NEWS_SUMMARY_MODEL":                            "news_summary_model",
+    "NEWS_SUMMARY_TOKEN_CAP":                        "news_summary_token_cap",
+    "NEWS_SUMMARY_MAX_CHUNKS":                       "news_summary_max_chunks",
 }
 
 
@@ -142,6 +146,10 @@ DEFAULT_CONFIG = _apply_env_overrides({
     "transcript_backoff_base_seconds": 2,
     "transcript_backoff_cap_seconds": 3600,
     "transcript_fetch_timeout_seconds": 30,
+    "news_summary_provider": None,
+    "news_summary_model": None,
+    "news_summary_token_cap": 12000,
+    "news_summary_max_chunks": 8,
     # Search queries used by get_global_news for macro headlines. Extend or
     # replace to broaden geographic / sector coverage.
     "global_news_queries": [

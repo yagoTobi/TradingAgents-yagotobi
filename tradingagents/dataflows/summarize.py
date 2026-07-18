@@ -1,0 +1,556 @@
+"""Structured transcript summarization for the cockpit M3 digest plane.
+
+Provider/model precedence is intentionally explicit and cheap by default:
+``NEWS_SUMMARY_PROVIDER`` / ``NEWS_SUMMARY_MODEL`` environment overrides land in
+``DEFAULT_CONFIG`` first, then ``news_summary_provider`` / ``news_summary_model``
+are used when present, else the run inherits ``llm_provider`` +
+``quick_think_llm``. If those are unavailable, it falls back to OpenAI
+``gpt-5.4-mini``; no summary-specific default points at Opus.
+
+The ``video_reports`` schema has no status or partial columns. This module
+stores report state in ``bullets_json`` as
+``{"status": "ok"|"error", "partial": bool, "bullets": [...]}``; terminal
+errors additionally use ``overall_stance='error'`` so downstream UI can branch
+without parsing JSON.
+
+When provider pricing or usage metadata is unavailable, ``cost_estimated`` is
+set and cost falls back to the cheap-tier rates baked into this module.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from collections import Counter
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Literal, Protocol, TypedDict
+
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+
+from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.llm_clients.factory import create_llm_client
+from tradingagents.llm_clients.pricing import compute_cost
+from tradingagents.storage import news_store
+
+Stance = Literal["bullish", "bearish", "neutral"]
+ReducedStance = Literal["bullish", "bearish", "neutral", "mixed"]
+Message = dict[str, str]
+
+_CHEAP_PROVIDER = "openai"
+_CHEAP_MODEL = "gpt-5.4-mini"
+_FALLBACK_INPUT_PER_1M = 0.40
+_FALLBACK_OUTPUT_PER_1M = 1.60
+_PAGE = 500
+_ROLLING_WINDOW = 10
+
+
+class SummaryRunStats(TypedDict):
+    total: int
+    summarized: int
+    skipped_existing: int
+    skipped_empty: int
+    errors: int
+
+
+class LLMResponse(Protocol):
+    content: str
+    usage_metadata: Mapping[str, int] | None
+
+
+class SummaryLLM(Protocol):
+    def invoke(self, messages: list[Message]) -> LLMResponse: ...
+
+
+class SummaryClient(Protocol):
+    def get_llm(self) -> SummaryLLM: ...
+
+
+@dataclass(frozen=True, slots=True)
+class InvocationResult:
+    report: ReportPayload | None
+    responses: list[LLMResponse]
+    error: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ReducedTicker:
+    ticker: str
+    stance: ReducedStance
+
+
+@dataclass(frozen=True, slots=True)
+class ReducedReport:
+    bullets: list[str]
+    tickers: list[ReducedTicker]
+    overall_stance: ReducedStance
+    partial: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ChunkPlan:
+    chunks: list[str]
+    partial: bool
+
+
+class TickerPayload(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    ticker: str
+    stance: Stance
+
+    @field_validator("ticker")
+    @classmethod
+    def normalize_ticker(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned:
+            msg = "ticker cannot be empty"
+            raise ValueError(msg)
+        return cleaned
+
+
+class ReportPayload(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    bullets: list[str]
+    tickers: list[TickerPayload]
+    overall_stance: Stance
+
+    @field_validator("bullets")
+    @classmethod
+    def require_bullets(cls, value: list[str]) -> list[str]:
+        return [bullet.strip() for bullet in value if bullet.strip()]
+
+
+def _utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def _select_provider_model(cfg: Mapping[str, str | int | None]) -> tuple[str, str]:
+    provider = cfg.get("news_summary_provider") or cfg.get("llm_provider") or _CHEAP_PROVIDER
+    model = cfg.get("news_summary_model") or cfg.get("quick_think_llm") or _CHEAP_MODEL
+    return str(provider), str(model)
+
+
+def _token_count(text: str, llm: SummaryLLM) -> int:
+    tokenizer = getattr(llm, "get_num_tokens", None)
+    if callable(tokenizer):
+        try:
+            return int(tokenizer(text))
+        except (TypeError, ValueError, RuntimeError):
+            pass
+    return max(1, len(text) // 4)
+
+
+def _chunk_transcript(
+    transcript: str,
+    *,
+    llm: SummaryLLM,
+    token_cap: int,
+    max_chunks: int,
+) -> ChunkPlan:
+    if _token_count(transcript, llm) <= token_cap:
+        return ChunkPlan(chunks=[transcript], partial=False)
+    chunk_chars = max(1, token_cap * 4)
+    overlap_tokens = 200 if token_cap > 200 else max(0, token_cap // 4)
+    overlap_chars = overlap_tokens * 4
+    step_chars = max(1, chunk_chars - overlap_chars)
+    chunks: list[str] = []
+    start = 0
+    while start < len(transcript):
+        chunks.append(transcript[start:start + chunk_chars])
+        start += step_chars
+    return ChunkPlan(chunks=chunks[:max_chunks], partial=len(chunks) > max_chunks)
+
+
+def _parse_report(content: str) -> ReportPayload:
+    return ReportPayload.model_validate_json(content)
+
+
+def _parse_error(content: str) -> str | None:
+    try:
+        _parse_report(content)
+    except ValidationError as exc:
+        return str(exc)[:500]
+    return None
+
+
+def _messages_for_video(video: Mapping[str, str | None], transcript: str) -> list[Message]:
+    title = video.get("title") or video["video_id"]
+    return [
+        {
+            "role": "system",
+            "content": (
+                "Summarize the transcript as strict JSON with keys bullets, "
+                "tickers, overall_stance. Stances: bullish, bearish, neutral."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"Title: {title}\nTranscript:\n{transcript}",
+        },
+    ]
+
+
+def _tokens_from_usage(response: LLMResponse) -> tuple[int, int] | None:
+    usage = response.usage_metadata
+    if usage is None:
+        return None
+    tokens_in = int(usage.get("input_tokens", 0))
+    tokens_out = int(usage.get("output_tokens", 0))
+    return tokens_in, tokens_out
+
+
+def _cost_for_responses(
+    provider: str,
+    model: str,
+    responses: list[LLMResponse],
+) -> tuple[float, bool]:
+    tokens_in = 0
+    tokens_out = 0
+    complete_usage = True
+    estimated_out = 0
+    for response in responses:
+        tokens = _tokens_from_usage(response)
+        if tokens is None:
+            complete_usage = False
+            estimated_out += max(1, len(response.content) // 4)
+            continue
+        response_in, response_out = tokens
+        tokens_in += response_in
+        tokens_out += response_out
+    cost = compute_cost(provider, model, tokens_in, tokens_out)
+    if complete_usage and cost > 0.0:
+        return cost, False
+    fallback_in = tokens_in
+    fallback_out = tokens_out + estimated_out
+    fallback = (
+        (fallback_in / 1_000_000.0) * _FALLBACK_INPUT_PER_1M
+        + (fallback_out / 1_000_000.0) * _FALLBACK_OUTPUT_PER_1M
+    )
+    return fallback, True
+
+
+def _majority(stances: list[ReducedStance]) -> ReducedStance:
+    counts = Counter(stances)
+    best_count = max(counts.values())
+    winners = [stance for stance, count in counts.items() if count == best_count]
+    if len(winners) == 1:
+        return winners[0]
+    return "mixed"
+
+
+def _reduce_reports(reports: list[ReportPayload], *, partial: bool) -> ReducedReport:
+    bullets = list(dict.fromkeys(
+        bullet for report in reports for bullet in report.bullets
+    ))
+    by_ticker: dict[str, list[ReducedStance]] = {}
+    for report in reports:
+        for ticker in report.tickers:
+            by_ticker.setdefault(ticker.ticker, []).append(ticker.stance)
+    tickers = [
+        ReducedTicker(ticker=ticker, stance=_majority(stances))
+        for ticker, stances in sorted(by_ticker.items())
+    ]
+    overall_stance = _majority([report.overall_stance for report in reports])
+    return ReducedReport(
+        bullets=bullets,
+        tickers=tickers,
+        overall_stance=overall_stance,
+        partial=partial,
+    )
+
+
+def _invoke_structured(llm: SummaryLLM, messages: list[Message]) -> InvocationResult:
+    first = llm.invoke(messages)
+    first_error = _parse_error(first.content)
+    if first_error is None:
+        return InvocationResult(
+            report=_parse_report(first.content),
+            responses=[first],
+            error=None,
+        )
+    repair_messages = [
+        *messages,
+        {"role": "assistant", "content": first.content},
+        {
+            "role": "user",
+            "content": "Repair the previous response. Return only valid JSON matching the schema.",
+        },
+    ]
+    repaired = llm.invoke(repair_messages)
+    repaired_error = _parse_error(repaired.content)
+    if repaired_error is None:
+        return InvocationResult(
+            report=_parse_report(repaired.content),
+            responses=[first, repaired],
+            error=None,
+        )
+    return InvocationResult(
+        report=None,
+        responses=[first, repaired],
+        error=repaired_error,
+    )
+
+
+def _persist_report(
+    conn,
+    *,
+    video_id: str,
+    report: ReducedReport,
+    provider: str,
+    model: str,
+    cost: float,
+    cost_estimated: bool,
+    now_iso: str,
+) -> None:
+    news_store.upsert_video_report(
+        conn,
+        video_id=video_id,
+        summary="\n".join(report.bullets),
+        bullets={"status": "ok", "partial": report.partial, "bullets": report.bullets},
+        overall_stance=report.overall_stance,
+        summary_model=model,
+        summary_provider=provider,
+        summary_cost_usd=cost,
+        cost_estimated=cost_estimated,
+        summarized_at=now_iso,
+    )
+    for ticker in report.tickers:
+        news_store.upsert_report_ticker(
+            conn,
+            video_id=video_id,
+            ticker=ticker.ticker,
+            ticker_unverified=False,
+            stance=ticker.stance,
+            held=None,
+            matched_symbol=None,
+            cross_ref_status="ok",
+        )
+
+
+def _persist_error(
+    conn,
+    *,
+    video_id: str,
+    provider: str,
+    model: str,
+    cost: float,
+    cost_estimated: bool,
+    now_iso: str,
+    error: str,
+) -> None:
+    news_store.upsert_video_report(
+        conn,
+        video_id=video_id,
+        summary=f"Summary failed: {error[:200]}",
+        bullets={"status": "error", "partial": False, "bullets": [], "error": error[:500]},
+        overall_stance="error",
+        summary_model=model,
+        summary_provider=provider,
+        summary_cost_usd=cost,
+        cost_estimated=cost_estimated,
+        summarized_at=now_iso,
+    )
+
+
+def _pending_videos(conn) -> list[dict]:
+    videos: list[dict] = []
+    offset = 0
+    while True:
+        batch = news_store.list_videos(
+            conn,
+            transcript_status="ok",
+            limit=_PAGE,
+            offset=offset,
+        )
+        videos.extend(batch)
+        if len(batch) < _PAGE:
+            return videos
+        offset += _PAGE
+
+
+def _is_existing_or_empty(conn, video: Mapping[str, str | None], *, force: bool) -> str | None:
+    if not force and news_store.get_video_report(conn, video["video_id"]) is not None:
+        return "existing"
+    transcript = video.get("transcript") or ""
+    if not transcript.strip():
+        return "empty"
+    return None
+
+
+def _record_startup_error(
+    conn,
+    videos: list[dict],
+    *,
+    provider: str,
+    model: str,
+    force: bool,
+    now: Callable[[], dt.datetime],
+    error: str,
+) -> SummaryRunStats:
+    stats = _empty_stats()
+    touched_channels: set[str] = set()
+    for video in videos:
+        stats["total"] += 1
+        skip_reason = _is_existing_or_empty(conn, video, force=force)
+        if skip_reason == "existing":
+            stats["skipped_existing"] += 1
+            continue
+        if skip_reason == "empty":
+            stats["skipped_empty"] += 1
+            continue
+        _persist_error(
+            conn,
+            video_id=video["video_id"],
+            provider=provider,
+            model=model,
+            cost=0.0,
+            cost_estimated=True,
+            now_iso=now().isoformat(),
+            error=error,
+        )
+        channel_id = video.get("channel_id")
+        if channel_id:
+            touched_channels.add(channel_id)
+        stats["errors"] += 1
+    _update_analyst_views(conn, touched_channels, now=now)
+    return stats
+
+
+def _empty_stats() -> SummaryRunStats:
+    return {
+        "total": 0,
+        "summarized": 0,
+        "skipped_existing": 0,
+        "skipped_empty": 0,
+        "errors": 0,
+    }
+
+
+def _update_analyst_views(
+    conn,
+    channel_ids: set[str],
+    *,
+    now: Callable[[], dt.datetime],
+) -> None:
+    for channel_id in channel_ids:
+        rows = conn.execute(
+            """
+            SELECT v.video_id, v.title, v.published_at, r.summary, r.overall_stance
+            FROM videos v
+            JOIN video_reports r ON r.video_id = v.video_id
+            WHERE v.channel_id = ?
+            ORDER BY v.published_at DESC
+            LIMIT ?
+            """,
+            (channel_id, _ROLLING_WINDOW),
+        ).fetchall()
+        payload = {
+            "videos": [
+                {
+                    "video_id": row["video_id"],
+                    "title": row["title"],
+                    "published_at": row["published_at"],
+                    "summary": row["summary"],
+                    "overall_stance": row["overall_stance"],
+                }
+                for row in rows
+            ],
+        }
+        news_store.upsert_analyst_view(
+            conn,
+            channel_id=channel_id,
+            rolling_summary=json.dumps(payload),
+            window_n=_ROLLING_WINDOW,
+            updated_at=now().isoformat(),
+        )
+
+
+def summarize_pending(
+    conn,
+    cfg: Mapping[str, str | int | None] | None = None,
+    *,
+    llm_factory: Callable[[str, str], SummaryClient] = create_llm_client,
+    force: bool = False,
+    now: Callable[[], dt.datetime] = _utcnow,
+) -> SummaryRunStats:
+    run_cfg = cfg or DEFAULT_CONFIG
+    provider, model = _select_provider_model(run_cfg)
+    token_cap = int(run_cfg["news_summary_token_cap"])
+    max_chunks = int(run_cfg["news_summary_max_chunks"])
+    videos = _pending_videos(conn)
+    try:
+        client = llm_factory(provider, model)
+        llm = client.get_llm()
+    except (RuntimeError, ValueError) as exc:
+        return _record_startup_error(
+            conn,
+            videos,
+            provider=provider,
+            model=model,
+            force=force,
+            now=now,
+            error=str(exc),
+        )
+    stats = _empty_stats()
+    touched_channels: set[str] = set()
+    for video in videos:
+        stats["total"] += 1
+        skip_reason = _is_existing_or_empty(conn, video, force=force)
+        if skip_reason == "existing":
+            stats["skipped_existing"] += 1
+            continue
+        if skip_reason == "empty":
+            stats["skipped_empty"] += 1
+            continue
+        transcript = video.get("transcript") or ""
+        chunk_plan = _chunk_transcript(
+            transcript,
+            llm=llm,
+            token_cap=token_cap,
+            max_chunks=max_chunks,
+        )
+        reports: list[ReportPayload] = []
+        responses: list[LLMResponse] = []
+        error: str | None = None
+        for chunk in chunk_plan.chunks:
+            invocation = _invoke_structured(llm, _messages_for_video(video, chunk))
+            responses.extend(invocation.responses)
+            if invocation.report is None:
+                error = invocation.error or "invalid summary JSON"
+                break
+            reports.append(invocation.report)
+        cost, cost_estimated = _cost_for_responses(provider, model, responses)
+        if error is not None:
+            _persist_error(
+                conn,
+                video_id=video["video_id"],
+                provider=provider,
+                model=model,
+                cost=cost,
+                cost_estimated=cost_estimated,
+                now_iso=now().isoformat(),
+                error=error,
+            )
+            stats["errors"] += 1
+            channel_id = video.get("channel_id")
+            if channel_id:
+                touched_channels.add(channel_id)
+            continue
+        report = _reduce_reports(reports, partial=chunk_plan.partial)
+        _persist_report(
+            conn,
+            video_id=video["video_id"],
+            report=report,
+            provider=provider,
+            model=model,
+            cost=cost,
+            cost_estimated=cost_estimated,
+            now_iso=now().isoformat(),
+        )
+        channel_id = video.get("channel_id")
+        if channel_id:
+            touched_channels.add(channel_id)
+        stats["summarized"] += 1
+    _update_analyst_views(conn, touched_channels, now=now)
+    return stats
