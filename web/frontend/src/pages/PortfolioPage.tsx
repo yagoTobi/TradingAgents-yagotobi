@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
-  ChevronRight, ChevronDown, ArrowUpRight, Search,
+  ChevronRight, ChevronDown, ArrowUpRight, Settings,
 } from 'lucide-react'
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
@@ -36,7 +36,8 @@ interface Position {
   first_bought?: string | null
   lots?: Lot[]
   isin?: string | null
-  subcategory?: { id: string; label: string; color_hex?: string } | null
+  instrument_key?: string
+  subcategory?: { id: number; label: string; color_hex: string }
 }
 
 interface AllocSlice {
@@ -54,6 +55,24 @@ interface SectorSlice {
 interface PieSlice {
   name: string
   value: number
+  color_hex?: string
+}
+
+interface SubcatSlice {
+  id: number
+  label: string
+  color_hex: string
+  value: number
+  weight_pct: number
+}
+
+interface SubcatBucket {
+  id: number
+  label: string
+  color_hex: string
+  sort_order: number
+  is_seed: number
+  deletable: number
 }
 
 interface PortfolioData {
@@ -65,6 +84,7 @@ interface PortfolioData {
   positions?: Position[]
   allocation_by_asset_class?: AllocSlice[]
   allocation_by_sector?: SectorSlice[]
+  allocation_by_subcategory?: SubcatSlice[]
 }
 
 interface RefreshStatus {
@@ -79,6 +99,7 @@ const PIE_COLORS = [
   '#64748b', '#0ea5e9',
 ]
 
+// T5: AllocationPie now reads color_hex from each slice; falls back to PIE_COLORS cycle
 function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
   if (!data || data.length === 0) return null
   const total = data.reduce((sum, d) => sum + d.value, 0)
@@ -101,7 +122,10 @@ function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string })
                 <tr key={d.name} className="border-b border-border-neutral/40">
                   <td className="py-1 pr-2">
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ background: d.color_hex ?? PIE_COLORS[i % PIE_COLORS.length] }}
+                      />
                       <span className="text-fg truncate">{d.name}</span>
                     </span>
                   </td>
@@ -128,7 +152,7 @@ function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string })
                 isAnimationActive={false}
               >
                 {sorted.map((d, i) => (
-                  <Cell key={d.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                  <Cell key={d.name} fill={d.color_hex ?? PIE_COLORS[i % PIE_COLORS.length]} />
                 ))}
               </Pie>
               <Tooltip
@@ -167,73 +191,17 @@ function relativeTime(isoDate: string): string {
 
 const POLL_INTERVAL_MS = 2000
 
-function monthsAgoIso(months: number): string {
+function sixMonthsAgoIso(): string {
   const d = new Date()
-  d.setMonth(d.getMonth() - months)
+  d.setMonth(d.getMonth() - 6)
   return d.toISOString().slice(0, 10)
-}
-
-type SparkRange = '6M' | '1Y' | 'MAX'
-
-// Default the snapshot window to whatever actually covers the holding period —
-// a position first bought last November is uninformative on a 6-month view.
-function defaultSparkRange(firstBought: string | null): SparkRange {
-  if (!firstBought) return '6M'
-  const months = (Date.now() - new Date(firstBought).getTime()) / (1000 * 60 * 60 * 24 * 30.44)
-  if (months <= 6) return '6M'
-  if (months <= 12) return '1Y'
-  return 'MAX'
-}
-
-function sparkRangeFrom(range: SparkRange, firstBought: string | null): string {
-  if (range === '6M') return monthsAgoIso(6)
-  if (range === '1Y') return monthsAgoIso(12)
-  return firstBought ?? monthsAgoIso(60)
-}
-
-function RangeSwitch({ range, onChange }: { range: SparkRange; onChange: (r: SparkRange) => void }) {
-  return (
-    <div className="inline-flex rounded border border-border-neutral overflow-hidden">
-      {(['6M', '1Y', 'MAX'] as SparkRange[]).map((r) => (
-        <button
-          key={r}
-          onClick={() => onChange(r)}
-          className={`px-1.5 py-0.5 text-[10px] font-mono transition-colors ${
-            range === r ? 'bg-accent/15 text-accent' : 'text-muted hover:text-fg hover:bg-fg/5'
-          }`}
-        >
-          {r}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 // ── Column sorting ────────────────────────────────────────────────────────────
 
-type SortKey = 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base' | 'value' | 'weight_pct' | 'pnl_pct' | 'ytd_pnl_pct' | 'pnl_abs'
+type SortKey = 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base' | 'value' | 'weight_pct' | 'realized_pnl_ytd_base'
 type SortDir = 'asc' | 'desc'
 interface SortState { key: SortKey; dir: SortDir }
-
-function costBasis(p: Position): number {
-  return (p.avg_cost_base ?? 0) * (p.quantity ?? 0)
-}
-function pnlPct(p: Position): number | null {
-  const cost = costBasis(p)
-  return p.unrealized_pnl_base != null && cost > 0 ? (p.unrealized_pnl_base / cost) * 100 : null
-}
-function ytdPnlPct(p: Position): number | null {
-  const cost = costBasis(p)
-  return cost > 0 ? (p.realized_pnl_ytd_base / cost) * 100 : null
-}
-function pnlAbs(p: Position): number | null {
-  return p.unrealized_pnl_base ?? null
-}
-const DERIVED_SORT: Record<string, (p: Position) => number | null> = {
-  pnl_pct: pnlPct,
-  ytd_pnl_pct: ytdPnlPct,
-  pnl_abs: pnlAbs,
-}
 
 function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   const mul = dir === 'asc' ? 1 : -1
@@ -243,9 +211,8 @@ function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   if (key === 'asset_class') {
     return mul * a.asset_class.localeCompare(b.asset_class, undefined, { sensitivity: 'base' })
   }
-  const derived = DERIVED_SORT[key]
-  const av = derived ? derived(a) : (a as unknown as Record<string, number>)[key]
-  const bv = derived ? derived(b) : (b as unknown as Record<string, number>)[key]
+  const av = a[key]
+  const bv = b[key]
   if (av == null && bv == null) return 0
   if (av == null) return 1
   if (bv == null) return -1
@@ -316,26 +283,24 @@ const SNAPSHOT_COLORS = {
 
 const HISTORY_CACHE = new Map<string, HistPoint[]>()
 
-function Sparkline({ analystTicker, firstBought, isin, buyPrices }: {
+function Sparkline({ analystTicker, from, isin, buyPrices }: {
   analystTicker: string
-  firstBought: string | null
+  from: string | null
   isin?: string | null
   buyPrices: number[]
 }) {
   const [points, setPoints] = useState<HistPoint[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [range, setRange] = useState<SparkRange>(() => defaultSparkRange(firstBought))
-  const from = sparkRangeFrom(range, firstBought)
 
   useEffect(() => {
-    setFailed(false)
-    const cacheKey = `${analystTicker}:${from}`
+    const cacheKey = `${analystTicker}:${from ?? ''}`
     if (HISTORY_CACHE.has(cacheKey)) {
       setPoints(HISTORY_CACHE.get(cacheKey)!)
       return
     }
     let alive = true
-    const qs = new URLSearchParams({ ticker: analystTicker, from })
+    const qs = new URLSearchParams({ ticker: analystTicker })
+    if (from) qs.set('from', from)
     if (isin) qs.set('isin', isin)
     fetch(`${API_BASE}/api/portfolio/history?${qs.toString()}`)
       .then((r) => r.json())
@@ -371,10 +336,7 @@ function Sparkline({ analystTicker, firstBought, isin, buyPrices }: {
   if (failed || points.length === 0) return (
     <div className="flex items-center justify-between rounded-md border border-border-neutral bg-surface px-3 py-2 text-xs text-muted" data-testid="sparkline-empty">
       <span>No chart data available.</span>
-      <div className="flex items-center gap-2">
-        <RangeSwitch range={range} onChange={setRange} />
-        {fullChartLink}
-      </div>
+      {fullChartLink}
     </div>
   )
 
@@ -392,16 +354,13 @@ function Sparkline({ analystTicker, firstBought, isin, buyPrices }: {
     <div data-testid="sparkline" className="rounded-md border border-border-neutral bg-surface px-3 pt-2 pb-1 animate-fade-in motion-reduce:animate-none">
       <div className="flex items-center justify-between text-xs mb-1">
         <div className="flex items-center gap-2">
-          <span className="text-muted uppercase tracking-wider text-[10px]">{range} snapshot</span>
+          <span className="text-muted uppercase tracking-wider text-[10px]">6M snapshot</span>
           <span className={`font-mono font-medium ${up ? 'text-positive' : 'text-negative'}`}>
             {up ? '+' : ''}{changePct.toFixed(1)}%
           </span>
           <span className="font-mono text-fg">{last.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <RangeSwitch range={range} onChange={setRange} />
-          {fullChartLink}
-        </div>
+        {fullChartLink}
       </div>
       <ResponsiveContainer width="100%" height={170}>
         <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
@@ -455,7 +414,23 @@ export default function PortfolioPage() {
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(expandedCache))
   const [sort, setSort] = useState<SortState | null>(sortCache)
-  const [query, setQuery] = useState('')
+
+  // T6: subcategory grouping
+  const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set())
+  const [subcatOrder, setSubcatOrder] = useState<Map<number, number>>(new Map())
+  const [taxonomy, setTaxonomy] = useState<SubcatBucket[]>([])
+
+  // T7: per-row assign
+  const [assigningKey, setAssigningKey] = useState<string | null>(null)
+  const [assignError, setAssignError] = useState<string | null>(null)
+  const [assignErrorKey, setAssignErrorKey] = useState<string | null>(null)
+
+  // T8: manage panel
+  const [showManage, setShowManage] = useState(false)
+  const [editingBucket, setEditingBucket] = useState<{ id: number; label: string; color_hex: string } | null>(null)
+  const [newBucketLabel, setNewBucketLabel] = useState('')
+  const [newBucketColor, setNewBucketColor] = useState('#3b82f6')
+  const [manageError, setManageError] = useState<string | null>(null)
 
   useEffect(() => { sortCache = sort }, [sort])
   useEffect(() => { expandedCache = expanded }, [expanded])
@@ -476,6 +451,16 @@ export default function PortfolioPage() {
     }
   }, [])
 
+  // T6/T7: fetch taxonomy (sort order for grouping + options for assign dropdown)
+  const refreshTaxonomy = useCallback(async () => {
+    try {
+      const d = await fetch(`${API_BASE}/api/portfolio/subcategories`).then(r => r.json())
+      const buckets: SubcatBucket[] = d.subcategories ?? []
+      setTaxonomy(buckets)
+      setSubcatOrder(new Map(buckets.map(b => [b.id, b.sort_order])))
+    } catch {}
+  }, [])
+
   useEffect(() => {
     fetch(`${API_BASE}/api/portfolio/refresh`)
       .then((r) => r.json())
@@ -485,7 +470,8 @@ export default function PortfolioPage() {
       })
       .catch(() => setRefreshAvailable(false))
     fetchPortfolio()
-  }, [fetchPortfolio])
+    refreshTaxonomy()
+  }, [fetchPortfolio, refreshTaxonomy])
 
   async function handleRefresh() {
     if (!refreshAvailable || refreshing) return
@@ -527,6 +513,92 @@ export default function PortfolioPage() {
     })
   }
 
+  // T6: toggle collapsed state for a subcategory section
+  function toggleSection(id: number) {
+    setCollapsedSections(prev => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
+
+  // T7: assign holding to subcategory
+  async function handleAssign(instrumentKey: string, subcategoryId: number) {
+    setAssigningKey(instrumentKey)
+    setAssignError(null)
+    setAssignErrorKey(null)
+    try {
+      const r = await fetch(
+        `${API_BASE}/api/portfolio/holdings/${encodeURIComponent(instrumentKey)}/subcategory`,
+        { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subcategory_id: subcategoryId }) }
+      )
+      if (!r.ok) throw new Error(`${r.status}`)
+      await fetchPortfolio()
+      await refreshTaxonomy()
+    } catch {
+      setAssignError('Could not assign subcategory')
+      setAssignErrorKey(instrumentKey)
+    } finally {
+      setAssigningKey(null)
+    }
+  }
+
+  // T8: bucket management handlers
+  async function handleCreateBucket() {
+    if (!newBucketLabel.trim()) return
+    setManageError(null)
+    try {
+      const r = await fetch(`${API_BASE}/api/portfolio/subcategories`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: newBucketLabel.trim(), color_hex: newBucketColor }),
+      })
+      if (r.status === 409) { setManageError('A bucket with that name already exists'); return }
+      if (!r.ok) throw new Error(`${r.status}`)
+      setNewBucketLabel('')
+      setNewBucketColor('#3b82f6')
+      await refreshTaxonomy()
+    } catch (e) {
+      if (!(e instanceof Error && e.message === '409')) setManageError('Could not create bucket')
+    }
+  }
+
+  async function handleUpdateBucket(id: number) {
+    if (!editingBucket) return
+    setManageError(null)
+    try {
+      const r = await fetch(`${API_BASE}/api/portfolio/subcategories/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: editingBucket.label, color_hex: editingBucket.color_hex }),
+      })
+      if (r.status === 409) { setManageError('A bucket with that name already exists'); return }
+      if (!r.ok) throw new Error(`${r.status}`)
+      setEditingBucket(null)
+      await refreshTaxonomy()
+      await fetchPortfolio()
+    } catch (e) {
+      if (!(e instanceof Error && e.message === '409')) setManageError('Could not update bucket')
+    }
+  }
+
+  async function handleDeleteBucket(id: number, label: string) {
+    if (!confirm(`Delete "${label}"? Holdings will be moved to Unassigned.`)) return
+    setManageError(null)
+    try {
+      const r = await fetch(`${API_BASE}/api/portfolio/subcategories/${id}`, { method: 'DELETE' })
+      if (!r.ok) {
+        const errData = await r.json().catch(() => ({ detail: 'unknown' }))
+        setManageError(`Could not delete: ${errData.detail}`)
+        return
+      }
+      await refreshTaxonomy()
+      await fetchPortfolio()
+    } catch {
+      setManageError('Could not delete bucket')
+    }
+  }
+
   const asOf      = portfolio?.as_of_date
   const positions = portfolio?.positions ?? []
 
@@ -535,17 +607,20 @@ export default function PortfolioPage() {
     return [...positions].sort((a, b) => compareBy(a, b, sort))
   }, [positions, sort])
 
-  const visiblePositions = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return sortedPositions
-    return sortedPositions.filter((p) => {
-      const hay = [p.name, p.symbol, p.analyst_ticker, p.sector, p.subcategory?.label]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return hay.includes(q)
+  // T6: group sorted positions by subcategory, ordered by taxonomy sort_order
+  const grouped = useMemo(() => {
+    const map = new Map<number, { subcat: { id: number; label: string; color_hex: string }; rows: Position[] }>()
+    for (const p of sortedPositions) {
+      const sc = p.subcategory ?? { id: 0, label: 'Unassigned', color_hex: '#6b7280' }
+      if (!map.has(sc.id)) map.set(sc.id, { subcat: sc, rows: [] })
+      map.get(sc.id)!.rows.push(p)
+    }
+    return [...map.values()].sort((a, b) => {
+      const oa = subcatOrder.get(a.subcat.id) ?? 999
+      const ob = subcatOrder.get(b.subcat.id) ?? 999
+      return oa - ob
     })
-  }, [sortedPositions, query])
+  }, [sortedPositions, subcatOrder])
 
   function handleSort(key: SortKey) {
     setSort((prev) => {
@@ -555,11 +630,19 @@ export default function PortfolioPage() {
     })
   }
 
-  const usingSectorData = (portfolio?.allocation_by_sector?.length ?? 0) > 0
-  const sectorPieData: PieSlice[] = usingSectorData
-    ? (portfolio?.allocation_by_sector ?? []).map((s) => ({ name: s.sector, value: s.value }))
-    : (portfolio?.allocation_by_asset_class ?? []).map((s) => ({ name: s.asset_class, value: s.value }))
-  const pieHeading = usingSectorData ? 'Allocation by sector' : 'Allocation'
+  // T5: prefer subcategory pie data when available; fall back to sector/asset-class
+  const subcatPieData: PieSlice[] | null = (portfolio?.allocation_by_subcategory?.length ?? 0) > 0
+    ? portfolio!.allocation_by_subcategory!.map(s => ({ name: s.label, value: s.value, color_hex: s.color_hex }))
+    : null
+
+  const sectorFallbackData: PieSlice[] = (portfolio?.allocation_by_sector?.length ?? 0) > 0
+    ? (portfolio?.allocation_by_sector ?? []).map(s => ({ name: s.sector, value: s.value }))
+    : (portfolio?.allocation_by_asset_class ?? []).map(s => ({ name: s.asset_class, value: s.value }))
+
+  const pieData = subcatPieData ?? sectorFallbackData
+  const pieHeading = subcatPieData
+    ? 'Allocation by subcategory'
+    : ((portfolio?.allocation_by_sector?.length ?? 0) > 0 ? 'Allocation by sector' : 'Allocation')
 
   return (
     <div data-testid="portfolio-page" className="flex flex-col h-full">
@@ -570,6 +653,14 @@ export default function PortfolioPage() {
           {asOf && <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>}
         </div>
         <div className="flex items-center gap-2">
+          {/* T8: manage buckets toggle */}
+          <button
+            onClick={() => setShowManage(v => !v)}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-neutral-300 dark:border-neutral-600 text-fg hover:border-accent hover:text-accent transition-colors"
+          >
+            <Settings size={14} />
+            {showManage ? 'Done' : 'Manage buckets'}
+          </button>
           <button
             onClick={handleRefresh}
             disabled={!refreshAvailable || refreshing}
@@ -581,6 +672,80 @@ export default function PortfolioPage() {
           </button>
         </div>
       </div>
+
+      {/* T8: manage buckets panel */}
+      {showManage && (
+        <div className="mx-6 mt-2 mb-3 p-4 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/60 text-sm">
+          <div className="font-medium text-fg mb-3">Subcategory buckets</div>
+          <div className="space-y-2 mb-4">
+            {taxonomy.map(b => (
+              <div key={b.id} className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: b.color_hex }} />
+                {editingBucket?.id === b.id ? (
+                  <>
+                    <input
+                      className="flex-1 text-xs bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded px-2 py-0.5"
+                      value={editingBucket.label}
+                      onChange={e => setEditingBucket(prev => prev ? { ...prev, label: e.target.value } : prev)}
+                    />
+                    <input
+                      type="color"
+                      className="w-6 h-6 rounded cursor-pointer border-0"
+                      value={editingBucket.color_hex}
+                      onChange={e => setEditingBucket(prev => prev ? { ...prev, color_hex: e.target.value } : prev)}
+                    />
+                    <button onClick={() => handleUpdateBucket(b.id)} className="text-xs text-accent hover:underline">Save</button>
+                    <button onClick={() => setEditingBucket(null)} className="text-xs text-muted hover:underline">Cancel</button>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex-1 text-fg">{b.label}</span>
+                    <button
+                      onClick={() => setEditingBucket({ id: b.id, label: b.label, color_hex: b.color_hex })}
+                      className="text-xs text-muted hover:text-accent"
+                    >
+                      Edit
+                    </button>
+                    {b.deletable ? (
+                      <button
+                        onClick={() => handleDeleteBucket(b.id, b.label)}
+                        className="text-xs text-red-500 dark:text-red-400 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    ) : (
+                      <span className="text-xs text-muted">protected</span>
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+          {/* Add new bucket */}
+          <div className="flex items-center gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-700">
+            <input
+              placeholder="New bucket name"
+              className="flex-1 text-xs bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded px-2 py-1"
+              value={newBucketLabel}
+              onChange={e => setNewBucketLabel(e.target.value)}
+            />
+            <input
+              type="color"
+              value={newBucketColor}
+              onChange={e => setNewBucketColor(e.target.value)}
+              className="w-6 h-6 rounded cursor-pointer border-0"
+            />
+            <button
+              onClick={handleCreateBucket}
+              disabled={!newBucketLabel.trim()}
+              className="text-xs px-2 py-1 rounded bg-accent text-white disabled:opacity-40"
+            >
+              Add
+            </button>
+          </div>
+          {manageError && <p className="mt-2 text-xs text-red-500 dark:text-red-400">{manageError}</p>}
+        </div>
+      )}
 
       {portfolio && positions.length > 0 && (
         <div className="flex items-center gap-4 px-6 py-3 border-b border-border-neutral text-sm">
@@ -626,8 +791,8 @@ export default function PortfolioPage() {
             </div>
           ) : (
             <div className="animate-fade-in motion-reduce:animate-none">
-              {sectorPieData.length > 0 && (
-                <AllocationPie data={sectorPieData} heading={pieHeading} />
+              {pieData.length > 0 && (
+                <AllocationPie data={pieData} heading={pieHeading} />
               )}
 
               {!portfolio.reconciled && (
@@ -636,25 +801,6 @@ export default function PortfolioPage() {
                   <span>Positions shown may be unreconciled as of {portfolio.as_of_date}</span>
                 </div>
               )}
-
-              <div className="mb-3 flex items-center gap-3">
-                <div className="relative flex-1 max-w-xs">
-                  <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search instrument, ticker, sector…"
-                    aria-label="Search positions"
-                    className="w-full bg-surface border border-border-neutral rounded-md pl-8 pr-3 py-1.5 text-xs text-fg placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
-                  />
-                </div>
-                {query && (
-                  <span className="text-xs text-muted whitespace-nowrap">
-                    {visiblePositions.length} of {positions.length}
-                  </span>
-                )}
-              </div>
 
               <table className="w-full text-sm border-collapse">
                 <thead>
@@ -667,173 +813,216 @@ export default function PortfolioPage() {
                     <SortableTh label="Value (€)" sortKey="value" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
                     <th className="py-2 pr-2 text-center bg-surface uppercase tracking-wider">Basis</th>
                     <SortableTh label="Weight" sortKey="weight_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
-                    <SortableTh label="P&L %" sortKey="pnl_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
-                    <SortableTh label="YTD %" sortKey="ytd_pnl_pct" sort={sort} onSort={handleSort} align="right" extraCls="pr-4" />
-                    <SortableTh label="P&L" sortKey="pnl_abs" sort={sort} onSort={handleSort} align="right" />
+                    <SortableTh label="YTD P&L" sortKey="realized_pnl_ytd_base" sort={sort} onSort={handleSort} align="right" />
                     <th className="py-2 pl-4 bg-surface"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {visiblePositions.map((p, idx) => {
-                    const rowKey = `${p.symbol}:${p.listing_exchange ?? idx}`
-                    const isExpanded = expanded.has(rowKey)
-                    const lots = p.lots ?? []
-                    const pnlP = pnlPct(p)
-                    const ytdP = ytdPnlPct(p)
-                    const pnlA = pnlAbs(p)
+                  {/* T6: render positions grouped by subcategory */}
+                  {grouped.map(({ subcat, rows }) => {
+                    const isCollapsed = collapsedSections.has(subcat.id)
+                    const groupValue = rows.reduce((s, p) => s + p.value, 0)
+                    const groupWeight = rows.reduce((s, p) => s + p.weight_pct, 0)
                     return (
-                      <Fragment key={rowKey}>
-                        <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
-                          <td className="py-2 w-6">
-                            <button
-                              onClick={() => toggleExpand(rowKey)}
-                              aria-label={`Toggle ${p.symbol} details`}
-                              className="text-muted hover:text-fg transition-colors"
-                            >
-                              {isExpanded
-                                ? <ChevronDown size={14} />
-                                : <ChevronRight size={14} />
+                      <Fragment key={subcat.id}>
+                        {/* Section header row */}
+                        <tr
+                          className="cursor-pointer select-none bg-neutral-50 dark:bg-neutral-900/60 border-b border-neutral-200 dark:border-neutral-700"
+                          onClick={() => toggleSection(subcat.id)}
+                          data-testid={`section-header-${subcat.id}`}
+                        >
+                          <td colSpan={10} className="py-1.5 px-3">
+                            <div className="flex items-center gap-2 text-xs">
+                              <span
+                                className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: subcat.color_hex }}
+                              />
+                              <span className="font-medium text-fg">{subcat.label}</span>
+                              <span className="text-muted">({rows.length})</span>
+                              <span className="ml-auto text-muted">
+                                €{groupValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                                <span className="ml-2">{groupWeight.toFixed(1)}%</span>
+                              </span>
+                              {isCollapsed
+                                ? <ChevronRight size={12} className="text-muted shrink-0" />
+                                : <ChevronDown size={12} className="text-muted shrink-0" />
                               }
-                            </button>
-                          </td>
-                          <td className="py-2 pr-4">
-                            <div className="font-medium text-fg">{p.name ?? p.symbol}</div>
-                            {p.name && (
-                              <div className="text-xs text-muted">{p.symbol}</div>
-                            )}
-                          </td>
-                          <td className="py-2 pr-4 text-muted">{p.asset_class}</td>
-                          <td className="py-2 pr-4 text-right text-fg">{p.quantity}</td>
-                          <td className="py-2 pr-4 text-right text-fg">
-                            {p.avg_cost_base?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-2 pr-4 text-right text-fg">
-                            {p.value?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                          </td>
-                          <td className="py-2 pr-2 text-center">
-                            <span
-                              className={`text-xs px-1 rounded ${
-                                p.value_basis === 'market'
-                                  ? 'bg-accent/15 text-accent'
-                                  : 'bg-neutral-100 dark:bg-neutral-800 text-muted'
-                              }`}
-                            >
-                              {p.value_basis === 'market' ? 'M' : 'C'}
-                            </span>
-                          </td>
-                          <td className="py-2 pr-4 text-right text-fg">{p.weight_pct?.toFixed(1)}%</td>
-                          <td className="py-2 pr-4 text-right text-sm">
-                            {pnlP == null
-                              ? <span className="text-muted">—</span>
-                              : <span className={pnlP >= 0 ? 'text-positive' : 'text-negative'}>{pnlP >= 0 ? '+' : ''}{pnlP.toFixed(1)}%</span>}
-                          </td>
-                          <td className="py-2 pr-4 text-right text-sm">
-                            {ytdP == null
-                              ? <span className="text-muted">—</span>
-                              : <span className={ytdP >= 0 ? 'text-positive' : 'text-negative'}>{ytdP >= 0 ? '+' : ''}{ytdP.toFixed(1)}%</span>}
-                          </td>
-                          <td className="py-2 text-right text-sm">
-                            {pnlA == null
-                              ? <span className="text-muted">—</span>
-                              : <span className={pnlA >= 0 ? 'text-positive' : 'text-negative'}>{pnlA >= 0 ? '+' : ''}{pnlA.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>}
-                          </td>
-                          <td className="py-2 pl-4">
-                            <button
-                              onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
-                              title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker} — please verify before running` : undefined}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
-                            >
-                              Analyse
-                              <ArrowRight size={12} />
-                            </button>
+                            </div>
                           </td>
                         </tr>
-                        {isExpanded && (
-                          <tr className="border-b border-border-neutral/60">
-                            <td colSpan={12} className="py-3 px-4 bg-surface/60">
-                              <div
-                                data-testid={`detail-${p.symbol}`}
-                                className="flex flex-col md:flex-row gap-4 text-xs"
-                              >
-                                <div className="md:w-3/5 min-w-0">
-                                  <Sparkline
-                                    analystTicker={p.analyst_ticker}
-                                    firstBought={p.first_bought ?? null}
-                                    isin={p.isin}
-                                    buyPrices={(p.lots ?? []).map((l) => l.price_native)}
-                                  />
-                                </div>
-                                <div className="md:w-2/5 flex flex-col gap-2">
-                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                    <span className="text-muted">
-                                      First bought:{' '}
-                                      <span className="text-fg">{p.first_bought ?? '—'}</span>
-                                    </span>
-                                    <span className="text-muted">
-                                      Unrealized P&L:{' '}
-                                      {p.unrealized_pnl_base == null
-                                        ? <span className="text-fg">— (cost basis)</span>
-                                        : <span className={p.unrealized_pnl_base >= 0 ? 'text-positive' : 'text-negative'}>
-                                            {p.unrealized_pnl_base >= 0 ? '+' : ''}
-                                            {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+
+                        {/* Position rows (hidden when section is collapsed) */}
+                        {!isCollapsed && rows.map((p, idx) => {
+                          const rowKey = `${p.symbol}:${p.listing_exchange ?? idx}`
+                          const isExpanded = expanded.has(rowKey)
+                          const lots = p.lots ?? []
+                          return (
+                            <Fragment key={rowKey}>
+                              <tr className="border-b border-border-neutral/60 hover:bg-fg/5">
+                                <td className="py-2 w-6">
+                                  <button
+                                    onClick={() => toggleExpand(rowKey)}
+                                    aria-label={`Toggle ${p.symbol} details`}
+                                    className="text-muted hover:text-fg transition-colors"
+                                  >
+                                    {isExpanded
+                                      ? <ChevronDown size={14} />
+                                      : <ChevronRight size={14} />
+                                    }
+                                  </button>
+                                </td>
+                                <td className="py-2 pr-4">
+                                  <div className="font-medium text-fg">{p.name ?? p.symbol}</div>
+                                  {p.name && (
+                                    <div className="text-xs text-muted">{p.symbol}</div>
+                                  )}
+                                </td>
+                                <td className="py-2 pr-4 text-muted">{p.asset_class}</td>
+                                <td className="py-2 pr-4 text-right text-fg">{p.quantity}</td>
+                                <td className="py-2 pr-4 text-right text-fg">
+                                  {p.avg_cost_base?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                </td>
+                                <td className="py-2 pr-4 text-right text-fg">
+                                  {p.value?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                                </td>
+                                <td className="py-2 pr-2 text-center">
+                                  <span
+                                    className={`text-xs px-1 rounded ${
+                                      p.value_basis === 'market'
+                                        ? 'bg-accent/15 text-accent'
+                                        : 'bg-neutral-100 dark:bg-neutral-800 text-muted'
+                                    }`}
+                                  >
+                                    {p.value_basis === 'market' ? 'M' : 'C'}
+                                  </span>
+                                </td>
+                                <td className="py-2 pr-4 text-right text-fg">{p.weight_pct?.toFixed(1)}%</td>
+                                <td className={`py-2 text-right text-sm ${
+                                  p.realized_pnl_ytd_base >= 0 ? 'text-positive' : 'text-negative'
+                                }`}>
+                                  {p.realized_pnl_ytd_base >= 0 ? '+' : ''}
+                                  {p.realized_pnl_ytd_base?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                                </td>
+                                <td className="py-2 pl-4">
+                                  <button
+                                    onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
+                                    title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker} — please verify before running` : undefined}
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
+                                  >
+                                    Analyse
+                                    <ArrowRight size={12} />
+                                  </button>
+                                </td>
+                              </tr>
+
+                              {isExpanded && (
+                                <tr className="border-b border-border-neutral/60">
+                                  <td colSpan={10} className="py-3 px-4 bg-surface/60">
+                                    <div
+                                      data-testid={`detail-${p.symbol}`}
+                                      className="flex flex-col md:flex-row gap-4 text-xs"
+                                    >
+                                      <div className="md:w-3/5 min-w-0">
+                                        <Sparkline
+                                          analystTicker={p.analyst_ticker}
+                                          from={sixMonthsAgoIso()}
+                                          isin={p.isin}
+                                          buyPrices={(p.lots ?? []).map((l) => l.price_native)}
+                                        />
+                                      </div>
+                                      <div className="md:w-2/5 flex flex-col gap-2">
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                          <span className="text-muted">
+                                            First bought:{' '}
+                                            <span className="text-fg">{p.first_bought ?? '—'}</span>
                                           </span>
-                                      }
-                                    </span>
-                                  </div>
-                                  {lots.length === 0 ? (
-                                    <span className="text-muted">No lot detail available.</span>
-                                  ) : (() => {
-                                    const groups = groupLotsByDate(lots)
-                                    const totalQty = groups.reduce((sum, g) => sum + g.quantity, 0)
-                                    const totalCost = groups.reduce((sum, g) => sum + g.quantity * g.avgPrice, 0)
-                                    const ccy = groups[0]?.currency ?? ''
-                                    const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
-                                    const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
-                                    const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
-                                    return (
-                                      <table className="w-full text-xs border-collapse font-mono">
-                                        <thead>
-                                          <tr className="text-left text-[10px] uppercase tracking-wider text-muted border-b border-border-neutral">
-                                            <th className="py-1 pr-3 font-medium">Date</th>
-                                            <th className="py-1 pr-3 font-medium text-right">Qty</th>
-                                            <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
-                                            <th className="py-1 font-medium text-right">Cost</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {groups.map((g) => (
-                                            <tr key={g.date} className="border-b border-border-neutral/40">
-                                              <td className="py-1 pr-3 text-fg">{g.date}</td>
-                                              <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
-                                              <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
-                                              <td className="py-1 text-right text-fg">{costFmt(g.quantity * g.avgPrice)} {g.currency}</td>
-                                            </tr>
-                                          ))}
-                                        </tbody>
-                                        <tfoot>
-                                          <tr className="text-fg font-semibold border-t border-border-neutral">
-                                            <td className="py-1 pr-3">Total</td>
-                                            <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
-                                            <td className="py-1 pr-3 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)}</td>
-                                            <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
-                                          </tr>
-                                        </tfoot>
-                                      </table>
-                                    )
-                                  })()}
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
+                                          <span className="text-muted">
+                                            Unrealized P&L:{' '}
+                                            {p.unrealized_pnl_base == null
+                                              ? <span className="text-fg">— (cost basis)</span>
+                                              : <span className={p.unrealized_pnl_base >= 0 ? 'text-positive' : 'text-negative'}>
+                                                  {p.unrealized_pnl_base >= 0 ? '+' : ''}
+                                                  {p.unrealized_pnl_base.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                                </span>
+                                            }
+                                          </span>
+                                        </div>
+
+                                        {/* T7: assign subcategory dropdown */}
+                                        {taxonomy.length > 0 && p.instrument_key && (
+                                          <div className="mt-2 flex items-center gap-2 flex-wrap">
+                                            <label className="text-muted text-xs">Subcategory:</label>
+                                            <select
+                                              className="text-xs bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded px-1.5 py-0.5 text-fg"
+                                              value={p.subcategory?.id ?? 0}
+                                              disabled={assigningKey === p.instrument_key}
+                                              onChange={(e) => handleAssign(p.instrument_key!, Number(e.target.value))}
+                                            >
+                                              {taxonomy.map(b => (
+                                                <option key={b.id} value={b.id}>{b.label}</option>
+                                              ))}
+                                            </select>
+                                            {assigningKey === p.instrument_key && (
+                                              <span className="text-xs text-muted">Saving…</span>
+                                            )}
+                                            {assignError && assignErrorKey === p.instrument_key && (
+                                              <span className="text-xs text-red-500 dark:text-red-400">{assignError}</span>
+                                            )}
+                                          </div>
+                                        )}
+
+                                        {lots.length === 0 ? (
+                                          <span className="text-muted">No lot detail available.</span>
+                                        ) : (() => {
+                                          const groups = groupLotsByDate(lots)
+                                          const totalQty = groups.reduce((sum, g) => sum + g.quantity, 0)
+                                          const totalCost = groups.reduce((sum, g) => sum + g.quantity * g.avgPrice, 0)
+                                          const ccy = groups[0]?.currency ?? ''
+                                          const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                          const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                                          return (
+                                            <table className="w-full text-xs border-collapse font-mono">
+                                              <thead>
+                                                <tr className="text-left text-[10px] uppercase tracking-wider text-muted border-b border-border-neutral">
+                                                  <th className="py-1 pr-3 font-medium">Date</th>
+                                                  <th className="py-1 pr-3 font-medium text-right">Qty</th>
+                                                  <th className="py-1 font-medium text-right">Avg Price</th>
+                                                </tr>
+                                              </thead>
+                                              <tbody>
+                                                {groups.map((g) => (
+                                                  <tr key={g.date} className="border-b border-border-neutral/40">
+                                                    <td className="py-1 pr-3 text-fg">{g.date}</td>
+                                                    <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
+                                                    <td className="py-1 text-right text-fg">{priceFmt(g.avgPrice)} {g.currency}</td>
+                                                  </tr>
+                                                ))}
+                                              </tbody>
+                                              {groups.length > 1 && (
+                                                <tfoot>
+                                                  <tr className="text-fg font-semibold">
+                                                    <td className="py-1 pr-3">Total</td>
+                                                    <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
+                                                    <td className="py-1 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)} {ccy}</td>
+                                                  </tr>
+                                                </tfoot>
+                                              )}
+                                            </table>
+                                          )
+                                        })()}
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          )
+                        })}
                       </Fragment>
                     )
                   })}
                 </tbody>
               </table>
-              {query && visiblePositions.length === 0 && (
-                <div className="py-6 text-center text-sm text-muted">No positions match &ldquo;{query}&rdquo;.</div>
-              )}
             </div>
           )
         )}
