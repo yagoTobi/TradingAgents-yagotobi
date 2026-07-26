@@ -28,3 +28,10 @@
 - jsdom still prints `Could not parse CSS stylesheet` during these CSS tests because the processed Tailwind output contains modern CSS functions/rules jsdom does not fully parse. This is benign for the gate: the custom property resolves and the raw Tailwind directives are gone, so the Vite/Tailwind pipeline ran.
 - `scripts/check-test-integrity.mjs` reads `.omo/evidence/test-baseline-astryx-web-rebuild.json`, scans current Vitest files under `src/**` and Playwright specs under `e2e/**`, and fails if a baseline file disappears, loses tests, loses `expect(` calls, or gains `.skip`/`.todo`/`.fixme`/`.only`. New files or increased counts are allowed only with a same-commit manifest update; the script prints the manifest delta to apply.
 - The integrity proof uses `--override-file <manifest-file>=<scratch-path>` so a gutted scratch copy can substitute for a real test file without corrupting the repo. The proof caught one removed `it()`, one deleted `expect(`, and one added `it.skip` on the overridden `ThemeContext.test.tsx` path.
+
+## 2026-07-26 - Task 4 MarkdownRenderer regression
+
+- `MarkdownRenderer` still works with `react-markdown`'s `className`: the new regression test finds a real `.prose` DOM ancestor around rendered markdown without changing the component.
+- `src/components/common/__tests__/MarkdownRenderer.test.tsx` locks the behavior todo 21 might accidentally break: one GFM table, one `<th>`, highlight.js classes from a fenced `python` block, and the `prose` wrapper. Static manifest counts are 1 test / 4 `expect(` calls / 0 banned modifiers.
+- Deliberate GFM failure proof: temporarily changing `MarkdownRenderer.tsx` to `remarkPlugins={[]}` made `expect(table).toBeInTheDocument()` fail with `Received has value: null`; restoring `remarkPlugins={[remarkGfm]}` made the same test pass again.
+- The re-baselined integrity manifest now covers 13 Vitest files / 72 tests / 186 `expect(` calls after adding the MarkdownRenderer test. `npm run lint:test-integrity`, `npx tsc --noEmit`, `npm run test`, `npm run build`, and `npm run test:e2e` all passed.

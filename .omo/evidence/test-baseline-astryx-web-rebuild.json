@@ -17,6 +17,18 @@
       "cwd": "web/frontend",
       "exitCode": 0,
       "purpose": "Validate reusable test-integrity gate after adding the Tailwind v4 jsdom CSS custom-property assertion"
+    },
+    {
+      "command": "npx vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx",
+      "cwd": "web/frontend",
+      "exitCode": 0,
+      "purpose": "Validate the new MarkdownRenderer GFM table, syntax-highlight, and prose-wrapper regression before re-baselining"
+    },
+    {
+      "command": "node scripts/check-test-integrity.mjs",
+      "cwd": "web/frontend",
+      "exitCode": 0,
+      "purpose": "Validate reusable test-integrity gate after recording the MarkdownRenderer regression test file"
     }
   ],
   "createdAt": "2026-07-26T16:12:58.352000+00:00",
@@ -67,7 +79,7 @@
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-26T16:54:50.503542+00:00",
+  "updatedAt": "2026-07-26T17:07:10+00:00",
   "vitest": {
     "addedFiles": [
       {
@@ -78,6 +90,15 @@
         "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
         "testCount": 1,
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+      },
+      {
+        "expectCount": 4,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/common/__tests__/MarkdownRenderer.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 1,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       }
     ],
     "fileCount": 11,
@@ -189,10 +210,10 @@
       "originalFileCount": 11
     },
     "postAdditionTotals": {
-      "fileCount": 12,
-      "totalExpectCount": 182,
+      "fileCount": 13,
+      "totalExpectCount": 186,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 71
+      "totalTestCount": 72
     },
     "totalExpectCount": 178,
     "totalSkippedTodoCount": 0,

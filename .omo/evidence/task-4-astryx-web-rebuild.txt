@@ -1,0 +1,262 @@
+Task 4: MarkdownRenderer GFM + syntax-highlight regression test
+Date: 2026-07-26
+
+Scope confirmed from .omo/plans/astryx-web-rebuild.md lines 155-162:
+- Do not change MarkdownRenderer unless a real defect is proven.
+- Add the first MarkdownRenderer regression test for GFM table rendering, syntax highlighting, and the prose wrapper.
+- Re-baseline .omo/evidence/test-baseline-astryx-web-rebuild.json in the same commit.
+- Prove the test fails when remark-gfm is disabled, then restore the component.
+
+Files changed:
+- web/frontend/src/components/common/__tests__/MarkdownRenderer.test.tsx
+- .omo/evidence/test-baseline-astryx-web-rebuild.json
+- .omo/notepads/astryx-web-rebuild/learnings.md
+- .omo/notepads/astryx-web-rebuild/issues.md
+- .omo/evidence/task-4-astryx-web-rebuild.txt
+
+MarkdownRenderer source remained functionally unchanged after the deliberate-failure proof:
+- `remarkPlugins={[remarkGfm]}` restored.
+- `rehypePlugins={[rehypeHighlight]}` retained.
+- `className="prose prose-sm max-w-none dark:prose-invert"` retained.
+
+New test summary:
+- Renders a markdown fixture with a GFM table and a fenced `python` code block.
+- Asserts a `<table>` exists.
+- Asserts a `<th>` exists.
+- Asserts a highlight.js token class exists with `[class*="hljs"]`.
+- Asserts the rendered table has a real `.prose` DOM ancestor.
+- Static manifest counts: 1 test, 4 `expect(` calls, 0 banned modifiers.
+
+Baseline re-baseline summary:
+- Added `src/components/common/__tests__/MarkdownRenderer.test.tsx` to `vitest.addedFiles`.
+- Updated post-addition totals to 13 Vitest files / 72 tests / 186 `expect(` calls / 0 skipped-todo.
+
+Command transcript
+==================
+
+1) HAPPY: new test file passes before failure proof
+
+Command:
+cwd=web/frontend
+npm run test -- src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 test
+> vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+6:08:13 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+6:08:13 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:08:13
+   Duration  1.83s (transform 46ms, setup 92ms, import 527ms, tests 30ms, environment 1.06s)
+```
+
+2) FAILURE PROOF: temporarily disable remark-gfm
+
+Temporary mutation applied only for proof:
+```diff
+-      remarkPlugins={[remarkGfm]}
++      remarkPlugins={[]}
+```
+
+Command:
+cwd=web/frontend
+npm run test -- src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+Exit code: 1 (expected deliberate failure)
+
+Output:
+```
+> tradingagents-web@0.1.0 test
+> vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+6:08:23 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+6:08:23 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+ ❯ src/components/common/__tests__/MarkdownRenderer.test.tsx (1 test | 1 failed) 26ms
+     × renders GFM tables, syntax-highlighted code, and the prose wrapper 25ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/common/__tests__/MarkdownRenderer.test.tsx > MarkdownRenderer > renders GFM tables, syntax-highlighted code, and the prose wrapper
+Error: expect(received).toBeInTheDocument()
+
+received value must be an HTMLElement or an SVGElement.
+Received has type:  Null
+Received has value: null
+ ❯ src/components/common/__tests__/MarkdownRenderer.test.tsx:20:19
+     18|     const table = container.querySelector('table')
+     19|
+     20|     expect(table).toBeInTheDocument()
+       |                   ^
+     21|     expect(container.querySelector('th')).toBeInTheDocument()
+     22|     expect(container.querySelector('[class*="hljs"]')).toBeInTheDocume…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  18:08:23
+   Duration  1.94s (transform 48ms, setup 122ms, import 464ms, tests 26ms, environment 1.18s)
+```
+
+3) RESTORE: remark-gfm restored and new test passes again
+
+Restoration applied immediately after proof:
+```diff
+-      remarkPlugins={[]}
++      remarkPlugins={[remarkGfm]}
+```
+
+Command:
+cwd=web/frontend
+npm run test -- src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 test
+> vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx
+
+6:08:39 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+6:08:39 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:08:39
+   Duration  1.72s (transform 43ms, setup 111ms, import 428ms, tests 29ms, environment 1.02s)
+```
+
+4) Final integrity gate
+
+Command:
+cwd=web/frontend
+npm run lint:test-integrity
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 lint:test-integrity
+> node scripts/check-test-integrity.mjs
+
+test-integrity: PASS
+```
+
+5) TypeScript diagnostic fallback for broken LSP MCP tooling
+
+Command:
+cwd=web/frontend
+npx tsc --noEmit
+
+Exit code: 0
+
+Output:
+```
+(no output)
+```
+
+6) Full unit test suite
+
+Command:
+cwd=web/frontend
+npm run test
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 test
+> vitest run
+
+6:09:03 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+6:09:03 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+
+ Test Files  13 passed (13)
+      Tests  72 passed (72)
+   Start at  18:09:03
+   Duration  4.53s (transform 1.75s, setup 2.23s, import 6.59s, tests 3.96s, environment 20.05s)
+```
+
+7) Production build
+
+Command:
+cwd=web/frontend
+npm run build
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3099 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-ss-xhox6.css     67.84 kB │ gzip:  11.92 kB
+dist/assets/index-COQFCrQm.js   1,065.77 kB │ gzip: 307.36 kB
+✓ built in 2.34s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+```
+
+8) Playwright e2e suite
+
+Command:
+cwd=web/frontend
+npm run test:e2e
+
+Exit code: 0
+
+Output:
+```
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (277ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (188ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (192ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (174ms)
+
+  4 passed (7.7s)
+```
