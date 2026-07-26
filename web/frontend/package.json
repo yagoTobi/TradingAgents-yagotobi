@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint:test-integrity": "node scripts/check-test-integrity.mjs"
   },
   "dependencies": {
     "highlight.js": "^11.10.0",

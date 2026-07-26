@@ -1,5 +1,6 @@
 import { render, act } from '@testing-library/react'
 import { ThemeProvider, useTheme } from '../ThemeContext'
+import '../../index.css'
 
 // Helper component to expose hook values
 function ThemeConsumer({ onRender }: { onRender: (val: ReturnType<typeof useTheme>) => void }) {
@@ -74,5 +75,15 @@ describe('ThemeProvider', () => {
       </ThemeProvider>
     )
     expect(ctx.effectiveTheme).toBe('dark')
+  })
+
+  it('resolves Tailwind v4 CSS custom properties in jsdom', () => {
+    const rootStyles = getComputedStyle(document.documentElement)
+    const loadedCss = Array.from(document.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('\n')
+
+    expect(rootStyles.getPropertyValue('--color-accent').trim()).not.toBe('')
+    expect(loadedCss).not.toContain('@theme')
   })
 })

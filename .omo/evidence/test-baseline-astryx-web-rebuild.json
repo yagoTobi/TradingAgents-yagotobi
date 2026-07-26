@@ -11,6 +11,12 @@
       "cwd": "web/frontend",
       "exitCode": 0,
       "purpose": "Re-run Vitest JSON after adding the SSE StrictMode regression test; original baseline files must remain unchanged and added files are appended"
+    },
+    {
+      "command": "node scripts/check-test-integrity.mjs",
+      "cwd": "web/frontend",
+      "exitCode": 0,
+      "purpose": "Validate reusable test-integrity gate after adding the Tailwind v4 jsdom CSS custom-property assertion"
     }
   ],
   "createdAt": "2026-07-26T16:12:58.352000+00:00",
@@ -61,7 +67,7 @@
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-26T16:17:05.400319+00:00",
+  "updatedAt": "2026-07-26T16:54:50.503542+00:00",
   "vitest": {
     "addedFiles": [
       {
@@ -96,12 +102,12 @@
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
-        "expectCount": 4,
+        "expectCount": 6,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/context/__tests__/ThemeContext.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 4,
+        "testCount": 5,
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
@@ -184,12 +190,12 @@
     },
     "postAdditionTotals": {
       "fileCount": 12,
-      "totalExpectCount": 180,
+      "totalExpectCount": 182,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 70
+      "totalTestCount": 71
     },
-    "totalExpectCount": 176,
+    "totalExpectCount": 178,
     "totalSkippedTodoCount": 0,
-    "totalTestCount": 69
+    "totalTestCount": 70
   }
 }

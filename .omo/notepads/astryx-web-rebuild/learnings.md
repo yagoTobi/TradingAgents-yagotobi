@@ -20,3 +20,11 @@
 - `@plugin "@tailwindcss/typography";` replaces `plugins: [require('@tailwindcss/typography')]` exactly. No changes to markup needed; `prose prose-sm dark:prose-invert` classes still resolve correctly.
 - `autoprefixer` and `postcss` can be fully removed when using `@tailwindcss/vite`; the Vite plugin handles CSS processing without the PostCSS pipeline.
 - Final state: 70 unit tests / 4 e2e tests all green; built CSS 67.84 kB gzip 11.92 kB; all three custom animations and keyframes present in the build.
+
+## 2026-07-26 - Task 3 Vitest Tailwind pipeline + test-integrity gate
+
+- `vitest.config.ts` needs the same `tailwindcss()` plugin as `vite.config.ts`, and Vitest also needs `test.css.include: /\.css$/` so jsdom tests receive processed CSS instead of an empty stylesheet proxy.
+- The jsdom CSS-var regression lives in `ThemeContext.test.tsx`: importing `../../index.css` plus asserting `--color-accent` is non-empty proves runtime custom properties resolve, while asserting loaded CSS no longer contains raw `@theme` proves the Tailwind v4 plugin actually transformed CSS. Temporarily removing `tailwindcss()` makes that `@theme` assertion fail.
+- jsdom still prints `Could not parse CSS stylesheet` during these CSS tests because the processed Tailwind output contains modern CSS functions/rules jsdom does not fully parse. This is benign for the gate: the custom property resolves and the raw Tailwind directives are gone, so the Vite/Tailwind pipeline ran.
+- `scripts/check-test-integrity.mjs` reads `.omo/evidence/test-baseline-astryx-web-rebuild.json`, scans current Vitest files under `src/**` and Playwright specs under `e2e/**`, and fails if a baseline file disappears, loses tests, loses `expect(` calls, or gains `.skip`/`.todo`/`.fixme`/`.only`. New files or increased counts are allowed only with a same-commit manifest update; the script prints the manifest delta to apply.
+- The integrity proof uses `--override-file <manifest-file>=<scratch-path>` so a gutted scratch copy can substitute for a real test file without corrupting the repo. The proof caught one removed `it()`, one deleted `expect(`, and one added `it.skip` on the overridden `ThemeContext.test.tsx` path.
