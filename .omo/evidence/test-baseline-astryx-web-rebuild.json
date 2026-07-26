@@ -39,7 +39,7 @@
     "preExistingFilesMustMatchBaseline": true
   },
   "playwrightStatic": {
-    "fileCount": 1,
+    "fileCount": 2,
     "fileDiscovery": "static glob e2e/**/*.spec.ts because vitest.config.ts excludes e2e/**",
     "files": [
       {
@@ -55,6 +55,21 @@
         "file": "e2e/digest.spec.ts",
         "testCount": 4,
         "testCountSource": "static regex count of (?<!\\.)\\btest\\s*\\( in file text; Playwright not executed for manifest"
+      },
+      {
+        "bannedModifierCount": 0,
+        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+        "bannedModifiers": {
+          "test.fixme": 0,
+          "test.only": 0,
+          "test.skip": 0,
+          "test.todo": 0
+        },
+        "expectCount": 13,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+        "file": "e2e/theme-cascade.spec.ts",
+        "testCount": 2,
+        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
       }
     ],
     "postAdditionValidation": {
@@ -69,13 +84,25 @@
           "expectCount": 23,
           "file": "e2e/digest.spec.ts",
           "testCount": 4
+        },
+        {
+          "bannedModifierCount": 0,
+          "bannedModifiers": {
+            "test.fixme": 0,
+            "test.only": 0,
+            "test.skip": 0,
+            "test.todo": 0
+          },
+          "expectCount": 13,
+          "file": "e2e/theme-cascade.spec.ts",
+          "testCount": 2
         }
       ],
       "mismatches": []
     },
     "totalBannedModifierCount": 0,
-    "totalExpectCount": 23,
-    "totalTestCount": 4
+    "totalExpectCount": 36,
+    "totalTestCount": 6
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
