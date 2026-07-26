@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint:test-integrity": "node scripts/check-test-integrity.mjs"
+    "lint:legacy-css-vars": "node scripts/check-legacy-css-vars.mjs",
+    "lint:test-integrity": "node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.1.8",
