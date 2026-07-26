@@ -1,0 +1,300 @@
+Task 11 evidence — namespace legacy CSS variables
+Date: 2026-07-26
+
+Loaded references:
+- .omo/plans/astryx-web-rebuild.md lines 239-246 (todo 11 authoritative text)
+- .omo/notepads/astryx-web-rebuild/learnings.md
+- .omo/notepads/astryx-web-rebuild/issues.md
+- frontend references/design/README.md and references/perfection/README.md
+- programming references/typescript/README.md
+
+Scope findings:
+- DigestPage safety check: no forbidden legacy CSS variable names found in web/frontend/src/pages/DigestPage.tsx.
+- Font collision check: --font-sans/--font-mono occur only in web/frontend/src/index.css; no astryx package collision found.
+- Site-owned forbidden names are gated by web/frontend/scripts/check-legacy-css-vars.mjs over src/** for both declarations (^\s*--name:) and uses (var(--name)).
+- Consumers updated: src/index.css, src/pages/PortfolioPage.tsx, src/components/report/RecommendationCard.tsx, src/context/__tests__/ThemeContext.test.tsx.
+- Runtime proof added: e2e/theme-cascade.spec.ts asserts body background remains old site value while var(--color-border) resolves from astryx's light-dark token and not old site border hexes.
+
+Forbidden-name check before final rename (expected failures, proves script covered all current violations):
+
+```text
+$ cd web/frontend && node scripts/check-legacy-css-vars.mjs
+legacy-css-vars: FAIL
+- src/components/report/RecommendationCard.tsx:148 use --color-border :: <line x1={0} y1={28} x2={W} y2={28} stroke="var(--color-border)" strokeWidth={4} strokeLinecap="round" />
+- src/index.css:54 declaration --color-surface :: --color-surface: rgb(var(--rgb-surface));
+- src/index.css:54 use --rgb-surface :: --color-surface: rgb(var(--rgb-surface));
+- src/index.css:55 declaration --color-bg :: --color-bg: rgb(var(--rgb-bg));
+- src/index.css:55 use --rgb-bg :: --color-bg: rgb(var(--rgb-bg));
+- src/index.css:56 use --rgb-border :: --color-border-neutral: rgb(var(--rgb-border));
+- src/index.css:57 declaration --color-fg :: --color-fg: rgb(var(--rgb-fg));
+- src/index.css:57 use --rgb-fg :: --color-fg: rgb(var(--rgb-fg));
+- src/index.css:58 declaration --color-muted :: --color-muted: rgb(var(--rgb-muted));
+- src/index.css:58 use --rgb-muted :: --color-muted: rgb(var(--rgb-muted));
+- src/index.css:59 declaration --color-accent :: --color-accent: rgb(var(--rgb-accent));
+- src/index.css:59 use --rgb-accent :: --color-accent: rgb(var(--rgb-accent));
+- src/index.css:60 use --rgb-positive :: --color-positive: rgb(var(--rgb-positive));
+- src/index.css:61 use --rgb-negative :: --color-negative: rgb(var(--rgb-negative));
+- src/index.css:62 use --rgb-warning :: --color-warning: rgb(var(--rgb-warning));
+- src/index.css:63 use --rgb-info :: --color-info: rgb(var(--rgb-info));
+- src/index.css:104 use --rgb-bg :: @tailwindcss/vite as `@layer theme { :root { --color-bg: rgb(var(--rgb-bg));
+- src/index.css:129 declaration --color-bg :: --color-bg: #ffffff;
+- src/index.css:130 declaration --color-surface :: --color-surface: #f9fafb;
+- src/index.css:131 declaration --color-border :: --color-border: #e5e7eb;
+- src/index.css:132 declaration --color-fg :: --color-fg: #111827;
+- src/index.css:133 declaration --color-muted :: --color-muted: #6b7280;
+- src/index.css:134 declaration --color-accent :: --color-accent: #3b82f6;
+- src/index.css:136 declaration --rgb-bg :: --rgb-bg: 255 255 255;
+- src/index.css:137 declaration --rgb-surface :: --rgb-surface: 249 250 251;
+- src/index.css:138 declaration --rgb-border :: --rgb-border: 229 231 235;
+- src/index.css:139 declaration --rgb-fg :: --rgb-fg: 17 24 39;
+- src/index.css:140 declaration --rgb-muted :: --rgb-muted: 107 114 128;
+- src/index.css:141 declaration --rgb-accent :: --rgb-accent: 59 130 246;      /* blue-500  */
+- src/index.css:142 declaration --rgb-positive :: --rgb-positive: 5 150 105;     /* emerald-600 — gains, buy side */
+- src/index.css:143 declaration --rgb-negative :: --rgb-negative: 220 38 38;     /* red-600    — losses, sell side */
+- src/index.css:144 declaration --rgb-warning :: --rgb-warning: 217 119 6;      /* amber-600  — caution, holds   */
+- src/index.css:145 declaration --rgb-info :: --rgb-info: 8 145 178;         /* cyan-600   — informational    */
+- src/index.css:147 declaration --color-scrollbar-track :: --color-scrollbar-track: #f3f4f6;
+- src/index.css:148 declaration --color-scrollbar-thumb :: --color-scrollbar-thumb: #d1d5db;
+- src/index.css:149 declaration --color-scrollbar-thumb-hover :: --color-scrollbar-thumb-hover: #9ca3af;
+- src/index.css:154 declaration --color-bg :: --color-bg: #030712;
+- src/index.css:155 declaration --color-surface :: --color-surface: #111827;
+- src/index.css:156 declaration --color-border :: --color-border: #1f2937;
+- src/index.css:157 declaration --color-fg :: --color-fg: #f9fafb;
+- src/index.css:158 declaration --color-muted :: --color-muted: #9ca3af;
+- src/index.css:159 declaration --color-accent :: --color-accent: #60a5fa;
+- src/index.css:161 declaration --rgb-bg :: --rgb-bg: 3 7 18;
+- src/index.css:162 declaration --rgb-surface :: --rgb-surface: 17 24 39;
+- src/index.css:163 declaration --rgb-border :: --rgb-border: 31 41 55;
+- src/index.css:164 declaration --rgb-fg :: --rgb-fg: 249 250 251;
+- src/index.css:165 declaration --rgb-muted :: --rgb-muted: 156 163 175;
+- src/index.css:166 declaration --rgb-accent :: --rgb-accent: 96 165 250;      /* blue-400   */
+- src/index.css:167 declaration --rgb-positive :: --rgb-positive: 52 211 153;    /* emerald-400 */
+- src/index.css:168 declaration --rgb-negative :: --rgb-negative: 248 113 113;   /* red-400     */
+- src/index.css:169 declaration --rgb-warning :: --rgb-warning: 251 191 36;     /* amber-400   */
+- src/index.css:170 declaration --rgb-info :: --rgb-info: 34 211 238;        /* cyan-400    */
+- src/index.css:172 declaration --color-scrollbar-track :: --color-scrollbar-track: #111827;
+- src/index.css:173 declaration --color-scrollbar-thumb :: --color-scrollbar-thumb: #374151;
+- src/index.css:174 declaration --color-scrollbar-thumb-hover :: --color-scrollbar-thumb-hover: #4b5563;
+- src/index.css:193 use --color-bg :: background-color: var(--color-bg);
+- src/index.css:194 use --color-fg :: color: var(--color-fg);
+- src/index.css:203 use --color-scrollbar-track :: background: var(--color-scrollbar-track);
+- src/index.css:206 use --color-scrollbar-thumb :: background: var(--color-scrollbar-thumb);
+- src/index.css:210 use --color-scrollbar-thumb-hover :: background: var(--color-scrollbar-thumb-hover);
+- src/pages/PortfolioPage.tsx:150 use --color-bg :: stroke="var(--color-bg)"
+- src/pages/PortfolioPage.tsx:163 use --color-surface :: backgroundColor: 'var(--color-surface)',
+- src/pages/PortfolioPage.tsx:164 use --color-border :: border: '1px solid var(--color-border)',
+- src/pages/PortfolioPage.tsx:166 use --color-fg :: color: 'var(--color-fg)',
+- src/pages/PortfolioPage.tsx:373 use --color-surface :: contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)', fontSize: 12 }}
+- src/pages/PortfolioPage.tsx:373 use --color-border :: contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)', fontSize: 12 }}
+- src/pages/PortfolioPage.tsx:373 use --color-fg :: contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)', fontSize: 12 }}
+```
+
+Deliberate-failure proof (temporarily restored one unprefixed variable, then restored immediately):
+
+```text
+$ cd web/frontend && node scripts/check-legacy-css-vars.mjs
+legacy-css-vars: FAIL
+- src/index.css:135 declaration --color-accent :: --color-accent: #3b82f6;
+
+$ cd web/frontend && node scripts/check-legacy-css-vars.mjs
+legacy-css-vars: PASS
+```
+
+Post-shim utility parity proof:
+
+```text
+$ cd web/frontend && node scripts/check-legacy-css-vars.mjs && npm run build
+legacy-css-vars: PASS
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3132 modules transformed.
+warnings when minifying css:
+▲ [WARNING] Unexpected ")" [css-syntax-error]
+
+    <stdin>:119:3130:
+      119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+          ╵                                   ^
+
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-DgjlGams.css    210.50 kB │ gzip:  37.81 kB
+dist/assets/index-Bs7rbBnD.js   1,092.60 kB │ gzip: 314.59 kB
+✓ built in 2.61s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+$ cd web/frontend && node -e '...required selector check...'
+legacy utility css: PASS 6 selectors
+```
+
+Utility parity note: after renaming `@theme` color declarations to `--legacy-*`, Tailwind no longer emits some legacy app utility selectors from those names directly. `src/index.css` now adds same-layer utility shims backed by `--legacy-*` for legacy app classes such as `.bg-bg`, `.text-fg`, `.bg-surface`, `.text-accent`, `.border-accent`, and `.hover\:bg-fg\/5:hover`, preserving the current visual contract without declaring or using forbidden unprefixed site variables.
+
+Runtime proof focused run:
+
+```text
+$ cd web/frontend && npx playwright test e2e/theme-cascade.spec.ts --reporter=list
+[WebServer] warnings when minifying css:
+[WebServer] ▲ [WARNING] Unexpected ")" [css-syntax-error]
+[WebServer]
+[WebServer]     <stdin>:119:3130:
+[WebServer]       119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+[WebServer]           ╵                                   ^
+[WebServer]
+[WebServer]
+[WebServer]
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/theme-cascade.spec.ts:54:1 › body background stays unchanged and border token resolves from astryx in light mode (266ms)
+  ✓  2 [chromium] › e2e/theme-cascade.spec.ts:66:1 › body background stays unchanged and border token resolves from astryx in dark mode (138ms)
+
+  2 passed (8.6s)
+```
+
+Baseline manifest update proof before recording new e2e file:
+
+```text
+$ cd web/frontend && npm run lint:test-integrity
+
+> tradingagents-web@0.1.0 lint:test-integrity
+> node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs
+
+test-integrity: FAIL
+- playwrightStatic: e2e/theme-cascade.spec.ts is new and must be recorded in the baseline manifest
+
+Manifest delta to apply:
+{
+  "vitest": [],
+  "playwrightStatic": [
+    {
+      "bannedModifierCount": 0,
+      "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+      "bannedModifiers": {
+        "test.fixme": 0,
+        "test.only": 0,
+        "test.skip": 0,
+        "test.todo": 0
+      },
+      "expectCount": 13,
+      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+      "file": "e2e/theme-cascade.spec.ts",
+      "testCount": 2,
+      "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+    }
+  ]
+}
+```
+
+Final gate command output:
+
+```text
+$ cd web/frontend && npm run build && npm run test && npm run test:e2e && npm run lint:test-integrity && npx tsc --noEmit
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3132 modules transformed.
+warnings when minifying css:
+▲ [WARNING] Unexpected ")" [css-syntax-error]
+
+    <stdin>:119:3130:
+      119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+          ╵                                   ^
+
+
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-CWKzV_Yz.css    209.67 kB │ gzip:  37.63 kB
+dist/assets/index-D3jgYsTL.js   1,092.60 kB │ gzip: 314.59 kB
+✓ built in 2.64s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+> tradingagents-web@0.1.0 test
+> vitest run
+
+10:54:37 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+10:54:37 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+
+ Test Files  14 passed (14)
+      Tests  74 passed (74)
+   Start at  22:54:37
+   Duration  5.22s (transform 1.84s, setup 2.96s, import 8.75s, tests 4.31s, environment 21.81s)
+
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] warnings when minifying css:
+[WebServer] ▲ [WARNING] Unexpected ")" [css-syntax-error]
+[WebServer]
+[WebServer]     <stdin>:119:3130:
+[WebServer]       119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+[WebServer]           ╵                                   ^
+[WebServer]
+[WebServer]
+[WebServer]
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (281ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (189ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (207ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (202ms)
+  ✓  5 [chromium] › e2e/theme-cascade.spec.ts:54:1 › body background stays unchanged and border token resolves from astryx in light mode (138ms)
+  ✓  6 [chromium] › e2e/theme-cascade.spec.ts:66:1 › body background stays unchanged and border token resolves from astryx in dark mode (123ms)
+
+  6 passed (8.0s)
+
+> tradingagents-web@0.1.0 lint:test-integrity
+> node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs
+
+test-integrity: PASS
+legacy-css-vars: PASS
+
+# npx tsc --noEmit emitted no output and exited 0.
+```
+
+Post-write LOC check:
+
+```text
+$ python3 -c "...pure LOC counter..."
+web/frontend/scripts/check-legacy-css-vars.mjs: 88 pure LOC
+web/frontend/e2e/theme-cascade.spec.ts: 58 pure LOC
+web/frontend/src/pages/PortfolioPage.tsx: 957 pure LOC
+web/frontend/src/components/report/RecommendationCard.tsx: 296 pure LOC
+web/frontend/src/context/__tests__/ThemeContext.test.tsx: 79 pure LOC
+```
+
+Notes:
+- PortfolioPage.tsx and RecommendationCard.tsx are inherited oversized files; this task only changed CSS variable names and the user explicitly forbade refactoring beyond the rename.
+- The build CSS minifier warning on :where() is the known astryx-owned warning recorded in earlier tasks.
