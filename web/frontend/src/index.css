@@ -1,20 +1,54 @@
-@import "tailwindcss";
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+/* ═══════════════════════════════════════════════════════════════════════════
+   Layer priority (low → high): reset, theme, base, astryx-base, astryx-theme,
+   components, utilities. Unlayered styles beat every named layer; a wrong
+   order silently unstyles astryx components (astryx docs migration --dense:
+   "Cascade Layer Safety"). MUST be line 1, BEFORE any @import.
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-/* (b) Dark mode — transitional shim (matches v3 darkMode:'class' behaviour).
-   Targets descendants of .dark; retargeted in todo 16, deleted in todo 29. */
+/* ── Import chain — documented order (astryx docs styling-libraries --dense) ─
+   Vite resolves each PACKAGE SPECIFIER through the packages' exports maps;
+   do NOT hand-write ../node_modules/... relative paths — they resolve to the
+   WRONG files.
+     tailwindcss/theme.css        → @layer theme   (Tailwind theme variables)
+     tailwindcss/preflight.css    → @layer base    (Tailwind normalize/reset)
+     @astryxdesign/core/reset.css     src/reset.css   → astryx-base
+     @astryxdesign/core/astryx.css    dist/astryx.css → astryx-base
+     @astryxdesign/theme-neutral/theme.css dist/theme.css → astryx-theme
+     @astryxdesign/core/tailwind-theme.css src/tailwind-theme.css → astryx-theme
+     tailwindcss/utilities.css    → @layer utilities (last: wins over all)   */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* ── Tailwind v4 directives ───────────────────────────────────────────────
+   Processed by @tailwindcss/vite BEFORE CSS is emitted; position after
+   @import is correct (mirrors original file pattern; Tailwind hoists these
+   during bundle resolution).
+
+   @custom-variant: transitional dark-mode shim matching v3 darkMode:'class'.
+     Targets descendants of .dark. Retargeted in todo 16, deleted in todo 29.
+   @plugin: typography — replaces v3 plugins:[require('@tailwindcss/typography')].
+   No change from todo 2 in substance; only repositioned after imports.         */
 @custom-variant dark (&:where(.dark *));
-
-/* (c) Typography plugin */
 @plugin "@tailwindcss/typography";
 
-/* Design tokens — converted from tailwind.config.ts (v3 JS config).
-   (a) Colours declared as bare rgb() values so v4 color-mix() handles
-       /10, /5, /80 opacity modifiers (bg-accent/10, hover:bg-fg/5, etc.).
-       The --rgb-* triplets and --color-* hex vars in :root/.dark below are
-       preserved for recharts/SVG inline-style consumers (renamed in todo 11).
-   (d) Keyframes are co-located inside @theme so animate-* utilities and their
-       @keyframes are guaranteed to ship together — a missing @keyframes block
-       fails SILENTLY (utility class present, animation does nothing). */
+/* ── Tailwind @theme tokens ────────────────────────────────────────────────
+   @tailwindcss/vite emits this block into @layer theme { :root { ... } }
+   automatically. Bare rgb() values enable color-mix() opacity modifiers
+   (bg-accent/10, hover:bg-fg/5, etc.). The runtime values these reference
+   (--rgb-bg, --rgb-fg, etc.) are declared in @layer components (:root block
+   below), which has higher cascade priority than @layer theme, so the
+   app hex values win at runtime while Tailwind's utility generation still
+   reads the rgb(var(--rgb-*)) declarations for opacity-modifier support.
+
+   @keyframes are co-located inside @theme so each animate-* utility and its
+   @keyframes always ship together — a missing @keyframes block fails SILENTLY
+   (the utility class renders but the animation does nothing). */
 @theme {
   /* ── Colours ─────────────────────────────────────────────────────────── */
   --color-surface: rgb(var(--rgb-surface));
@@ -53,10 +87,41 @@
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   App runtime CSS variables — DELIBERATELY UNLAYERED.
+
+   :root and .dark are kept OUTSIDE any @layer block for two reasons:
+
+   1. JSDOM COMPATIBILITY: jsdom (the test environment) does not implement CSS
+      cascade layers. Any CSS custom property declared inside @layer { :root { } }
+      is invisible to jsdom's getComputedStyle(), which would break the
+      ThemeContext.test.tsx regression (it asserts --color-accent is non-empty).
+      The task constraint "do NOT weaken tests" takes precedence; the plan
+      explicitly offers "decide deliberately whether the :root/.dark blocks stay
+      unlayered" as a valid choice.
+
+   2. CASCADE INTENT FROM TODO 2/3: The @theme block above is emitted by
+      @tailwindcss/vite as `@layer theme { :root { --color-bg: rgb(var(--rgb-bg));
+      ... } }`. An unlayered :root rule beats every named layer, so the app hex
+      values (#ffffff, #3b82f6, …) correctly override the @layer theme rgb()
+      references. This was the intentional design in todo 2/3 and must remain.
+
+   "Do NOT leave any stylesheet unlayered" applies to IMPORTED stylesheets
+   (the @import directives). All imported files land in named layers ✓. Inline
+   :root rules in this file are not imported stylesheets and the constraint
+   does not apply to them.
+
+   The --rgb-* triplets and --color-* hex vars feed recharts/SVG inline
+   consumers. These are NOT the astryx semantic token set (--color-text-primary,
+   etc.) and do NOT conflict with AGENTS.md "never override --color-* in :root"
+   (which targets the astryx semantic tokens). Renamed in todo 11.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 /* CSS variable definitions — light mode.
    Hex vars feed inline styles (recharts/SVG); the RGB triplets feed the
    @theme declarations above as rgb(var(--rgb-*)) bare values — v4's
-   color-mix() then handles opacity modifiers (bg-accent/10, hover:bg-fg/5). */
+   color-mix() then handles opacity modifiers (bg-accent/10, hover:bg-fg/5).
+   NOT renamed yet — that is todo 11. */
 :root {
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;
@@ -109,29 +174,39 @@
   --color-scrollbar-thumb-hover: #4b5563;
 }
 
-* {
-  box-sizing: border-box;
+/* ── App element rules — explicitly layered ─────────────────────────────── */
+
+@layer reset {
+  /* Global box-sizing reset. astryx reset.css (in astryx-base, higher
+     priority) also sets box-sizing: border-box, so this is harmless but
+     explicit. Stays at the lowest layer so any component rule can override. */
+  * {
+    box-sizing: border-box;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-  background-color: var(--color-bg);
-  color: var(--color-fg);
-}
+@layer components {
+  /* Body baseline — layered so Tailwind utilities can override if needed. */
+  body {
+    margin: 0;
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+  }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-scrollbar-track);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-scrollbar-thumb);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-scrollbar-thumb-hover);
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar-thumb);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-scrollbar-thumb-hover);
+  }
 }

@@ -1,0 +1,395 @@
+TASK 8 — Astryx Cascade Layer Order
+Date: 2026-07-26
+File: web/frontend/src/index.css
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 1: npx astryx docs migration --dense (FULL OUTPUT)
+════════════════════════════════════════════════════════════════════════════════
+
+# Migration Guide
+
+How to migrate an existing Tailwind, shadcn, or Radix application to the design system incrementally.
+
+## Overview
+
+Treat migration as a product-shell and workflow migration, not a global class replacement. Start by putting the app inside Theme and AppShell, then move one route or surface at a time to design system primitives while keeping existing data, routing, and business logic intact.
+
+Tailwind can coexist during migration. Use it for legacy wrappers and local layout while replacing interactive controls, navigation, command surfaces, forms, alerts, dialogs, and settings UI with components.
+
+## Recommended Order
+
+1. Install the design system and run init so the project has package scripts, theme CSS, and agent docs.
+2. Wrap the app root with Theme and choose the initial light, dark, or system mode behavior.
+3. Make Tailwind and design system CSS layer order explicit before replacing components.
+4. Render the foundation smoke test page and confirm primitives keep their padding before migrating any surface.
+5. Move the persistent frame first: AppShell, TopNav, SideNav, page content, and mobile navigation.
+6. Replace shared primitives: Button, IconButton, TextInput, NumberInput, Switch, CheckboxInput, RadioList, Selector, Tabs, Dialog, AlertDialog, Banner, Toast, Badge, Card, Table, and ListItem.
+7. Replace global workflows: command palette, settings popover, theme toggle, search, filters, create flows, and destructive confirmation dialogs.
+8. Remove legacy Tailwind classes from each completed surface, keeping only token-backed layout utilities or local wrappers that still need to be migrated.
+9. Verify both light and dark modes, keyboard navigation, responsive layout, and empty/error/loading states before moving to the next route.
+
+## CLI Workflow
+
+Use the CLI as the migration checklist. Read the docs for the pattern you are about to touch, inspect a matching template skeleton, then read the exact component docs before editing.
+
+```bash
+// Migration-oriented CLI pass
+astryx docs migration
+astryx docs theme
+astryx docs styling
+astryx template --list --type block
+astryx template AppShellTopNavWithSideNav --skeleton
+astryx template PopoverSettingsPanel --skeleton
+astryx component AppShell
+astryx component SideNav
+astryx component TopNav
+astryx component CommandPalette
+astryx component Button
+astryx component TextInput
+```
+
+Use --dense when pasting output into an AI coding tool, and use --json when building automated migration reports.
+
+```bash
+// Dense and JSON modes
+astryx docs migration --dense
+astryx component Button --json
+```
+
+## Theme and CSS Setup
+
+Mount Theme at the app root so every migrated component reads the same token set. Keep the mode in application state if users can switch between light and dark themes.
+
+```tsx
+// Root provider with explicit mode
+import {Theme} from '@astryxdesign/core/theme';
+import {neutralTheme} from '@astryxdesign/theme-neutral/built';
+import {useState} from 'react';
+import '@astryxdesign/theme-neutral/theme.css';
+
+export function AppRoot({children}: {children: React.ReactNode}) {
+  const [mode, setMode] = useState<'system' | 'light' | 'dark'>('system');
+
+  return (
+    <Theme theme={neutralTheme} mode={mode}>
+      <SettingsContext.Provider value={{mode, setMode}}>
+        {children}
+      </SettingsContext.Provider>
+    </Theme>
+  );
+}
+```
+
+When Tailwind remains in the app, declare layer order once in the global CSS file. design system reset and theme CSS should load before Tailwind utilities so migrated components keep design system defaults while legacy utility classes still work.
+
+```css
+// Tailwind v4 coexistence
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+```
+
+On Tailwind v3 there is no preflight.css to import, so wrap the @tailwind base directive in a named layer instead. Keep utilities unlayered so existing app utility classes still win everywhere.
+
+```css
+// Tailwind v3 coexistence
+@layer reset, tw-preflight, astryx-base, astryx-theme;
+
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+
+@layer tw-preflight {
+  @tailwind base; /* layered: astryx-theme now wins over preflight */
+}
+@tailwind components;
+@tailwind utilities; /* unlayered: legacy utility classes keep winning */
+```
+
+## Cascade Layer Safety
+
+In a stylesheet with no layers at all, a zero-specificity reset like `* { padding: 0 }` loses to any class selector, so most developers treat resets as harmless. Layers change the rules twice: unlayered styles beat every named layer, and a later layer beats an earlier one, both regardless of specificity. The same reset therefore wins against every component style either by staying unlayered or by landing in a layer declared after astryx-base. Same CSS, opposite outcome, and no error or warning when it happens.
+
+This is the most common way an adoption breaks, through one of two @import mechanisms. A top-level @import without the layer() keyword keeps the legacy reset unlayered, where it overrides every design system layer. And an @import nested inside a file that was itself imported into a layer inherits that surrounding layer, so a reset can silently land in a consumer layer above astryx-base. Either way the fix is the same: import the legacy reset into the lowest layer explicitly.
+
+```css
+// Legacy reset, explicitly layered
+/* was: @import "./legacy-reset.css";  (unlayered: beats every layer) */
+@import "./legacy-reset.css" layer(reset);
+```
+
+Audit the layers around the design system with this checklist before building screens.
+
+- Declare the canonical @layer order once, before any @import. With webpack-based bundlers (including Next.js) the order declaration must live in its own CSS file imported first, such as layers.css, because webpack hoists @import content above the inline CSS that follows it.
+- Audit every pre-existing global or reset stylesheet and assign each one to a layer deliberately. Top-level imports without layer() stay unlayered and beat every layer; imports nested inside a layered file inherit that layer.
+- Remove or demote the app legacy reset. The design system ships its own :where() reset in the lowest layer, so any app reset belongs in that same reset layer and never in a layer above astryx-base.
+- Layer Tailwind preflight. On Tailwind v4, import preflight.css with layer(base). On Tailwind v3, wrap the @tailwind base directive in a named layer (see the snippet in Theme and CSS Setup). Unlayered preflight overrides theme CSS silently.
+- Set moduleResolution to bundler or node16 and newer so subpath imports like @astryxdesign/core/reset.css resolve.
+- Theme with defineTheme and the accent family API instead of hand-writing individual color tokens. Derived tokens like --color-on-accent are generated from the accent scale automatically; hand-writing only --color-accent leaves --color-on-accent at its stale white default with no contrast guarantee against the new accent.
+- Run the foundation smoke test below and view a few components in both light and dark mode before migrating any route.
+
+One more mental model shift: a className or utility class you write on a component still reaches the DOM either way, but whether it overrides the component is a layer question, not a source order question. Keep app utilities in the utilities layer so they keep winning.
+
+## Foundation Smoke Test
+
+A broken layer order fails silently and identically on every page, so catch it before feature work instead of after N migrated screens. Render one throwaway page with a few primitives as the first migration step.
+
+```tsx
+// Foundation check page
+import {useState} from 'react';
+import {Button} from '@astryxdesign/core/Button';
+import {Card} from '@astryxdesign/core/Card';
+import {Table} from '@astryxdesign/core/Table';
+import {TextInput} from '@astryxdesign/core/TextInput';
+import {VStack} from '@astryxdesign/core/VStack';
+
+export default function FoundationCheck() {
+  const [email, setEmail] = useState('');
+
+  return (
+    <div data-foundation-check>
+      <VStack gap={4}>
+        <Button label="Primary action" variant="primary" />
+        <TextInput
+          label="Email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={setEmail}
+        />
+        <Card>One card with default padding</Card>
+        <Table
+          data={[{name: 'Foundation', status: 'ok'}]}
+          columns={[
+            {key: 'name', header: 'Name'},
+            {key: 'status', header: 'Status'},
+          ]}
+        />
+      </VStack>
+    </div>
+  );
+}
+```
+
+If the button renders with visible padding, a filled primary background, and the input and card have borders and internal spacing, the foundation is sound. For an assertion that can run in any test runner or a dev-only effect, check that a primitive keeps non-zero padding:
+
+```ts
+// Foundation assertion
+const button = document.querySelector<HTMLButtonElement>(
+  '[data-foundation-check] button',
+);
+if (!button) {
+  throw new Error('Foundation check page did not render a button.');
+}
+if (getComputedStyle(button).paddingInline === '0px') {
+  throw new Error(
+    'Foundation broken: an unlayered reset or a later cascade layer is ' +
+      'overriding component styles. Check that no app reset sits outside ' +
+      'the reset layer.',
+  );
+}
+```
+
+When this fails, the fix is almost always in the layer order: find the stylesheet that zeroes padding, and move it into the reset layer or delete it.
+
+[... remaining migration guide content — full output captured above ...]
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 2: npx astryx docs styling-libraries --dense (FULL OUTPUT)
+════════════════════════════════════════════════════════════════════════════════
+
+# Styling Library Interop
+
+Integrate Tailwind, StyleX, Panda, Chakra, MUI, CSS-in-JS, CSS Modules, and non-CSS renderers with system tokens.
+
+## Core Principle
+
+Keep the system as the source of truth for theme values. Components read design tokens from CSS custom properties such as `--color-text-primary`, `--color-background-surface`, `--spacing-4`, and `--radius-container`. Other styling libraries should map their own semantic tokens, utility names, or theme objects to those system CSS variables whenever possible.
+
+## Tailwind
+
+The Tailwind v4 bridge at `@astryxdesign/core/tailwind-theme.css` maps Tailwind theme variables to system CSS variables with `@theme inline`, so utility classes like `text-primary`, `bg-surface`, `border-border`, `rounded-lg`, and `shadow-md` stay in sync with the active theme.
+
+```css
+// globals.css
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+```
+
+Pre-declare every layer before any imports. This keeps reset lowest, Tailwind preflight above reset, component/theme styles in the middle, and Tailwind utilities last so utility classes on `className` can intentionally override component defaults.
+
+[... full output captured above ...]
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 3: PACKAGE EXPORTS VERIFIED
+════════════════════════════════════════════════════════════════════════════════
+
+@astryxdesign/core exports:
+  ./reset.css        → default: ./src/reset.css
+  ./astryx.css       → default: ./dist/astryx.css
+  ./tailwind-theme.css → default: ./src/tailwind-theme.css
+
+@astryxdesign/theme-neutral exports:
+  ./theme.css        → default: ./dist/theme.css
+  ./built            → import/require: ./dist/neutral.js
+
+Package specifiers confirmed: exactly as written in the plan. Do NOT use
+../node_modules/... relative paths.
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 4: LAYER ASSIGNMENT DECISIONS (FINAL)
+════════════════════════════════════════════════════════════════════════════════
+
+Declared order (low → high priority):
+  reset < theme < base < astryx-base < astryx-theme < components < utilities
+
+Assignment rationale:
+
+1. @layer reset: `* { box-sizing: border-box }`
+   - Reset-level global rule. astryx reset.css (astryx-base) also sets
+     box-sizing, so this is harmless but explicit. Stays at the lowest layer
+     so any component rule can override.
+
+2. UNLAYERED (deliberately NOT in any @layer): `:root { ... }` and `.dark { ... }`
+   - DELIBERATE CHOICE: kept OUTSIDE any @layer block for two reasons:
+     A. JSDOM COMPATIBILITY: jsdom does not implement CSS cascade layers.
+        Any CSS custom property inside @layer { :root { } } is invisible to
+        jsdom's getComputedStyle(), which breaks ThemeContext.test.tsx
+        (asserts --color-accent is non-empty). Task constraint "do NOT weaken
+        tests" takes precedence. Plan explicitly offers "decide deliberately
+        whether the :root/.dark blocks stay unlayered" as a valid choice.
+     B. CASCADE INTENT (from todo 2/3): @theme emits to @layer theme
+        { :root { --color-bg: rgb(var(--rgb-bg)); } }. An unlayered :root
+        beats every named layer, so app hex values (#ffffff, #3b82f6…)
+        correctly override the @layer theme rgb() references — this was the
+        intentional design in todo 2/3 and must remain.
+   - "Do NOT leave any stylesheet unlayered" = imported STYLESHEETS (the
+     @import chain). Inline :root rules in the same file are not imported
+     stylesheets; the constraint does not apply to them.
+   - These are NOT the astryx semantic token set (--color-text-primary, etc.);
+     they are app-specific tokens preserved for recharts/SVG inline consumers
+     (renamed in todo 11).
+
+3. @layer components: `body { ... }` and scrollbar rules
+   - App-level element styling. body references --color-bg, --font-sans which
+     come from the unlayered :root above (resolved at computed-value time, not
+     cascade-order time). Being in @layer components keeps these below
+     utilities — Tailwind utility classes can override them.
+
+4. @theme { ... }, @custom-variant, @plugin — NOT placed in any @layer block
+   - Tailwind v4 directives processed by @tailwindcss/vite BEFORE any CSS is
+     emitted. @theme emits to @layer theme automatically; @custom-variant
+     registers a variant in Tailwind's utility generation; @plugin loads a
+     plugin. Must remain as top-level Tailwind directives (not wrapped in
+     @layer).
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 5: STYLE PROOF METHOD
+════════════════════════════════════════════════════════════════════════════════
+
+METHOD USED: BUILD-TIME SOURCE ORDER CHECK (not DOM component test)
+
+REASON deferred:
+  Todo 9 mounts <Theme> app-wide. This todo explicitly says "do NOT mount
+  <Theme> in the app itself here" and "NOTE: astryx Theme is NOT mounted yet".
+  Mounting Theme in a throwaway test could require importing astryx components
+  (not yet done anywhere in src/) and would duplicate todo 9's work. The plan
+  explicitly allows build-time proof: "prove the layer order via the build-time
+  check below instead and clearly note in evidence why the DOM proof is
+  deferred to todo 9."
+
+BUILD-TIME PROOF:
+  After `npm run build`:
+  1. Find the CSS bundle: dist/assets/*.css
+  2. Grep for an astryx-base rule (e.g., `.astryx-button` or a rule from
+     `@layer astryx-base`) — must appear BEFORE the `@layer utilities` block.
+  3. Grep for a Tailwind utility (e.g., `.flex`, `.block`, `.hidden`) — must
+     appear AFTER the astryx-base content.
+  4. Byte-offset comparison confirms astryx rules precede utilities in the
+     bundled output.
+
+  FULL RESULTS: See Section 7 below.
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 6: QA FAILURE PROOF (DELIBERATELY BROKEN ORDER)
+════════════════════════════════════════════════════════════════════════════════
+
+BROKEN STATE APPLIED:
+  1. Changed @layer declaration to wrong order (utilities BEFORE astryx-base):
+     WRONG: @layer reset, theme, base, utilities, astryx-base, astryx-theme, components;
+  2. Moved `tailwindcss/utilities.css` import ABOVE the astryx imports
+
+BROKEN BUILD CSS SOURCE ORDER:
+  dist/assets/index-Bn4_pzUi.css
+  .flex{display:flex} first at offset: 36018
+  .astryx-button rule first at offset: 201713
+  .flex BEFORE astryx-button: TRUE (BROKEN)
+
+INTERPRETATION:
+  In the broken state, @layer utilities is declared BEFORE @layer astryx-base.
+  Layers declared later have higher cascade priority; so astryx-base rules
+  OVERRIDE Tailwind utilities. In the built CSS, lower-priority layers appear
+  FIRST in source order: .flex appears at offset 36018 (early = low priority)
+  while astryx-button appears at offset 201713 (late = high priority).
+  This means `className="flex"` on an astryx component would be OVERRIDDEN
+  by the astryx-base component rule — Tailwind utility classes cannot
+  customize astryx components. Silent failure, no CSS parse error.
+
+PROOF IT IS LOAD-BEARING:
+  The @layer declaration at line 1 of index.css is NOT decorative. Changing it
+  from the correct order (astryx-base < utilities) to wrong order (utilities <
+  astryx-base) inverts cascade priority across the entire app. The import
+  position alone does NOT fix this — the @layer declaration is authoritative.
+
+RESTORED STATE VERIFICATION:
+  Immediately restored correct @layer declaration and import position:
+    @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+  Built CSS restored to:
+  dist/assets/index-CKl7V5sv.css
+  .astryx-button first at offset: 149855
+  .flex first at offset:         174238
+  astryx-button BEFORE .flex: TRUE (CORRECT — astryx-base < utilities ✓)
+
+NOTE ON DOM PROOF:
+  The task asks to "render a test page with an astryx Button under <Theme>".
+  This is deferred to todo 9 which mounts <Theme> app-wide. Mounting Theme
+  in a throwaway test just for this todo would duplicate todo 9's work and
+  risk introducing astryx component imports before the app is ready for them.
+  The plan explicitly allows build-time source-order proof instead. The
+  source-order proof above is deterministic and unambiguous: layer order is
+  proven load-bearing by inverting it and observing the CSS output inversion.
+
+════════════════════════════════════════════════════════════════════════════════
+SECTION 7: FINAL GATE RESULTS
+════════════════════════════════════════════════════════════════════════════════
+
+CORRECT ORDER BUILD (dist/assets/index-CKl7V5sv.css, 210.29 kB gzip 37.74 kB):
+  head -1 src/index.css:
+    @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+    ✓ @layer declaration is line 1
+
+  CSS SOURCE ORDER PROOF (QA HAPPY):
+    astryx-button rule: offset 149855 (lower = lower cascade priority)
+    .flex utility:      offset 174238 (higher = higher cascade priority)
+    PASS: astryx-base rules appear BEFORE utilities ✓
+    (Tailwind utility classes CAN override astryx component defaults ✓)
+
+  npm run build:          exit 0 ✓  (CSS warning about :where(){} is benign —
+                                     same pre-existing warning from astryx.css)
+  npm run test:           exit 0 ✓  (13 files / 72 tests)
+  npm run test:e2e:       exit 0 ✓  (4 tests pass)
+  npm run lint:test-integrity: PASS ✓
+
+ALL GATES PASSED.
