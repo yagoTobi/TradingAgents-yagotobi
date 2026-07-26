@@ -298,3 +298,134 @@ web/frontend/src/context/__tests__/ThemeContext.test.tsx: 79 pure LOC
 Notes:
 - PortfolioPage.tsx and RecommendationCard.tsx are inherited oversized files; this task only changed CSS variable names and the user explicitly forbade refactoring beyond the rename.
 - The build CSS minifier warning on :where() is the known astryx-owned warning recorded in earlier tasks.
+
+Correction follow-up — legacy utility shim gap closure
+Date: 2026-07-26
+
+Exhaustive source audit command:
+
+```text
+$ cd web/frontend && node -e '...scan src/**/*.{ts,tsx,js,jsx} for \b(?:variant:)*(bg|text|border|ring|divide|outline|from|via|to|placeholder|fill|stroke)-(bg|surface|fg|muted|accent)(/[0-9]+)?\b...'
+bg-accent
+bg-accent/10
+bg-accent/15
+bg-accent/20
+bg-accent/5
+bg-bg
+bg-muted
+bg-surface
+bg-surface/60
+bg-surface/90
+border-accent
+border-accent/30
+focus-visible:ring-accent
+focus:border-accent
+focus:ring-accent/20
+hover:bg-accent/10
+hover:bg-fg/5
+hover:border-accent
+hover:border-accent/50
+hover:text-accent
+hover:text-fg
+text-accent
+text-fg
+text-fg/80
+text-fg/90
+text-muted
+text-muted/50
+text-muted/60
+```
+
+Initial source-shim cross-reference gaps:
+
+```text
+GAP bg-surface/60 -> .bg-surface\/60
+GAP focus-visible:ring-accent -> .focus-visible\:ring-accent:focus-visible
+GAP focus:border-accent -> .focus\:border-accent:focus
+GAP focus:ring-accent/20 -> .focus\:ring-accent\/20:focus
+GAP hover:bg-accent/10 -> .hover\:bg-accent\/10:hover
+```
+
+Ring mechanism verification before writing the manual ring-color shim:
+
+```text
+Context7 /tailwindlabs/tailwindcss.com box-shadow docs: ring-<number> sets --tw-ring-shadow, ring colors set --tw-ring-color.
+
+$ cd web/frontend && npm run build && node -e '...extract ring selectors from dist/assets/*.css...'
+.focus\:ring-2:focus{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}
+.focus\:ring-accent\/20:focus{--tw-ring-color:var(--color-text-accent)}
+@supports (color:color-mix(in lab,red,red)){.focus\:ring-accent\/20:focus{--tw-ring-color:color-mix(in oklab, var(--color-text-accent) 20%, transparent)}}
+.focus-visible\:ring-2:focus-visible{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}
+.focus-visible\:ring-accent:focus-visible{--tw-ring-color:var(--color-text-accent)}
+```
+
+Manual fix added to `src/index.css`:
+
+```css
+.bg-surface\/60 { background-color: rgb(var(--legacy-rgb-surface) / 0.6); }
+.hover\:bg-accent\/10:hover { background-color: rgb(var(--legacy-rgb-accent) / 0.1); }
+.focus\:border-accent:focus { border-color: var(--legacy-color-accent); }
+.focus\:ring-accent\/20:focus { --tw-ring-color: rgb(var(--legacy-rgb-accent) / 0.2); }
+.focus-visible\:ring-accent:focus-visible { --tw-ring-color: var(--legacy-color-accent); }
+```
+
+The ring-color rules are correct because Tailwind's generated `focus:ring-2` / `focus-visible:ring-2` width utilities own `--tw-ring-shadow` and `box-shadow`, while color utilities only need to set `--tw-ring-color`. The manual rules intentionally override astryx-generated `var(--color-text-accent)` color utilities with the pre-migration legacy accent color.
+
+Built-CSS verification after fix:
+
+```text
+$ cd web/frontend && npm run build && node -e '...assert every audited token has at least one non-empty dist selector body and report the final body...'
+OK bg-accent -> .bg-accent :: background-color:var(--legacy-color-accent)
+OK bg-accent/10 -> .bg-accent\/10 :: background-color:rgb(var(--legacy-rgb-accent) / .1)
+OK bg-accent/15 -> .bg-accent\/15 :: background-color:rgb(var(--legacy-rgb-accent) / .15)
+OK bg-accent/20 -> .bg-accent\/20 :: background-color:rgb(var(--legacy-rgb-accent) / .2)
+OK bg-accent/5 -> .bg-accent\/5 :: background-color:rgb(var(--legacy-rgb-accent) / .05)
+OK bg-bg -> .bg-bg :: background-color:var(--legacy-color-bg)
+OK bg-muted -> .bg-muted :: background-color:var(--legacy-color-muted)
+OK bg-surface -> .bg-surface :: background-color:var(--legacy-color-surface)
+OK bg-surface/60 -> .bg-surface\/60 :: background-color:rgb(var(--legacy-rgb-surface) / .6)
+OK bg-surface/90 -> .bg-surface\/90 :: background-color:rgb(var(--legacy-rgb-surface) / .9)
+OK border-accent -> .border-accent :: border-color:var(--legacy-color-accent)
+OK border-accent/30 -> .border-accent\/30 :: border-color:rgb(var(--legacy-rgb-accent) / .3)
+OK focus-visible:ring-accent -> .focus-visible\:ring-accent:focus-visible :: --tw-ring-color:var(--legacy-color-accent)
+OK focus:border-accent -> .focus\:border-accent:focus :: border-color:var(--legacy-color-accent)
+OK focus:ring-accent/20 -> .focus\:ring-accent\/20:focus :: --tw-ring-color:rgb(var(--legacy-rgb-accent) / .2)
+OK hover:bg-accent/10 -> .hover\:bg-accent\/10:hover :: background-color:rgb(var(--legacy-rgb-accent) / .1)
+OK hover:bg-fg/5 -> .hover\:bg-fg\/5:hover :: background-color:rgb(var(--legacy-rgb-fg) / .05)
+OK hover:border-accent -> .hover\:border-accent:hover :: border-color:var(--legacy-color-accent)
+OK hover:border-accent/50 -> .hover\:border-accent\/50:hover :: border-color:rgb(var(--legacy-rgb-accent) / .5)
+OK hover:text-accent -> .hover\:text-accent:hover :: color:var(--legacy-color-accent)
+OK hover:text-fg -> .hover\:text-fg:hover :: color:var(--legacy-color-fg)
+OK text-accent -> .text-accent :: color:var(--legacy-color-accent)
+OK text-fg -> .text-fg :: color:var(--legacy-color-fg)
+OK text-fg/80 -> .text-fg\/80 :: color:rgb(var(--legacy-rgb-fg) / .8)
+OK text-fg/90 -> .text-fg\/90 :: color:rgb(var(--legacy-rgb-fg) / .9)
+OK text-muted -> .text-muted :: color:var(--legacy-color-muted)
+OK text-muted/50 -> .text-muted\/50 :: color:rgb(var(--legacy-rgb-muted) / .5)
+OK text-muted/60 -> .text-muted\/60 :: color:rgb(var(--legacy-rgb-muted) / .6)
+```
+
+Actual browser focus proof against `SetupForm` input on built preview:
+
+```json
+{
+  "active": true,
+  "className": "w-full bg-surface border border-border-neutral text-fg rounded px-3 py-2 text-sm focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors",
+  "borderColor": "rgb(59, 130, 246)",
+  "ringColor": "rgb(59 130 246 / .2)",
+  "ringShadow": "0 0 0 calc(2px + 0px) rgb(59 130 246 / .2)",
+  "ringOffsetWidth": "0px",
+  "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(59, 130, 246, 0.2) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+}
+```
+
+Final correction gate:
+
+```text
+$ cd web/frontend && npm run build && npm run test && npm run test:e2e && npm run lint:test-integrity
+build: PASS (known astryx :where() CSS minifier warning still emitted)
+test: PASS (14 files / 74 tests; known jsdom CSS parser warnings still emitted)
+test:e2e: PASS (6 tests)
+lint:test-integrity: PASS
+legacy-css-vars: PASS
+```

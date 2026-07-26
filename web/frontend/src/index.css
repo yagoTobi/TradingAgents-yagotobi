@@ -215,6 +215,7 @@
 @layer utilities {
   .bg-bg { background-color: var(--legacy-color-bg); }
   .bg-surface { background-color: var(--legacy-color-surface); }
+  .bg-surface\/60 { background-color: rgb(var(--legacy-rgb-surface) / 0.6); }
   .bg-surface\/90 { background-color: rgb(var(--legacy-rgb-surface) / 0.9); }
   .bg-muted { background-color: var(--legacy-color-muted); }
   .bg-accent { background-color: var(--legacy-color-accent); }
@@ -234,9 +235,13 @@
   .border-accent { border-color: var(--legacy-color-accent); }
   .border-accent\/30 { border-color: rgb(var(--legacy-rgb-accent) / 0.3); }
   .border-accent\/50 { border-color: rgb(var(--legacy-rgb-accent) / 0.5); }
+  .hover\:bg-accent\/10:hover { background-color: rgb(var(--legacy-rgb-accent) / 0.1); }
   .hover\:bg-fg\/5:hover { background-color: rgb(var(--legacy-rgb-fg) / 0.05); }
   .hover\:text-fg:hover { color: var(--legacy-color-fg); }
   .hover\:text-accent:hover { color: var(--legacy-color-accent); }
   .hover\:border-accent:hover { border-color: var(--legacy-color-accent); }
   .hover\:border-accent\/50:hover { border-color: rgb(var(--legacy-rgb-accent) / 0.5); }
+  .focus\:border-accent:focus { border-color: var(--legacy-color-accent); }
+  .focus\:ring-accent\/20:focus { --tw-ring-color: rgb(var(--legacy-rgb-accent) / 0.2); }
+  .focus-visible\:ring-accent:focus-visible { --tw-ring-color: var(--legacy-color-accent); }
 }
