@@ -83,7 +83,7 @@ describe('ThemeProvider', () => {
       .map((style) => style.textContent ?? '')
       .join('\n')
 
-    expect(rootStyles.getPropertyValue('--color-accent').trim()).not.toBe('')
+    expect(rootStyles.getPropertyValue('--legacy-color-accent').trim()).not.toBe('')
     expect(loadedCss).not.toContain('@theme')
   })
 })

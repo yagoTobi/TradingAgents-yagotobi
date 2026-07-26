@@ -41,26 +41,26 @@
    @tailwindcss/vite emits this block into @layer theme { :root { ... } }
    automatically. Bare rgb() values enable color-mix() opacity modifiers
    (bg-accent/10, hover:bg-fg/5, etc.). The runtime values these reference
-   (--rgb-bg, --rgb-fg, etc.) are declared in @layer components (:root block
+   (--legacy-rgb-bg, --legacy-rgb-fg, etc.) are declared in the unlayered :root block
    below), which has higher cascade priority than @layer theme, so the
    app hex values win at runtime while Tailwind's utility generation still
-   reads the rgb(var(--rgb-*)) declarations for opacity-modifier support.
+   reads the rgb(var(--legacy-rgb-*)) declarations for opacity-modifier support.
 
    @keyframes are co-located inside @theme so each animate-* utility and its
    @keyframes always ship together — a missing @keyframes block fails SILENTLY
    (the utility class renders but the animation does nothing). */
 @theme {
   /* ── Colours ─────────────────────────────────────────────────────────── */
-  --color-surface: rgb(var(--rgb-surface));
-  --color-bg: rgb(var(--rgb-bg));
-  --color-border-neutral: rgb(var(--rgb-border));
-  --color-fg: rgb(var(--rgb-fg));
-  --color-muted: rgb(var(--rgb-muted));
-  --color-accent: rgb(var(--rgb-accent));
-  --color-positive: rgb(var(--rgb-positive));
-  --color-negative: rgb(var(--rgb-negative));
-  --color-warning: rgb(var(--rgb-warning));
-  --color-info: rgb(var(--rgb-info));
+  --legacy-color-surface: rgb(var(--legacy-rgb-surface));
+  --legacy-color-bg: rgb(var(--legacy-rgb-bg));
+  --color-border-neutral: rgb(var(--legacy-rgb-border));
+  --legacy-color-fg: rgb(var(--legacy-rgb-fg));
+  --legacy-color-muted: rgb(var(--legacy-rgb-muted));
+  --legacy-color-accent: rgb(var(--legacy-rgb-accent));
+  --color-positive: rgb(var(--legacy-rgb-positive));
+  --color-negative: rgb(var(--legacy-rgb-negative));
+  --color-warning: rgb(var(--legacy-rgb-warning));
+  --color-info: rgb(var(--legacy-rgb-info));
 
   /* ── Font families ───────────────────────────────────────────────────── */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -95,13 +95,13 @@
    1. JSDOM COMPATIBILITY: jsdom (the test environment) does not implement CSS
       cascade layers. Any CSS custom property declared inside @layer { :root { } }
       is invisible to jsdom's getComputedStyle(), which would break the
-      ThemeContext.test.tsx regression (it asserts --color-accent is non-empty).
+       ThemeContext.test.tsx regression (it asserts the legacy accent var is non-empty).
       The task constraint "do NOT weaken tests" takes precedence; the plan
       explicitly offers "decide deliberately whether the :root/.dark blocks stay
       unlayered" as a valid choice.
 
    2. CASCADE INTENT FROM TODO 2/3: The @theme block above is emitted by
-      @tailwindcss/vite as `@layer theme { :root { --color-bg: rgb(var(--rgb-bg));
+       @tailwindcss/vite as `@layer theme { :root { --legacy-color-bg: rgb(var(--legacy-rgb-bg));
       ... } }`. An unlayered :root rule beats every named layer, so the app hex
       values (#ffffff, #3b82f6, …) correctly override the @layer theme rgb()
       references. This was the intentional design in todo 2/3 and must remain.
@@ -111,67 +111,68 @@
    :root rules in this file are not imported stylesheets and the constraint
    does not apply to them.
 
-   The --rgb-* triplets and --color-* hex vars feed recharts/SVG inline
-   consumers. These are NOT the astryx semantic token set (--color-text-primary,
-   etc.) and do NOT conflict with AGENTS.md "never override --color-* in :root"
-   (which targets the astryx semantic tokens). Renamed in todo 11.
+    The --legacy-rgb-* triplets and --legacy-color-* hex vars feed recharts/SVG
+    inline consumers. These are NOT the astryx semantic token set
+    (--color-text-primary, etc.) and do NOT conflict with AGENTS.md
+    "never override --color-* in :root" (which targets astryx semantic tokens).
+    Retained temporarily until todo 29 deletes them.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* CSS variable definitions — light mode.
    Hex vars feed inline styles (recharts/SVG); the RGB triplets feed the
-   @theme declarations above as rgb(var(--rgb-*)) bare values — v4's
+   @theme declarations above as rgb(var(--legacy-rgb-*)) bare values — v4's
    color-mix() then handles opacity modifiers (bg-accent/10, hover:bg-fg/5).
-   NOT renamed yet — that is todo 11. */
+   Temporary legacy namespace — deleted in todo 29. */
 :root {
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;
 
-  --color-bg: #ffffff;
-  --color-surface: #f9fafb;
-  --color-border: #e5e7eb;
-  --color-fg: #111827;
-  --color-muted: #6b7280;
-  --color-accent: #3b82f6;
+  --legacy-color-bg: #ffffff;
+  --legacy-color-surface: #f9fafb;
+  --legacy-color-border: #e5e7eb;
+  --legacy-color-fg: #111827;
+  --legacy-color-muted: #6b7280;
+  --legacy-color-accent: #3b82f6;
 
-  --rgb-bg: 255 255 255;
-  --rgb-surface: 249 250 251;
-  --rgb-border: 229 231 235;
-  --rgb-fg: 17 24 39;
-  --rgb-muted: 107 114 128;
-  --rgb-accent: 59 130 246;      /* blue-500  */
-  --rgb-positive: 5 150 105;     /* emerald-600 — gains, buy side */
-  --rgb-negative: 220 38 38;     /* red-600    — losses, sell side */
-  --rgb-warning: 217 119 6;      /* amber-600  — caution, holds   */
-  --rgb-info: 8 145 178;         /* cyan-600   — informational    */
+  --legacy-rgb-bg: 255 255 255;
+  --legacy-rgb-surface: 249 250 251;
+  --legacy-rgb-border: 229 231 235;
+  --legacy-rgb-fg: 17 24 39;
+  --legacy-rgb-muted: 107 114 128;
+  --legacy-rgb-accent: 59 130 246;      /* blue-500  */
+  --legacy-rgb-positive: 5 150 105;     /* emerald-600 — gains, buy side */
+  --legacy-rgb-negative: 220 38 38;     /* red-600    — losses, sell side */
+  --legacy-rgb-warning: 217 119 6;      /* amber-600  — caution, holds   */
+  --legacy-rgb-info: 8 145 178;         /* cyan-600   — informational    */
 
-  --color-scrollbar-track: #f3f4f6;
-  --color-scrollbar-thumb: #d1d5db;
-  --color-scrollbar-thumb-hover: #9ca3af;
+  --legacy-color-scrollbar-track: #f3f4f6;
+  --legacy-color-scrollbar-thumb: #d1d5db;
+  --legacy-color-scrollbar-thumb-hover: #9ca3af;
 }
 
 /* CSS variable definitions — dark mode */
 .dark {
-  --color-bg: #030712;
-  --color-surface: #111827;
-  --color-border: #1f2937;
-  --color-fg: #f9fafb;
-  --color-muted: #9ca3af;
-  --color-accent: #60a5fa;
+  --legacy-color-bg: #030712;
+  --legacy-color-surface: #111827;
+  --legacy-color-border: #1f2937;
+  --legacy-color-fg: #f9fafb;
+  --legacy-color-muted: #9ca3af;
+  --legacy-color-accent: #60a5fa;
 
-  --rgb-bg: 3 7 18;
-  --rgb-surface: 17 24 39;
-  --rgb-border: 31 41 55;
-  --rgb-fg: 249 250 251;
-  --rgb-muted: 156 163 175;
-  --rgb-accent: 96 165 250;      /* blue-400   */
-  --rgb-positive: 52 211 153;    /* emerald-400 */
-  --rgb-negative: 248 113 113;   /* red-400     */
-  --rgb-warning: 251 191 36;     /* amber-400   */
-  --rgb-info: 34 211 238;        /* cyan-400    */
+  --legacy-rgb-bg: 3 7 18;
+  --legacy-rgb-surface: 17 24 39;
+  --legacy-rgb-border: 31 41 55;
+  --legacy-rgb-fg: 249 250 251;
+  --legacy-rgb-muted: 156 163 175;
+  --legacy-rgb-accent: 96 165 250;      /* blue-400   */
+  --legacy-rgb-positive: 52 211 153;    /* emerald-400 */
+  --legacy-rgb-negative: 248 113 113;   /* red-400     */
+  --legacy-rgb-warning: 251 191 36;     /* amber-400   */
+  --legacy-rgb-info: 34 211 238;        /* cyan-400    */
 
-  --color-scrollbar-track: #111827;
-  --color-scrollbar-thumb: #374151;
-  --color-scrollbar-thumb-hover: #4b5563;
+  --legacy-color-scrollbar-track: #111827;
+  --legacy-color-scrollbar-thumb: #374151;
+  --legacy-color-scrollbar-thumb-hover: #4b5563;
 }
 
 /* ── App element rules — explicitly layered ─────────────────────────────── */
@@ -190,8 +191,8 @@
   body {
     margin: 0;
     font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-    background-color: var(--color-bg);
-    color: var(--color-fg);
+    background-color: var(--legacy-color-bg);
+    color: var(--legacy-color-fg);
   }
 
   /* Custom scrollbar */
@@ -200,13 +201,42 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-scrollbar-track);
+    background: var(--legacy-color-scrollbar-track);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-scrollbar-thumb);
+    background: var(--legacy-color-scrollbar-thumb);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-scrollbar-thumb-hover);
+    background: var(--legacy-color-scrollbar-thumb-hover);
   }
+}
+
+@layer utilities {
+  .bg-bg { background-color: var(--legacy-color-bg); }
+  .bg-surface { background-color: var(--legacy-color-surface); }
+  .bg-surface\/90 { background-color: rgb(var(--legacy-rgb-surface) / 0.9); }
+  .bg-muted { background-color: var(--legacy-color-muted); }
+  .bg-accent { background-color: var(--legacy-color-accent); }
+  .bg-accent\/5 { background-color: rgb(var(--legacy-rgb-accent) / 0.05); }
+  .bg-accent\/10 { background-color: rgb(var(--legacy-rgb-accent) / 0.1); }
+  .bg-accent\/15 { background-color: rgb(var(--legacy-rgb-accent) / 0.15); }
+  .bg-accent\/20 { background-color: rgb(var(--legacy-rgb-accent) / 0.2); }
+  .text-fg { color: var(--legacy-color-fg); }
+  .text-fg\/80 { color: rgb(var(--legacy-rgb-fg) / 0.8); }
+  .text-fg\/90 { color: rgb(var(--legacy-rgb-fg) / 0.9); }
+  .text-muted { color: var(--legacy-color-muted); }
+  .text-muted\/50 { color: rgb(var(--legacy-rgb-muted) / 0.5); }
+  .text-muted\/60 { color: rgb(var(--legacy-rgb-muted) / 0.6); }
+  .text-accent { color: var(--legacy-color-accent); }
+  .border-border-neutral { border-color: rgb(var(--legacy-rgb-border)); }
+  .border-border-neutral\/40 { border-color: rgb(var(--legacy-rgb-border) / 0.4); }
+  .border-accent { border-color: var(--legacy-color-accent); }
+  .border-accent\/30 { border-color: rgb(var(--legacy-rgb-accent) / 0.3); }
+  .border-accent\/50 { border-color: rgb(var(--legacy-rgb-accent) / 0.5); }
+  .hover\:bg-fg\/5:hover { background-color: rgb(var(--legacy-rgb-fg) / 0.05); }
+  .hover\:text-fg:hover { color: var(--legacy-color-fg); }
+  .hover\:text-accent:hover { color: var(--legacy-color-accent); }
+  .hover\:border-accent:hover { border-color: var(--legacy-color-accent); }
+  .hover\:border-accent\/50:hover { border-color: rgb(var(--legacy-rgb-accent) / 0.5); }
 }

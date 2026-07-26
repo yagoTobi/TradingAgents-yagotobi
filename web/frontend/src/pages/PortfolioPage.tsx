@@ -147,7 +147,7 @@ function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string })
                 outerRadius={100}
                 dataKey="value"
                 paddingAngle={0}
-                stroke="var(--color-bg)"
+                stroke="var(--legacy-color-bg)"
                 strokeWidth={1.5}
                 isAnimationActive={false}
               >
@@ -160,10 +160,10 @@ function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string })
                   `€${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} · ${pct(value).toFixed(1)}%`
                 }
                 contentStyle={{
-                  backgroundColor: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)',
+                  backgroundColor: 'var(--legacy-color-surface)',
+                  border: '1px solid var(--legacy-color-border)',
                   borderRadius: '6px',
-                  color: 'var(--color-fg)',
+                  color: 'var(--legacy-color-fg)',
                   fontSize: '12px',
                 }}
               />
@@ -370,7 +370,7 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
           <Tooltip
             formatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
             labelFormatter={(l) => String(l)}
-            contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)', fontSize: 12 }}
+            contentStyle={{ backgroundColor: 'var(--legacy-color-surface)', border: '1px solid var(--legacy-color-border)', borderRadius: 6, color: 'var(--legacy-color-fg)', fontSize: 12 }}
           />
           {levels.map((lvl, i) => (
             <ReferenceLine key={i} y={lvl} stroke="#d97706" strokeDasharray="4 3" strokeWidth={1}

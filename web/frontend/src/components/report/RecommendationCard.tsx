@@ -145,7 +145,7 @@ function PriceLevelBar({ marks }: PriceLevelBarProps) {
   return (
     <div className="px-2">
       <svg viewBox={`0 0 ${W} 56`} className="w-full">
-        <line x1={0} y1={28} x2={W} y2={28} stroke="var(--color-border)" strokeWidth={4} strokeLinecap="round" />
+        <line x1={0} y1={28} x2={W} y2={28} stroke="var(--legacy-color-border)" strokeWidth={4} strokeLinecap="round" />
         {sorted.map((m, i) => {
           const x = xFor(m.value)
           if (m.shape === 'dot') {
