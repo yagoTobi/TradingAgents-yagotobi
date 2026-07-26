@@ -1,0 +1,702 @@
+# Task 1 React 19 migration evidence
+
+## Baseline manifest command
+$ (cd web/frontend && npx vitest run --reporter=json)
+
+### Baseline summary
+{
+  "manifest": ".omo/evidence/test-baseline-astryx-web-rebuild.json",
+  "vitestExitCode": 0,
+  "vitestFileCount": 11,
+  "vitestTestCount": 69,
+  "vitestExpectCount": 176,
+  "vitestSkippedTodoCount": 0,
+  "playwrightFileCount": 1,
+  "playwrightTestCount": 4,
+  "playwrightExpectCount": 23,
+  "playwrightBannedModifierCount": 0
+}
+
+### Baseline raw output
+5:12:52 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:12:52 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+{"numTotalTestSuites":28,"numPassedTestSuites":28,"numFailedTestSuites":0,"numPendingTestSuites":0,"numTotalTests":69,"numPassedTests":69,"numFailedTests":0,"numPendingTests":0,"numTodoTests":0,"snapshot":{"added":0,"failure":false,"filesAdded":0,"filesRemoved":0,"filesRemovedList":[],"filesUnmatched":0,"filesUpdated":0,"matched":0,"total":0,"unchecked":0,"uncheckedKeysByFile":[],"unmatched":0,"updated":0,"didUpdate":false},"startTime":1785082372796,"success":true,"testResults":[{"assertionResults":[{"ancestorTitles":["route redirects"],"fullName":"route redirects /dashboard/:jobId redirects to /tradingagents/dashboard/:jobId","status":"passed","title":"/dashboard/:jobId redirects to /tradingagents/dashboard/:jobId","duration":20.179333000000042,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["route redirects"],"fullName":"route redirects /report/:ticker/:tradeDate redirects to /tradingagents/report/:ticker/:tradeDate","status":"passed","title":"/report/:ticker/:tradeDate redirects to /tradingagents/report/:ticker/:tradeDate","duration":3.322791999999936,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["route redirects"],"fullName":"route redirects / renders portfolio-page","status":"passed","title":"/ renders portfolio-page","duration":1.372457999999824,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082378244,"endTime":1785082378269.3726,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/__tests__/routes.test.tsx"},{"assertionResults":[{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"dark\") adds .dark class to documentElement","status":"passed","title":"setTheme(\"dark\") adds .dark class to documentElement","duration":8.141374999999925,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"light\") removes .dark class","status":"passed","title":"setTheme(\"light\") removes .dark class","duration":1.843499999999949,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"dark\") persists to localStorage","status":"passed","title":"setTheme(\"dark\") persists to localStorage","duration":1.8769169999998212,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider system preference dark → effectiveTheme is dark","status":"passed","title":"system preference dark → effectiveTheme is dark","duration":0.8016250000000582,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082378300,"endTime":1785082378312.8015,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/context/__tests__/ThemeContext.test.tsx"},{"assertionResults":[{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders 3 nav links","status":"passed","title":"renders 3 nav links","duration":293.2012920000002,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders theme toggle button","status":"passed","title":"renders theme toggle button","duration":17.26679200000035,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders outlet","status":"passed","title":"renders outlet","duration":12.418958999999631,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376674,"endTime":1785082376997.419,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/components/layout/__tests__/CockpitLayout.test.tsx"},{"assertionResults":[{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders the Analyst Digest heading","status":"passed","title":"renders the Analyst Digest heading","duration":352.04079100000035,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders video card with title and channel","status":"passed","title":"renders video card with title and channel","duration":34.334874999999556,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders stance chips for video tickers","status":"passed","title":"renders stance chips for video tickers","duration":17.599333000000115,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders wallet badge for held ticker","status":"passed","title":"renders wallet badge for held ticker","duration":8.596583000000464,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders bullet points from report","status":"passed","title":"renders bullet points from report","duration":15.643667000000278,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders analyst rolling view card","status":"passed","title":"renders analyst rolling view card","duration":17.09070800000063,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders dataroma lag note and citation link","status":"passed","title":"renders dataroma lag note and citation link","duration":9.405874999999469,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders dataroma derived summary text","status":"passed","title":"renders dataroma derived summary text","duration":10.707833000000392,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly shows partial badge when bullets_json.partial is true","status":"passed","title":"shows partial badge when bullets_json.partial is true","duration":11.344041000000288,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders video embed thumbnail with src containing the video_id","status":"passed","title":"renders video embed thumbnail with src containing the video_id","duration":13.640374999999949,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly shows summary-error when overall_stance is error","status":"passed","title":"shows summary-error when overall_stance is error","duration":8.667750000000524,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","Pull-now flow"],"fullName":"DigestPage Pull-now flow fires POST, polls until done, shows counts, and refetches sections","status":"passed","title":"fires POST, polls until done, shows counts, and refetches sections","duration":28.08770800000002,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","Pull-now flow"],"fullName":"DigestPage Pull-now flow shows \"already running\" error on 409 response","status":"passed","title":"shows \"already running\" error on 409 response","duration":15.377042000000074,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","wallet filter toggle"],"fullName":"DigestPage wallet filter toggle refetches videos with wallet_relevant=true after toggle","status":"passed","title":"refetches videos with wallet_relevant=true after toggle","duration":21.267291000000114,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","cloud local-only state"],"fullName":"DigestPage cloud local-only state shows local-only message and hides sections when videos returns available:false","status":"passed","title":"shows local-only message and hides sections when videos returns available:false","duration":4.42291699999987,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376681,"endTime":1785082377250.4229,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/DigestPage.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sticky header present","status":"passed","title":"sticky header present","duration":244.70108299999993,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart no sparkline when collapsed","status":"passed","title":"no sparkline when collapsed","duration":43.98000000000047,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline renders on expand for mapped symbol","status":"passed","title":"sparkline renders on expand for mapped symbol","duration":333.4144159999996,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline empty state for unmapped exchange with no history","status":"passed","title":"sparkline empty state for unmapped exchange with no history","duration":67.72295899999972,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline unmounts on collapse","status":"passed","title":"sparkline unmounts on collapse","duration":61.86920900000041,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376673,"endTime":1785082377424.8691,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioChart.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment renders instrument name and ticker","status":"passed","title":"renders instrument name and ticker","duration":219.65495899999996,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment pie uses subcategory heading when allocation_by_subcategory present","status":"passed","title":"pie uses subcategory heading when allocation_by_subcategory present","duration":23.729499999999916,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment row expands to show purchase date and unrealized P&L","status":"passed","title":"row expands to show purchase date and unrealized P&L","duration":251.1234170000007,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment unrealized P&L shows cost-basis placeholder when null","status":"passed","title":"unrealized P&L shows cost-basis placeholder when null","duration":64.05912499999977,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment collapse hides detail","status":"passed","title":"collapse hides detail","duration":54.392667000000074,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376696,"endTime":1785082377309.3926,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioEnrichment.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders Portfolio heading","status":"passed","title":"renders Portfolio heading","duration":121.27008399999977,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders empty-state when no positions","status":"passed","title":"renders empty-state when no positions","duration":11.935582999999497,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders NAV and basis label from mocked payload","status":"passed","title":"renders NAV and basis label from mocked payload","duration":29.60883300000023,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders one row per position with correct weight%","status":"passed","title":"renders one row per position with correct weight%","duration":18.00500000000011,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage shows Reconciled badge when reconciled=true","status":"passed","title":"shows Reconciled badge when reconciled=true","duration":16.498375000000124,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage shows unreconciled banner when reconciled=false and positions present","status":"passed","title":"shows unreconciled banner when reconciled=false and positions present","duration":19.828207999999904,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders \"Analyse →\" button per position","status":"passed","title":"renders \"Analyse →\" button per position","duration":69.13445800000045,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082377558,"endTime":1785082377845.1345,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioPage.test.tsx"},{"assertionResults":[{"ancestorTitles":["State (a) — empty positions"],"fullName":"State (a) — empty positions shows empty-state hint to run a Flex pull","status":"passed","title":"shows empty-state hint to run a Flex pull","duration":88.59212499999967,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (a) — empty positions"],"fullName":"State (a) — empty positions does not show the positions table","status":"passed","title":"does not show the positions table","duration":22.457832999999937,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled shows the unreconciled warning banner","status":"passed","title":"shows the unreconciled warning banner","duration":167.0840000000003,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled still shows position data (rows not hidden)","status":"passed","title":"still shows position data (rows not hidden)","duration":28.38387499999999,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled does NOT show the Reconciled badge","status":"passed","title":"does NOT show the Reconciled badge","duration":82.13100000000031,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled shows the Reconciled badge","status":"passed","title":"shows the Reconciled badge","duration":14.224874999999884,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled does NOT show the unreconciled warning banner","status":"passed","title":"does NOT show the unreconciled warning banner","duration":16.315166000000318,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled shows position rows","status":"passed","title":"shows position rows","duration":19.78466700000081,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376675,"endTime":1785082377114.7847,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioPageStates.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline sparkline renders on expand","status":"passed","title":"sparkline renders on expand","duration":477.3650419999999,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline sparkline empty state","status":"passed","title":"sparkline empty state","duration":51.533541999999215,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline two-column layout","status":"passed","title":"two-column layout","duration":40.12591599999996,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline Full chart link opens Yahoo Finance for the analyst ticker","status":"passed","title":"Full chart link opens Yahoo Finance for the analyst ticker","duration":49.50641600000017,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline no history fetch when collapsed","status":"passed","title":"no history fetch when collapsed","duration":19.70916599999964,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline empty history still links out to the full chart","status":"passed","title":"empty history still links out to the full chart","duration":45.10554199999933,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376701,"endTime":1785082377384.1055,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioSparkline.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories pie uses subcategory heading and falls back to sector","status":"passed","title":"pie uses subcategory heading and falls back to sector","duration":282.63154099999974,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories grouped table renders section headers for each subcategory","status":"passed","title":"grouped table renders section headers for each subcategory","duration":60.85674999999992,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories group subtotals correct","status":"passed","title":"group subtotals correct","duration":48.219874999999774,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories collapsed section hides rows and re-click shows them","status":"passed","title":"collapsed section hides rows and re-click shows them","duration":57.98516699999982,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories assign dropdown fires PUT with subcategory_id","status":"passed","title":"assign dropdown fires PUT with subcategory_id","duration":139.6620410000005,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories assign error shown inline when PUT returns 404","status":"passed","title":"assign error shown inline when PUT returns 404","duration":74.29945800000041,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories manage panel shows buckets on open","status":"passed","title":"manage panel shows buckets on open","duration":37.07112500000039,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories add bucket fires POST with correct body","status":"passed","title":"add bucket fires POST with correct body","duration":66.21666699999969,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories edit bucket fires PATCH with updated label","status":"passed","title":"edit bucket fires PATCH with updated label","duration":83.45241699999951,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories delete bucket fires DELETE after confirmation","status":"passed","title":"delete bucket fires DELETE after confirmation","duration":52.456749999999374,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376679,"endTime":1785082377582.4568,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioSubcategories.test.tsx"},{"assertionResults":[{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill pre-fills ticker field from ?ticker= query param","status":"passed","title":"pre-fills ticker field from ?ticker= query param","duration":139.30412499999966,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill shows verify-ticker caveat when pre-filled","status":"passed","title":"shows verify-ticker caveat when pre-filled","duration":22.422291000000314,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill does not show caveat when no ticker param","status":"passed","title":"does not show caveat when no ticker param","duration":9.562124999999924,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082376758,"endTime":1785082376929.562,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/SetupPagePrefill.test.tsx"}]}
+
+
+## React 19 install command
+$ npm i react@^19.0.0 react-dom@^19.0.0 @types/react@^19 @types/react-dom@^19
+
+npm warn ERESOLVE overriding peer dependency
+npm warn While resolving: tradingagents-web@0.1.0
+npm warn Found: @types/react@18.3.28
+npm warn node_modules/@types/react
+npm warn   peerOptional @types/react@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn     dev @testing-library/react@"^16.3.2" from the root project
+npm warn   3 more (@types/react-dom, react-markdown, the root project)
+npm warn
+npm warn Could not resolve dependency:
+npm warn peer @types/react@"^18.0.0" from @types/react-dom@18.3.7
+npm warn node_modules/@types/react-dom
+npm warn   peerOptional @types/react-dom@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn   1 more (the root project)
+npm warn ERESOLVE overriding peer dependency
+npm warn While resolving: tradingagents-web@0.1.0
+npm warn Found: react@18.3.1
+npm warn node_modules/react
+npm warn   peer react@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn     dev @testing-library/react@"^16.3.2" from the root project
+npm warn   9 more (lucide-react, react-dom, react-markdown, react-router, ...)
+npm warn
+npm warn Could not resolve dependency:
+npm warn peer react@"^18.3.1" from react-dom@18.3.1
+npm warn node_modules/react-dom
+npm warn   peer react-dom@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn   5 more (react-router-dom, react-smooth, ...)
+npm warn ERESOLVE overriding peer dependency
+npm warn While resolving: tradingagents-web@0.1.0
+npm warn Found: react@18.3.1
+npm warn node_modules/react
+npm warn   peer react@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn     dev @testing-library/react@"^16.3.2" from the root project
+npm warn   9 more (lucide-react, react-dom, react-markdown, react-router, ...)
+npm warn
+npm warn Could not resolve dependency:
+npm warn peer react@"^18.3.1" from react-dom@18.3.1
+npm warn node_modules/react-dom
+npm warn   peer react-dom@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn   5 more (react-router-dom, react-smooth, ...)
+npm warn ERESOLVE overriding peer dependency
+npm warn While resolving: tradingagents-web@0.1.0
+npm warn Found: react@18.3.1
+npm warn node_modules/react
+npm warn   peer react@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn     dev @testing-library/react@"^16.3.2" from the root project
+npm warn   9 more (lucide-react, react-dom, react-markdown, react-router, ...)
+npm warn
+npm warn Could not resolve dependency:
+npm warn peer react@"^18.3.1" from react-dom@18.3.1
+npm warn node_modules/react-dom
+npm warn   peer react-dom@"^18.0.0 || ^19.0.0" from @testing-library/react@16.3.2
+npm warn   node_modules/@testing-library/react
+npm warn   5 more (react-router-dom, react-smooth, ...)
+
+removed 1 package, changed 5 packages, and audited 396 packages in 3s
+
+140 packages are looking for funding
+  run `npm fund` for details
+
+6 vulnerabilities (1 low, 4 moderate, 1 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+[exit code: 0]
+
+## Added SSE StrictMode test with cleanup intact
+$ npx vitest run src/hooks/__tests__/useSSEStrictMode.test.tsx
+
+5:14:51 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:14:51 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:14:51
+   Duration  1.30s (transform 44ms, setup 88ms, import 109ms, tests 22ms, environment 920ms)
+
+
+[exit code: 0]
+
+## Deliberate cleanup-break regression proof
+Temporarily removed es.close() from the useSSE effect cleanup; this run is expected to fail.
+$ npx vitest run src/hooks/__tests__/useSSEStrictMode.test.tsx
+
+5:15:10 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:15:10 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+ ❯ src/hooks/__tests__/useSSEStrictMode.test.tsx (1 test | 1 failed) 1023ms
+     × keeps one active stream and does not duplicate messages after double mount 1022ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/hooks/__tests__/useSSEStrictMode.test.tsx > useSSE under StrictMode > keeps one active stream and does not duplicate messages after double mount
+AssertionError: expected [ <li …(1)></li>, <li …(1)></li> ] to have a length of 1 but got 2
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<ul[39m
+        [33maria-label[39m=[32m"stream messages"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mdata-testid[39m=[32m"stream-message"[39m
+        [36m>[39m
+          [0msingle stream message[0m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mdata-testid[39m=[32m"stream-message"[39m
+        [36m>[39m
+          [0msingle stream message[0m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/hooks/__tests__/useSSEStrictMode.test.tsx:102:75
+    100|     })
+    101|
+    102|     await waitFor(() => expect(screen.queryAllByTestId('stream-message…
+       |                                                                           ^
+    103|     expect(screen.getByTestId('stream-message')).toHaveTextContent('si…
+    104|     expect(FakeEventSource.activeSources()).toHaveLength(1)
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  17:15:10
+   Duration  2.10s (transform 50ms, setup 90ms, import 123ms, tests 1.02s, environment 727ms)
+
+
+[exit code: 1]
+
+## Restored cleanup regression test
+$ npx vitest run src/hooks/__tests__/useSSEStrictMode.test.tsx
+
+5:15:28 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:15:28 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:15:28
+   Duration  1.05s (transform 46ms, setup 88ms, import 103ms, tests 21ms, environment 714ms)
+
+
+[exit code: 0]
+
+## Command output
+$ npm ls react react-dom
+
+tradingagents-web@0.1.0 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+├─┬ @testing-library/react@16.3.2
+│ ├── react-dom@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├─┬ lucide-react@1.25.0
+│ └── react@19.2.8 deduped
+├─┬ react-dom@19.2.8
+│ └── react@19.2.8 deduped
+├─┬ react-markdown@9.1.0
+│ └── react@19.2.8 deduped
+├─┬ react-router-dom@6.30.3
+│ ├── react-dom@19.2.8 deduped
+│ ├─┬ react-router@6.30.3
+│ │ └── react@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├── react@19.2.8
+└─┬ recharts@2.15.4
+  ├── react-dom@19.2.8 deduped
+  ├─┬ react-smooth@4.0.4
+  │ ├── react-dom@19.2.8 deduped
+  │ ├─┬ react-transition-group@4.4.5
+  │ │ ├── react-dom@19.2.8 deduped
+  │ │ └── react@19.2.8 deduped
+  │ └── react@19.2.8 deduped
+  └── react@19.2.8 deduped
+
+
+[exit code: 0]
+
+## Command output
+$ npm ls lucide-react
+
+tradingagents-web@0.1.0 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+└── lucide-react@1.25.0
+
+
+[exit code: 0]
+
+## Command output
+$ npm run build
+
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3099 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-BD8QY6lV.css     52.45 kB │ gzip:   9.35 kB
+dist/assets/index-BOCfRR1n.js   1,065.77 kB │ gzip: 307.36 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.28s
+
+[exit code: 0]
+
+## React Router lockfile restore command
+Restores the existing 6.27.0 dependency after npm resolution floated it during the React install; this keeps the todo's no-react-router-upgrade constraint.
+$ npm i react-router-dom@6.27.0
+
+
+changed 3 packages, and audited 396 packages in 7s
+
+140 packages are looking for funding
+  run `npm fund` for details
+
+7 vulnerabilities (1 low, 2 moderate, 4 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+[exit code: 0]
+
+## React Router version check
+$ npm ls react-router-dom react-router
+
+tradingagents-web@0.1.0 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+└─┬ react-router-dom@6.27.0
+  └── react-router@6.27.0
+
+
+[exit code: 0]
+
+## Happy-path npm test output
+$ npm run test
+
+
+> tradingagents-web@0.1.0 test
+> vitest run
+
+5:16:29 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:16:29 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  12 passed (12)
+      Tests  70 passed (70)
+   Start at  17:16:29
+   Duration  5.68s (transform 1.81s, setup 3.24s, import 7.66s, tests 5.06s, environment 26.54s)
+
+
+[exit code: 0]
+
+[act warning token present: False]
+[Warning: line count: 0]
+
+## Post-addition integrity manifest update
+$ npx vitest run --reporter=json
+
+{
+  "vitestExitCode": 0,
+  "originalVitestMismatches": 0,
+  "addedVitestFiles": [
+    {
+      "file": "src/hooks/__tests__/useSSEStrictMode.test.tsx",
+      "testCount": 1,
+      "expectCount": 4,
+      "skippedTodoCount": 0,
+      "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length",
+      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+      "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped"
+    }
+  ],
+  "playwrightMismatches": 0,
+  "postAdditionTotals": {
+    "fileCount": 12,
+    "totalTestCount": 70,
+    "totalExpectCount": 180,
+    "totalSkippedTodoCount": 0
+  }
+}
+
+### Raw output
+5:16:59 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:16:59 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+{"numTotalTestSuites":30,"numPassedTestSuites":30,"numFailedTestSuites":0,"numPendingTestSuites":0,"numTotalTests":70,"numPassedTests":70,"numFailedTests":0,"numPendingTests":0,"numTodoTests":0,"snapshot":{"added":0,"failure":false,"filesAdded":0,"filesRemoved":0,"filesRemovedList":[],"filesUnmatched":0,"filesUpdated":0,"matched":0,"total":0,"unchecked":0,"uncheckedKeysByFile":[],"unmatched":0,"updated":0,"didUpdate":false},"startTime":1785082619973,"success":true,"testResults":[{"assertionResults":[{"ancestorTitles":["route redirects"],"fullName":"route redirects /dashboard/:jobId redirects to /tradingagents/dashboard/:jobId","status":"passed","title":"/dashboard/:jobId redirects to /tradingagents/dashboard/:jobId","duration":23.31920899999932,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["route redirects"],"fullName":"route redirects /report/:ticker/:tradeDate redirects to /tradingagents/report/:ticker/:tradeDate","status":"passed","title":"/report/:ticker/:tradeDate redirects to /tradingagents/report/:ticker/:tradeDate","duration":3.7529169999997976,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["route redirects"],"fullName":"route redirects / renders portfolio-page","status":"passed","title":"/ renders portfolio-page","duration":2.3750410000002375,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082625270,"endTime":1785082625300.375,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/__tests__/routes.test.tsx"},{"assertionResults":[{"ancestorTitles":["useSSE under StrictMode"],"fullName":"useSSE under StrictMode keeps one active stream and does not duplicate messages after double mount","status":"passed","title":"keeps one active stream and does not duplicate messages after double mount","duration":20.416124999999965,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082625344,"endTime":1785082625364.416,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/hooks/__tests__/useSSEStrictMode.test.tsx"},{"assertionResults":[{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"dark\") adds .dark class to documentElement","status":"passed","title":"setTheme(\"dark\") adds .dark class to documentElement","duration":8.580582999999933,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"light\") removes .dark class","status":"passed","title":"setTheme(\"light\") removes .dark class","duration":2.046500000000151,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider setTheme(\"dark\") persists to localStorage","status":"passed","title":"setTheme(\"dark\") persists to localStorage","duration":2.4604170000000067,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["ThemeProvider"],"fullName":"ThemeProvider system preference dark → effectiveTheme is dark","status":"passed","title":"system preference dark → effectiveTheme is dark","duration":0.787375000000111,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082625338,"endTime":1785082625352.7874,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/context/__tests__/ThemeContext.test.tsx"},{"assertionResults":[{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders the Analyst Digest heading","status":"passed","title":"renders the Analyst Digest heading","duration":224.8732500000001,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders video card with title and channel","status":"passed","title":"renders video card with title and channel","duration":41.7746659999998,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders stance chips for video tickers","status":"passed","title":"renders stance chips for video tickers","duration":13.600459000000228,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders wallet badge for held ticker","status":"passed","title":"renders wallet badge for held ticker","duration":54.739958000000115,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders bullet points from report","status":"passed","title":"renders bullet points from report","duration":22.526000000000295,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders analyst rolling view card","status":"passed","title":"renders analyst rolling view card","duration":20.026208000000224,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders dataroma lag note and citation link","status":"passed","title":"renders dataroma lag note and citation link","duration":15.751874999999927,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders dataroma derived summary text","status":"passed","title":"renders dataroma derived summary text","duration":19.496832999999697,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly shows partial badge when bullets_json.partial is true","status":"passed","title":"shows partial badge when bullets_json.partial is true","duration":16.685833000000002,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly renders video embed thumbnail with src containing the video_id","status":"passed","title":"renders video embed thumbnail with src containing the video_id","duration":13.074916999999914,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","seeded data renders correctly"],"fullName":"DigestPage seeded data renders correctly shows summary-error when overall_stance is error","status":"passed","title":"shows summary-error when overall_stance is error","duration":12.526084000000083,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","Pull-now flow"],"fullName":"DigestPage Pull-now flow fires POST, polls until done, shows counts, and refetches sections","status":"passed","title":"fires POST, polls until done, shows counts, and refetches sections","duration":70.42895799999997,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","Pull-now flow"],"fullName":"DigestPage Pull-now flow shows \"already running\" error on 409 response","status":"passed","title":"shows \"already running\" error on 409 response","duration":48.23808299999973,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","wallet filter toggle"],"fullName":"DigestPage wallet filter toggle refetches videos with wallet_relevant=true after toggle","status":"passed","title":"refetches videos with wallet_relevant=true after toggle","duration":71.59087499999987,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["DigestPage","cloud local-only state"],"fullName":"DigestPage cloud local-only state shows local-only message and hides sections when videos returns available:false","status":"passed","title":"shows local-only message and hides sections when videos returns available:false","duration":10.903916999999637,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623766,"endTime":1785082624423.9038,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/DigestPage.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sticky header present","status":"passed","title":"sticky header present","duration":127.43716600000016,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart no sparkline when collapsed","status":"passed","title":"no sparkline when collapsed","duration":31.387457999999697,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline renders on expand for mapped symbol","status":"passed","title":"sparkline renders on expand for mapped symbol","duration":250.78637500000013,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline empty state for unmapped exchange with no history","status":"passed","title":"sparkline empty state for unmapped exchange with no history","duration":167.17958399999998,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioChart"],"fullName":"PortfolioChart sparkline unmounts on collapse","status":"passed","title":"sparkline unmounts on collapse","duration":134.063541,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623772,"endTime":1785082624483.0635,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioChart.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment renders instrument name and ticker","status":"passed","title":"renders instrument name and ticker","duration":161.5188330000001,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment pie uses subcategory heading when allocation_by_subcategory present","status":"passed","title":"pie uses subcategory heading when allocation_by_subcategory present","duration":34.2326250000001,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment row expands to show purchase date and unrealized P&L","status":"passed","title":"row expands to show purchase date and unrealized P&L","duration":277.7990420000001,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment unrealized P&L shows cost-basis placeholder when null","status":"passed","title":"unrealized P&L shows cost-basis placeholder when null","duration":172.43320799999992,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioEnrichment"],"fullName":"PortfolioEnrichment collapse hides detail","status":"passed","title":"collapse hides detail","duration":97.40283399999998,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623761,"endTime":1785082624504.4028,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioEnrichment.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders Portfolio heading","status":"passed","title":"renders Portfolio heading","duration":139.721583,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders empty-state when no positions","status":"passed","title":"renders empty-state when no positions","duration":17.368124999999964,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders NAV and basis label from mocked payload","status":"passed","title":"renders NAV and basis label from mocked payload","duration":35.10499999999956,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders one row per position with correct weight%","status":"passed","title":"renders one row per position with correct weight%","duration":21.32983399999921,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage shows Reconciled badge when reconciled=true","status":"passed","title":"shows Reconciled badge when reconciled=true","duration":14.996291999999812,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage shows unreconciled banner when reconciled=false and positions present","status":"passed","title":"shows unreconciled banner when reconciled=false and positions present","duration":21.199542000000292,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioPage"],"fullName":"PortfolioPage renders \"Analyse →\" button per position","status":"passed","title":"renders \"Analyse →\" button per position","duration":62.16120899999987,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082624486,"endTime":1785082624798.1611,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioPage.test.tsx"},{"assertionResults":[{"ancestorTitles":["State (a) — empty positions"],"fullName":"State (a) — empty positions shows empty-state hint to run a Flex pull","status":"passed","title":"shows empty-state hint to run a Flex pull","duration":109.34779200000003,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (a) — empty positions"],"fullName":"State (a) — empty positions does not show the positions table","status":"passed","title":"does not show the positions table","duration":12.522749999999633,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled shows the unreconciled warning banner","status":"passed","title":"shows the unreconciled warning banner","duration":81.06691600000022,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled still shows position data (rows not hidden)","status":"passed","title":"still shows position data (rows not hidden)","duration":26.763416000000234,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (b) — positions + unreconciled"],"fullName":"State (b) — positions + unreconciled does NOT show the Reconciled badge","status":"passed","title":"does NOT show the Reconciled badge","duration":34.85816700000032,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled shows the Reconciled badge","status":"passed","title":"shows the Reconciled badge","duration":18.026208000000224,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled does NOT show the unreconciled warning banner","status":"passed","title":"does NOT show the unreconciled warning banner","duration":13.609583000000384,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["State (c) — positions + reconciled"],"fullName":"State (c) — positions + reconciled shows position rows","status":"passed","title":"shows position rows","duration":17.327208000000155,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623755,"endTime":1785082624069.3271,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioPageStates.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline sparkline renders on expand","status":"passed","title":"sparkline renders on expand","duration":304.63295800000014,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline sparkline empty state","status":"passed","title":"sparkline empty state","duration":143.97012500000028,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline two-column layout","status":"passed","title":"two-column layout","duration":144.19433300000037,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline Full chart link opens Yahoo Finance for the analyst ticker","status":"passed","title":"Full chart link opens Yahoo Finance for the analyst ticker","duration":116.34816699999965,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline no history fetch when collapsed","status":"passed","title":"no history fetch when collapsed","duration":14.64562500000011,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSparkline"],"fullName":"PortfolioSparkline empty history still links out to the full chart","status":"passed","title":"empty history still links out to the full chart","duration":50.90820799999983,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623792,"endTime":1785082624566.9082,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioSparkline.test.tsx"},{"assertionResults":[{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories pie uses subcategory heading and falls back to sector","status":"passed","title":"pie uses subcategory heading and falls back to sector","duration":166.2978750000002,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories grouped table renders section headers for each subcategory","status":"passed","title":"grouped table renders section headers for each subcategory","duration":45.77020900000025,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories group subtotals correct","status":"passed","title":"group subtotals correct","duration":39.353791,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories collapsed section hides rows and re-click shows them","status":"passed","title":"collapsed section hides rows and re-click shows them","duration":71.248333,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories assign dropdown fires PUT with subcategory_id","status":"passed","title":"assign dropdown fires PUT with subcategory_id","duration":320.80274999999983,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories assign error shown inline when PUT returns 404","status":"passed","title":"assign error shown inline when PUT returns 404","duration":125.1779590000001,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories manage panel shows buckets on open","status":"passed","title":"manage panel shows buckets on open","duration":56.78508299999976,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories add bucket fires POST with correct body","status":"passed","title":"add bucket fires POST with correct body","duration":73.96666600000026,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories edit bucket fires PATCH with updated label","status":"passed","title":"edit bucket fires PATCH with updated label","duration":81.60008300000027,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["PortfolioSubcategories"],"fullName":"PortfolioSubcategories delete bucket fires DELETE after confirmation","status":"passed","title":"delete bucket fires DELETE after confirmation","duration":65.19987499999934,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623756,"endTime":1785082624802.2,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/PortfolioSubcategories.test.tsx"},{"assertionResults":[{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill pre-fills ticker field from ?ticker= query param","status":"passed","title":"pre-fills ticker field from ?ticker= query param","duration":88.55000000000018,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill shows verify-ticker caveat when pre-filled","status":"passed","title":"shows verify-ticker caveat when pre-filled","duration":41.72462499999983,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["SetupPage ticker prefill"],"fullName":"SetupPage ticker prefill does not show caveat when no ticker param","status":"passed","title":"does not show caveat when no ticker param","duration":7.891084000000319,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623990,"endTime":1785082624127.891,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/pages/__tests__/SetupPagePrefill.test.tsx"},{"assertionResults":[{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders 3 nav links","status":"passed","title":"renders 3 nav links","duration":207.53529200000003,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders theme toggle button","status":"passed","title":"renders theme toggle button","duration":17.803249999999935,"failureMessages":[],"meta":{},"tags":[]},{"ancestorTitles":["CockpitLayout"],"fullName":"CockpitLayout renders outlet","status":"passed","title":"renders outlet","duration":6.9282499999999345,"failureMessages":[],"meta":{},"tags":[]}],"startTime":1785082623791,"endTime":1785082624022.9282,"status":"passed","message":"","name":"/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/src/components/layout/__tests__/CockpitLayout.test.tsx"}]}
+
+[exit code: 0]
+
+## React 19 dependency tree check
+$ npm ls react react-dom
+
+tradingagents-web@0.1.0 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+├─┬ @testing-library/react@16.3.2
+│ ├── react-dom@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├─┬ lucide-react@1.25.0
+│ └── react@19.2.8 deduped
+├─┬ react-dom@19.2.8
+│ └── react@19.2.8 deduped
+├─┬ react-markdown@9.1.0
+│ └── react@19.2.8 deduped
+├─┬ react-router-dom@6.27.0
+│ ├── react-dom@19.2.8 deduped
+│ ├─┬ react-router@6.27.0
+│ │ └── react@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├── react@19.2.8
+└─┬ recharts@2.15.4
+  ├── react-dom@19.2.8 deduped
+  ├─┬ react-smooth@4.0.4
+  │ ├── react-dom@19.2.8 deduped
+  │ ├─┬ react-transition-group@4.4.5
+  │ │ ├── react-dom@19.2.8 deduped
+  │ │ └── react@19.2.8 deduped
+  │ └── react@19.2.8 deduped
+  └── react@19.2.8 deduped
+
+
+[exit code: 0]
+
+## Final build gate after dependency restore
+$ npm run build
+
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3099 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-BD8QY6lV.css     52.45 kB │ gzip:   9.35 kB
+dist/assets/index-D6jBKkTu.js   1,065.40 kB │ gzip: 307.22 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.35s
+
+[exit code: 0]
+
+## Final Playwright e2e gate
+$ npm run test:e2e
+
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (269ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (200ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (237ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (204ms)
+
+  4 passed (10.7s)
+
+[exit code: 0]
+
+## Final forwardRef grep gate; exit 1 with empty output means no matches
+$ grep -rn "forwardRef" src/
+
+
+[exit code: 1]
+
+## TypeScript diagnostics fallback
+LSP diagnostics MCP was unavailable (connection closed/not connected; typescript-language-server not on PATH), so tsc --noEmit was run as the project TypeScript diagnostic gate.
+$ npx tsc --noEmit
+
+
+[exit code: 0]
+
+## LSP executable check
+$ command -v typescript-language-server
+
+
+[exit code: 1]
+
+## Pure LOC check
+{'web/frontend/src/hooks/__tests__/useSSEStrictMode.test.tsx': 88, 'web/frontend/src/hooks/useSSE.ts': 42}
+
+## LSP verify script attempt
+$ bun "/Users/yagotobi/.cache/opencode/packages/oh-my-openagent@latest/node_modules/oh-my-openagent/dist/skills/lsp-setup/scripts/verify-lsp.ts" "web/frontend/src/hooks/__tests__/useSSEStrictMode.test.tsx" --timeout=90000
+
+zsh:1: command not found: bun
+[exit code: 127]
+
+## package.json/package-lock version check
+$ python3 parse package.json/package-lock.json versions
+
+{
+  "package.json": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "react-router-dom": "^6.27.0",
+    "lucide-react": "^1.25.0",
+    "recharts": "^2.15.4"
+  },
+  "package-lock.json node_modules": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "react-router-dom": "6.27.0",
+    "react-router": "6.27.0",
+    "lucide-react": "1.25.0",
+    "recharts": "2.15.4"
+  }
+}
+[exit code: 0]
+
+## React Router no-save restore to pre-task lock version
+The starting package-lock already contained react-router-dom/react-router 6.30.3; restore that no-save so this React task does not change router versions.
+$ npm i --no-save react-router-dom@6.30.3
+
+
+changed 3 packages, and audited 396 packages in 2s
+
+140 packages are looking for funding
+  run `npm fund` for details
+
+6 vulnerabilities (1 low, 4 moderate, 1 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+[exit code: 0]
+
+## React 19 install command rerun after restoring no-save router node_modules
+$ npm i react@^19.0.0 react-dom@^19.0.0 @types/react@^19 @types/react-dom@^19
+
+
+changed 3 packages, and audited 396 packages in 1s
+
+140 packages are looking for funding
+  run `npm fund` for details
+
+7 vulnerabilities (1 low, 2 moderate, 4 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+[exit code: 0]
+
+## npm install sync after restoring pre-task router lock entries
+$ npm install
+
+
+changed 3 packages, and audited 396 packages in 1s
+
+140 packages are looking for funding
+  run `npm fund` for details
+
+6 vulnerabilities (1 low, 4 moderate, 1 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+[exit code: 0]
+
+## Final dependency tree after router lock restoration
+$ npm ls react react-dom react-router-dom react-router lucide-react recharts
+
+tradingagents-web@0.1.0 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+├─┬ @testing-library/react@16.3.2
+│ ├── react-dom@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├─┬ lucide-react@1.25.0
+│ └── react@19.2.8 deduped
+├─┬ react-dom@19.2.8
+│ └── react@19.2.8 deduped
+├─┬ react-markdown@9.1.0
+│ └── react@19.2.8 deduped
+├─┬ react-router-dom@6.30.3
+│ ├── react-dom@19.2.8 deduped
+│ ├─┬ react-router@6.30.3
+│ │ └── react@19.2.8 deduped
+│ └── react@19.2.8 deduped
+├── react@19.2.8
+└─┬ recharts@2.15.4
+  ├── react-dom@19.2.8 deduped
+  ├─┬ react-smooth@4.0.4
+  │ ├── react-dom@19.2.8 deduped
+  │ ├─┬ react-transition-group@4.4.5
+  │ │ ├── react-dom@19.2.8 deduped
+  │ │ └── react@19.2.8 deduped
+  │ └── react@19.2.8 deduped
+  └── react@19.2.8 deduped
+
+
+[exit code: 0]
+
+## Final build gate after all dependency changes
+$ npm run build
+
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3099 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-BD8QY6lV.css     52.45 kB │ gzip:   9.35 kB
+dist/assets/index-BOCfRR1n.js   1,065.77 kB │ gzip: 307.36 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.14s
+
+[exit code: 0]
+
+## Final Vitest gate after all dependency changes
+$ npm run test
+
+
+> tradingagents-web@0.1.0 test
+> vitest run
+
+5:21:13 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+5:21:13 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+ RUN  v4.1.10 /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend
+
+
+ Test Files  12 passed (12)
+      Tests  70 passed (70)
+   Start at  17:21:13
+   Duration  4.51s (transform 2.16s, setup 2.45s, import 6.94s, tests 5.15s, environment 21.09s)
+
+
+[exit code: 0]
+
+[act warning token present: False]
+[Warning: line count: 0]
+
+## Final Playwright e2e gate after all dependency changes
+$ npm run test:e2e
+
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (377ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (241ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (248ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (215ms)
+
+  4 passed (8.0s)
+
+[exit code: 0]
+
+## Final forwardRef grep gate after all dependency changes; exit 1 with empty output means no matches
+$ grep -rn "forwardRef" src/
+
+
+[exit code: 1]
+
+## final package.json/package-lock version check
+$ python3 parse package.json/package-lock.json versions
+
+{
+  "package.json": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "react-router-dom": "^6.27.0",
+    "lucide-react": "^1.25.0",
+    "recharts": "^2.15.4"
+  },
+  "package-lock.json node_modules": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "react-router-dom": "6.30.3",
+    "react-router": "6.30.3",
+    "lucide-react": "1.25.0",
+    "recharts": "2.15.4"
+  }
+}
+[exit code: 0]
