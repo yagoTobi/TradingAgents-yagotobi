@@ -13,6 +13,8 @@
     "lint:test-integrity": "node scripts/check-test-integrity.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.1.8",
+    "@astryxdesign/theme-neutral": "0.1.8",
     "highlight.js": "^11.10.0",
     "lucide-react": "^1.25.0",
     "react": "^19.2.8",
@@ -25,6 +27,7 @@
     "uuid": "^10.0.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.1.8",
     "@playwright/test": "1.61.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
