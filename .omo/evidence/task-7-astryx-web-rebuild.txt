@@ -1,0 +1,181 @@
+================================================================================
+TASK 7 — Run `astryx init` with cwd web/frontend (NOT the repo root)
+Plan: .omo/plans/astryx-web-rebuild.md  (todo 7, lines 184-191)
+Commit target: docs(web): add astryx agent docs via cli init
+Wave 1 | Blocked by: 6 (DONE) | Blocks: 10 (Wave 1 gate)
+Captured: 2026-07-26
+================================================================================
+
+Goal: create web/frontend/AGENTS.md (tool-agnostic default) via a non-interactive,
+idempotent CLI init scoped to web/frontend, WITHOUT touching the repo-root CLAUDE.md
+(graphify rules) or any file outside web/frontend/. Then record the conventions the
+generated doc teaches as binding input for the later design-contract todo (18).
+
+--------------------------------------------------------------------------------
+[0] PRE-FLIGHT BASELINE (before any init)
+--------------------------------------------------------------------------------
+Branch: main
+HEAD:   7fbe6380877b70fd9c364e33c905c60809baee57
+
+web/frontend/AGENTS.md  -> ABSENT (expected; init will CREATE it)
+web/frontend/CLAUDE.md  -> ABSENT (expected; no CLAUDE.md injection since none exists)
+
+repo-root CLAUDE.md sha256 (MUST stay identical after init):
+  83041baf2f8241e5c6b202ac7bdfbd3625ef56794b6f004a32c06d24f8c1bc27  CLAUDE.md
+repo-root AGENTS.md -> ABSENT (there is NO repo-root AGENTS.md; init must not create one)
+
+Pre-existing dirty tree (out-of-scope user work, NOT to be touched/committed):
+   M web/frontend/src/pages/DigestPage.tsx
+   M web/frontend/src/pages/__tests__/DigestPage.test.tsx
+
+--------------------------------------------------------------------------------
+[1] QA HAPPY — INIT RUN #1 (cwd EXACTLY web/frontend)  — stdout+stderr verbatim
+--------------------------------------------------------------------------------
+Command: ( cd web/frontend && npx @astryxdesign/cli init )
+Exit code: 0
+
+✓ AI agent docs installed → AGENTS.md
+
+  Tip: `npx astryx init --all` also points you to the theme and page-building workflows.
+
+  Next steps:
+    1. Import base styles: import '@astryxdesign/core/reset.css'
+       and import '@astryxdesign/core/astryx.css'
+    2. Import components: import { Button } from '@astryxdesign/core'
+    3. Optionally add a theme (use the pre-built path for performance):
+       import { neutralTheme } from '@astryxdesign/theme-neutral/built'
+       import '@astryxdesign/theme-neutral/theme.css'
+       <Theme theme={neutralTheme}>...</Theme>
+       For custom themes, run `npx astryx theme build <file>` to generate the built artifacts.
+    4. npx astryx --help for all commands
+
+Result:
+  web/frontend/AGENTS.md created, 2362 bytes, 34 lines.
+  grep -c "<!-- ASTRYX:START -->" web/frontend/AGENTS.md  == 1   (PASS)
+  grep -c "<!-- ASTRYX:END -->"   web/frontend/AGENTS.md  == 1   (PASS)
+
+--------------------------------------------------------------------------------
+[2] QA HAPPY — IDEMPOTENCE PROOF (sha256 before/after a second init)
+--------------------------------------------------------------------------------
+sha256 AGENTS.md after run #1:
+  9149d9d6fd25a9b78a349095b6272dca329ccb0535d9fade07c9971fd66e49b5
+
+INIT RUN #2: ( cd web/frontend && npx @astryxdesign/cli init )  — exit 0
+  (stdout identical to run #1: "✓ AI agent docs installed → AGENTS.md" + same next-steps hint)
+
+sha256 AGENTS.md after run #2:
+  9149d9d6fd25a9b78a349095b6272dca329ccb0535d9fade07c9971fd66e49b5
+
+IDEMPOTENT: YES — byte-identical (sha_run1 == sha_run2).
+marker count after re-run: "<!-- ASTRYX:START -->" == 1  (no duplicate block appended)
+
+--------------------------------------------------------------------------------
+[3] QA FAILURE (bounded-blast-radius proof) — nothing moved except web/frontend/AGENTS.md
+--------------------------------------------------------------------------------
+(a) repo-root CLAUDE.md UNTOUCHED — sha256 after both inits:
+    83041baf2f8241e5c6b202ac7bdfbd3625ef56794b6f004a32c06d24f8c1bc27  CLAUDE.md
+    -> IDENTICAL to pre-flight baseline. graphify-first rules intact.
+
+(b) repo-root AGENTS.md still ABSENT after init (init did NOT create a root AGENTS.md).
+
+(c) git status --porcelain CLAUDE.md AGENTS.md   (run from REPO ROOT):
+    <EMPTY>   -> PASS (acceptance criterion). Root docs completely untouched.
+
+(d) git diff --stat (tracked files) — IDENTICAL before and after init:
+     web/frontend/src/pages/DigestPage.tsx              | 63 ++++++++++++++++++++++
+     .../src/pages/__tests__/DigestPage.test.tsx        | 10 ++++
+     2 files changed, 73 insertions(+)
+    `diff pre.diffstat post.diffstat` -> no differences.
+    -> init modified ZERO tracked files. The only two entries are the PRE-EXISTING,
+       out-of-scope DigestPage edits (unchanged by init).
+
+(e) git status --porcelain delta (pre-init -> post-init):
+    2a3
+    > ?? web/frontend/AGENTS.md
+    -> The ONLY new/changed path introduced by init is the untracked
+       web/frontend/AGENTS.md. Blast radius = exactly one new file.
+
+CONCLUSION: init's entire effect = create web/frontend/AGENTS.md. Repo-root CLAUDE.md,
+repo-root AGENTS.md, and every other file are untouched. Blast radius is bounded.
+
+--------------------------------------------------------------------------------
+[4] GENERATED web/frontend/AGENTS.md — CONVENTIONS IT TEACHES (BINDING INPUT for todo 18)
+--------------------------------------------------------------------------------
+Header: "Astryx v0.1.8 · 153 components". CLI invoked as `npx astryx <cmd>`
+(doc shows it shorthand as `astryx ...`). Content lives inside a single
+<!-- ASTRYX:START --> … <!-- ASTRYX:END --> marker block (lines 5-34).
+
+SETUP (once, in app entry e.g. main.tsx) — without these, components render UNSTYLED:
+  import "@astryxdesign/core/reset.css";
+  import "@astryxdesign/core/astryx.css";
+
+WORKFLOW ("discover, don't guess" — before writing UI):
+  1. astryx build "<idea>"       START HERE: returns a kit (closest [page] + [block]s +
+                                 [component]s). No args = full playbook.
+  2. astryx template <name> [--skeleton]   scaffold the [page]/[block]s it named, or study
+                                 their layout. Templates are REFERENCE code.
+  3. astryx component <Name>     props + examples for every component you use.
+
+RULES (design conventions — verbatim):
+  - No <div> — components do all layout/spacing. Full page → AppShell; sidebar nav → SideNav.
+  - Frame first: pick the shell (AppShell / Layout+LayoutPanel) and budget regions in px
+    BEFORE writing content (`astryx docs layout`).
+  - Dense data = rows (Table, List/Item) edge-to-edge — never Card-wrapped list items.
+    Card = dashboard widgets, galleries, settings groups only.
+  - Status → StatusDot/Token; Badge only for counts and enumerated states, never decoration.
+  - Custom styling: component props first; else Tailwind utilities backed by tokens
+    (bg-surface, text-primary, rounded-lg) via tailwind-theme.css. No raw hex/px.
+  - Tokens for every value (`astryx docs tokens`). Brand/accent via `astryx theme` —
+    never override --color-* in :root.
+  - SELF-CHECK before finish: re-read the file and replace any style={{…}}, raw <div>/<span>
+    layout, imported .css/@apply, or hardcoded/arbitrary value (e.g. bg-[#fff], p-[13px])
+    with the component or a token-backed utility. If unsure a component/prop exists, run
+    `astryx component <Name>` / `astryx search "<thing>"`; don't hand-roll CSS.
+
+MORE CLI:
+  search "<query>"   find any component / hook / doc / template / block
+  component --list    153 components by category
+  template --list     page + block recipes
+  docs <topic>        color, elevation, icons, illustrations, internationalization, layout,
+                      migration, motion, principles, shape, spacing, styling, theme, tokens,
+                      typography
+  swizzle <Name>      eject component source for deep customization
+  upgrade --apply     run after any @astryxdesign/core bump
+
+TENSIONS TO RECONCILE IN THE DESIGN-CONTRACT TODO (18) — flagged, NOT resolved here:
+  T1. Style-import location: AGENTS.md says import reset.css + astryx.css in the app ENTRY
+      (main.tsx). Plan todo 8 (lines 193-199) instead mandates importing them in
+      src/index.css under an explicit @layer cascade (reset, theme, base, astryx-base,
+      astryx-theme, components, utilities). Todo 8's layered-import approach is the plan's
+      authority; the doc's "main.tsx" phrasing is the tool's generic default. Note that
+      AGENTS.md also references `astryx.css` whereas todo 8's snippet references
+      `@astryxdesign/core/reset.css` + (per plan) further layer imports — reconcile the
+      exact import set/order against todo 8 when writing the contract.
+  T2. ":root --color-* override": AGENTS.md says "never override --color-* in :root", but
+      this project's Tailwind-v4 port (task 2 learnings, index.css) DELIBERATELY sets
+      `:root { --color-bg: #ffffff; }` etc. as the runtime light/dark values while `@theme`
+      registers the token. Todo 8 / todo 16 / todo 29 own the theming migration; the design
+      contract must decide whether astryx theming (`astryx theme`) supersedes the current
+      :root override pattern or coexists with it.
+  T3. "No <div> / no raw hex/px" is a hard rule in the doc but the existing src/ is full of
+      raw <div> + Tailwind utilities. This is expected pre-adoption; todos 8-9+ wire astryx
+      in. The contract (18) sets how strictly this rule applies to migrated vs legacy code.
+
+--------------------------------------------------------------------------------
+[5] ACCEPTANCE CRITERIA — CHECK
+--------------------------------------------------------------------------------
+[PASS] web/frontend/AGENTS.md exists; grep -c "<!-- ASTRYX:START -->" == 1
+[PASS] git status --porcelain CLAUDE.md AGENTS.md (from repo root) is EMPTY
+[PASS] re-running init leaves web/frontend/AGENTS.md byte-identical (sha256 match)
+[PASS] git diff --stat: init changed ZERO tracked files; only new path is the untracked
+       web/frontend/AGENTS.md (porcelain delta = single "?? web/frontend/AGENTS.md")
+[PASS] Generated AGENTS.md read end-to-end; conventions recorded above + in learnings.md
+
+Notes:
+ - --features template / template <name> / --agent all were NOT passed (per plan MUST-NOT).
+   init defaulted to features=agents,theme,template with no template NAME, so the template
+   feature only prints the build-workflow hint (visible in stdout "Next steps") and copies
+   nothing — confirmed by the porcelain delta being a single file.
+ - No hand-editing inside the ASTRYX markers.
+ - `.omo/` is gitignored; evidence + notepads are tracked, so committed via `git add -f`
+   on specific paths only (never `git add -A`); the two dirty DigestPage files are NOT staged.
