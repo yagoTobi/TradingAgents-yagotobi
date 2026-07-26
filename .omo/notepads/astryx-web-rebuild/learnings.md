@@ -9,3 +9,14 @@
 - Existing `act(...)` usage is only in `ThemeContext.test.tsx` via `@testing-library/react`; `npm run test` under React 19 produced zero `act(...)` warning tokens and zero uppercase `Warning:` lines. The new SSE test imports `act` from `react` for the custom EventSource emission.
 - `lucide-react@1.25.0` rendered under React 19 in build/tests/e2e; no bump to `^1.27` was needed.
 - `react-router-dom`/`react-router` were left at the pre-task lockfile version (6.30.3) and `package.json` stayed at `^6.27.0`, so this task did not introduce a router upgrade. Recharts stayed at 2.15.4.
+
+## 2026-07-26 - Task 2 Tailwind 3.4 → v4 CSS-first migration
+
+- `tailwind.config.ts` must be DELETED (not just ignored) after migrating to v4: `import type { Config } from 'tailwindcss'` would cause a `tsc` error because v4 does not export a `Config` type. Leaving the file breaks `npm run build`.
+- In Tailwind v4, `@theme` block variables are injected into `@layer theme { :root { ... } }`. Unlayered `:root { ... }` rules have higher cascade priority and will override them. This is intentional for the colour-overriding pattern here: `@theme { --color-bg: rgb(var(--rgb-bg)); }` registers the token so Tailwind generates `bg-bg` utilities, while `:root { --color-bg: #ffffff; }` (unlayered) sets the actual runtime value. Both are needed; neither is redundant.
+- Tailwind v4's `@theme { @keyframes ... }` co-location pattern is the correct approach. A missing `@keyframes` block fails SILENTLY — the `animate-*` utility class remains in the built CSS and raises no error, but the animation does nothing. The QA gate must grep `@keyframes <name>` in the built CSS, NOT just the utility class.
+- Chromium resolves `color-mix(in oklab, ...)` opacity modifiers and returns `getComputedStyle().backgroundColor` as `oklab(L a b / alpha)` format, NOT `rgba(r, g, b, a)`. Alpha parsing must handle the `/ alpha)` pattern from the oklab form.
+- The `@custom-variant dark (&:where(.dark *));` syntax is verbatim correct for v4 (verified via context7 `/tailwindlabs/tailwindcss.com`). It targets descendants of `.dark`, matching v3 `darkMode: 'class'` behaviour. This is a transitional shim (todo 16 retargets, todo 29 deletes).
+- `@plugin "@tailwindcss/typography";` replaces `plugins: [require('@tailwindcss/typography')]` exactly. No changes to markup needed; `prose prose-sm dark:prose-invert` classes still resolve correctly.
+- `autoprefixer` and `postcss` can be fully removed when using `@tailwindcss/vite`; the Vite plugin handles CSS processing without the PostCSS pipeline.
+- Final state: 70 unit tests / 4 e2e tests all green; built CSS 67.84 kB gzip 11.92 kB; all three custom animations and keyframes present in the build.

@@ -1,0 +1,183 @@
+TASK 2 — Port Tailwind 3.4 → 4 CSS-first config
+Evidence captured: 2026-07-26
+===============================================================
+
+## ACCEPTANCE CRITERIA GATE RESULTS
+
+### npm ls tailwindcss (must show 4.x)
+tradingagents-web@0.1.0
+├─┬ @tailwindcss/typography@0.5.20
+│ └── tailwindcss@4.3.3 deduped
+├─┬ @tailwindcss/vite@4.3.3
+│ ├─┬ @tailwindcss/node@4.3.3
+│ │ └── tailwindcss@4.3.3 deduped
+│ └── tailwindcss@4.3.3 deduped
+└── tailwindcss@4.3.3
+RESULT: ✅ PASS (4.3.3)
+
+### postcss.config.js does not exist
+ls: postcss.config.js: No such file or directory  (exit: 1)
+RESULT: ✅ PASS (deleted)
+
+### tailwind.config.ts does not exist
+ls: tailwind.config.ts: No such file or directory  (exit: 1)
+RESULT: ✅ PASS (deleted — would have caused TS error with v4: Config type not exported)
+
+### npm run build exits 0
+> tsc && vite build
+vite v5.4.21 building for production...
+✓ 3099 modules transformed.
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-ss-xhox6.css     67.84 kB │ gzip:  11.92 kB
+dist/assets/index-COQFCrQm.js   1,065.77 kB │ gzip: 307.36 kB
+✓ built in 2.80s
+RESULT: ✅ PASS (exit 0)
+
+### npm run test exits 0
+ Test Files  12 passed (12)
+      Tests  70 passed (70)
+RESULT: ✅ PASS (70/70)
+
+### npm run test:e2e exits 0
+Running 4 tests using 1 worker
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark
+  4 passed (7.8s)
+RESULT: ✅ PASS (4/4)
+
+### grep -rn "alpha-value" src/ returns zero matches
+grep exit: 1 (no matches found)
+RESULT: ✅ PASS
+
+### @keyframes in built CSS (by name — not just utility class)
+grep -o "@keyframes [a-z-]*" dist/assets/*.css:
+  @keyframes spin
+  @keyframes pulse
+  @keyframes fade-in         ← custom
+  @keyframes slide-up-fade   ← custom
+  @keyframes slide-right-fade ← custom
+RESULT: ✅ PASS (all three present)
+
+### animate-* utilities in built CSS
+grep -o "animate-[a-z-]*" dist/assets/*.css | sort -u (filtered to custom):
+  animate-fade-in
+  animate-slide-right-fade
+  animate-slide-up-fade
+RESULT: ✅ PASS (all three present)
+
+### color-mix() for /10 opacity modifiers
+Sample from dist/assets/*.css (bg-accent/10):
+  .bg-accent\/10{background-color:color-mix(in srgb,rgb(var(--rgb-accent)) 10%,transparent)}
+  @supports (color:color-mix(in lab,red,red)){.bg-accent\/10{background-color:color-mix(in oklab,var(--color-accent) 10%,transparent)}}
+RESULT: ✅ PASS (color-mix() generated)
+
+### Playwright opacity-modifier check (bg-accent/10 has alpha < 1)
+Running 3 opacity-check tests via Playwright Chromium (temp spec, removed after run):
+  bg-accent/10 on /         → "oklab(0.623066 -0.0332245 -0.185038 / 0.1)"  alpha=0.1  ✓
+  bg-warning/10 on /tradingagents → "oklab(0.665845 0.0827062 0.133972 / 0.1)"  alpha=0.1  ✓
+  bg-negative/10 on /digest → "oklab(0.577107 0.191166 0.0987778 / 0.1)"  alpha=0.1  ✓
+  3 passed (7.5s)
+NOTE: Chromium returns color-mix() resolved as oklab(L a b / alpha); 0.1 < 1 confirms semi-transparency.
+RESULT: ✅ PASS
+
+===============================================================
+## FOUR TRAPS HANDLED
+
+(a) <alpha-value> — v3-only syntax
+OLD (tailwind.config.ts:9-18):
+  surface: 'rgb(var(--rgb-surface) / <alpha-value>)'   (× 10 colours)
+NEW (src/index.css @theme):
+  --color-surface: rgb(var(--rgb-surface));
+  [... × 10 colours, each as bare rgb(var(--rgb-*)) ...]
+v4's color-mix() now handles /10, /5, /80 modifiers automatically.
+The --rgb-* triplets and --color-* hex vars in :root/.dark are PRESERVED.
+
+(b) darkMode: 'class' — does not exist in v4
+OLD (tailwind.config.ts:4):
+  darkMode: 'class',
+NEW (src/index.css):
+  @custom-variant dark (&:where(.dark *));
+Targets descendants of .dark (matches v3 darkMode:'class' behaviour).
+TRANSITIONAL shim — retargeted in todo 16, deleted in todo 29.
+
+(c) Typography plugin
+OLD (tailwind.config.ts:45-47):
+  plugins: [require('@tailwindcss/typography')]
+NEW (src/index.css):
+  @plugin "@tailwindcss/typography";
+prose prose-sm dark:prose-invert still works (verified: build clean, e2e green).
+@tailwindcss/typography bumped from ^0.5.15 to ^0.5.20.
+
+(d) Keyframes/animations — co-located inside @theme
+OLD (tailwind.config.ts:24-42):
+  keyframes: { 'fade-in': {...}, ... }
+  animation: { 'fade-in': 'fade-in 200ms ease-out both', ... }
+NEW (src/index.css @theme):
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-slide-up-fade: slide-up-fade 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-right-fade: slide-right-fade 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-up-fade { from { opacity: 0; transform: translateY(6px); } ... }
+  @keyframes slide-right-fade { from { opacity: 0; transform: translateX(-6px); } ... }
+CRITICAL: @keyframes are inside @theme so they are guaranteed to ship together with
+their animate-* utilities. A missing @keyframes fails SILENTLY.
+
+===============================================================
+## QA FAILURE SCENARIO (mandatory — proves the gate has teeth)
+
+Step 1: Temporarily removed @keyframes fade-in block from src/index.css while leaving
+        --animate-fade-in and animate-fade-in utility class in place.
+Step 2: Rebuilt. Build succeeded (exit 0) — NO ERROR raised (confirms silent failure mode).
+Step 3: Grep on built CSS:
+  grep "@keyframes fade-in" dist/assets/*.css → NO MATCH (keyframe absent)
+  grep "animate-fade-in" dist/assets/*.css   → MATCHES (utility class still present)
+CONCLUSION: The @keyframes assertion FAILS while the utility-class-only grep PASSES.
+This is EXACTLY the silent-failure mode this QA scenario guards against.
+
+Step 4: Restored @keyframes fade-in block.
+Step 5: Rebuilt. grep "@keyframes fade-in" dist/assets/*.css → MATCHES ✓
+
+QA FAILURE RESULT: ✅ Gate proven to have teeth.
+
+===============================================================
+## QA HAPPY SCENARIO
+
+After restoration and final build:
+  grep -o "animate-[a-z-]*" dist/assets/*.css | sort -u:
+    animate-fade-in ✓
+    animate-none
+    animate-pulse
+    animate-slide-right-fade ✓
+    animate-slide-up-fade ✓
+    animate-spin
+
+  grep -o "@keyframes [a-z-]*" dist/assets/*.css:
+    @keyframes spin
+    @keyframes pulse
+    @keyframes fade-in ✓
+    @keyframes slide-up-fade ✓
+    @keyframes slide-right-fade ✓
+
+  color-mix() count in built CSS: confirmed present for all /N opacity classes.
+
+QA HAPPY RESULT: ✅ All three animations present in utilities AND keyframes.
+
+===============================================================
+## FILES CHANGED
+
+web/frontend/package.json
+  - removed: autoprefixer, postcss (Tailwind pipeline deps)
+  - added: @tailwindcss/vite@^4.3.3
+  - changed: tailwindcss ^3.4.14 → ^4.3.3
+  - changed: @tailwindcss/typography ^0.5.15 → ^0.5.20
+
+web/frontend/postcss.config.js → DELETED
+web/frontend/tailwind.config.ts → DELETED (Config type not exported in v4; content moved to CSS)
+web/frontend/vite.config.ts → added tailwindcss() from @tailwindcss/vite to plugins
+web/frontend/src/index.css → replaced @tailwind directives with @import "tailwindcss";
+                              added @custom-variant, @plugin, @theme block
+
+.omo/evidence/task-2-astryx-web-rebuild.txt → this file
+.omo/notepads/astryx-web-rebuild/learnings.md → appended task-2 findings
