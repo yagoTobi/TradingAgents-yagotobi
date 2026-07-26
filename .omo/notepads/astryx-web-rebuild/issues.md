@@ -13,3 +13,8 @@
 ## 2026-07-26 - Task 6 astryx exact install
 
 - No blockers. Registry was reachable for charts/lab placeholder checks. Caveat recorded in evidence: npm emitted no peer warnings and auto-resolved `@stylexjs/stylex@0.19.0` as a transitive peer under `@astryxdesign/core`; it was not added as a direct dependency and no StyleX build plugin was added. Current core latest is `0.1.8`, so the caret `^0.1.8` dry-run could not show a future-drift failure today; a concrete non-0.1.8 core dry-run captured the expected `ERESOLVE` against theme-neutral's exact peer.
+
+## 2026-07-26 - Task 11 Legacy CSS variable namespace
+
+- No blockers. Caveat: `PortfolioPage.tsx` and `RecommendationCard.tsx` exceed the 250 pure-LOC guideline, but this todo was constrained to a pure variable rename and explicitly forbade refactoring beyond that scope. The known astryx `:where(){}` CSS minifier warning and jsdom CSS parse warnings remain pre-existing/benign.
+- Transitional caveat: legacy utility shims now preserve existing `bg-bg`/`text-fg`/accent-style app classes after the `@theme` rename. They are intentionally temporary and should be deleted with the legacy palette in todo 29, not expanded into a new design-token layer.
