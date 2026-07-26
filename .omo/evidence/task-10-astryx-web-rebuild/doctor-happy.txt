@@ -1,0 +1,26 @@
+# astryx doctor (text)  —  2026-07-26T21:26:16Z
+$ npx astryx doctor
+astryx doctor — diagnosing your setup
+
+  ✓ Node.js version
+      Node v22.22.3 meets the minimum (>=22.13.0).
+  ✓ @astryxdesign/core installed
+      @astryxdesign/core resolved (v0.1.8).
+  ✓ @astryxdesign/core <-> @astryxdesign/cli alignment
+      @astryxdesign/core v0.1.8 is in step with @astryxdesign/cli v0.1.8.
+  ⚠ Theme packages
+      Theme package(s) installed (@astryxdesign/theme-neutral) but no theme appears wired.
+      → fix: Wire a theme via the `astryx.theme` field in package.json, the ASTRYX_THEME env var, or your astryx.config.mjs.
+  ℹ astryx.config.mjs
+      No astryx.config.mjs found — using defaults.
+  ✓ AI agent docs
+      Astryx agent docs section present in AGENTS.md.
+  ✓ @astryxdesign/core peer dependencies
+      All peer dependencies satisfied (@stylexjs/stylex, react, react-dom).
+  ℹ Package manager
+      Detected package manager: npm.
+
+Summary: 5 passed, 1 warning, 0 failures, 2 info
+
+No failures — but review the ⚠ warnings above when you can.
+DOCTOR_TEXT_EXIT=0

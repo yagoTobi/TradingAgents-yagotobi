@@ -1,0 +1,26 @@
+
+> tradingagents-web@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 3132 modules transformed.
+warnings when minifying css:
+▲ [WARNING] Unexpected ")" [css-syntax-error]
+
+    <stdin>:119:3130:
+      119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+          ╵                                   ^
+
+
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.83 kB │ gzip:   0.46 kB
+dist/assets/index-CKl7V5sv.css    210.29 kB │ gzip:  37.74 kB
+dist/assets/index-DlgLs8dE.js   1,092.54 kB │ gzip: 314.57 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.57s
