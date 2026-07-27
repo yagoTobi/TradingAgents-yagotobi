@@ -65,4 +65,10 @@
 - **Tab ARIA pattern (DESIGN.md gap)**: `Tab [A:Tab]` renders as `<button aria-label="...">` not with `role="tab"`. Any test in this codebase using `getByRole('tab', ...)` will fail. Use `getByRole('button', { name: /label/ })` or `getByText(label)` for Tab assertions. This also applies to future ReportViewerPage (todo 26) if it uses TabList.
 - **Timestamp accepts ISO 8601 only**: `Timestamp` requires an ISO 8601 string. The `MessageEntry.timestamp` field is backend-controlled; if the SSE backend sends non-ISO time strings (e.g. "12:34:56"), Timestamp display may degrade. Not a regression since the existing useSSEStrictMode test already uses ISO timestamps and the backend sends ISO format.
 
+## 2026-07-27 - Task 26 ReportViewerPage redesign
+
+- **Outline click guard (architecture note)**: Astryx `Outline [A:Outline]` is designed for scroll-spy documentation navigation, not tab-like section switching. Its `handleClick` checks `document.getElementById(id)` and returns early if no element exists — so clicking outline items silently no-ops when section keys have no matching DOM elements. Resolved by rendering hidden `<span id={key} />` elements (aria-hidden, display:none) for each section key in the content area. This is the correct pattern for controlled Outline-as-navigation-widget usage. See learnings.md for full trace.
+- **dark: grep result for this todo**: `grep -rn "dark:" src/pages/ReportViewerPage.tsx src/components/report/` returns 1 match — a comment in `DebateView.tsx:41` from todo 25 (`// Token-backed colour utilities — no dark: variants; astryx resolves per data-theme`). This is a code comment explaining the absence of dark: utilities, not an actual dark: class. Files modified in this todo have zero dark: matches. `RecommendationCard.tsx` exempt (todo 28).
+- **QA mocked (no live backend)**: No LLM API keys available. All API calls mocked via `page.route()` in the Playwright e2e spec. Mock shapes match `router_reports.py` response contract exactly.
+
 (End of file - all lines shown)

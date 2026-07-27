@@ -1,378 +1,402 @@
 {
-  "commands": [
-    {
-      "command": "npx vitest run --reporter=json",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Derive Vitest per-file test counts and skipped/todo counts before edits"
-    },
-    {
-      "command": "npx vitest run --reporter=json",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Re-run Vitest JSON after adding the SSE StrictMode regression test; original baseline files must remain unchanged and added files are appended"
-    },
-    {
-      "command": "node scripts/check-test-integrity.mjs",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Validate reusable test-integrity gate after adding the Tailwind v4 jsdom CSS custom-property assertion"
-    },
-    {
-      "command": "npx vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Validate the new MarkdownRenderer GFM table, syntax-highlight, and prose-wrapper regression before re-baselining"
-    },
-    {
-      "command": "node scripts/check-test-integrity.mjs",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Validate reusable test-integrity gate after recording the MarkdownRenderer regression test file"
-    },
-    {
-      "command": "npm run test -- CockpitLayout",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Validate rewritten AppShellLayout shell behavior test before updating its static assertion count"
-    },
-    {
-      "command": "npm run test:e2e",
-      "cwd": "web/frontend",
-      "exitCode": 0,
-      "purpose": "Validate app-shell Playwright route coverage before recording the new e2e spec"
-    }
-  ],
-  "createdAt": "2026-07-26T16:12:58.352000+00:00",
-  "integrityPolicy": {
-    "newFilesMayBeAddedIfRecorded": true,
-    "noNewSkipsOrTodos": true,
-    "playwrightBannedModifiersMustStayZero": true,
-    "preExistingFilesMustMatchBaseline": true
-  },
-  "playwrightStatic": {
-    "fileCount": 3,
-    "fileDiscovery": "static glob e2e/**/*.spec.ts because vitest.config.ts excludes e2e/**",
-    "files": [
-      {
-        "bannedModifierCount": 0,
-        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
-        "bannedModifiers": {
-          "test.fixme": 0,
-          "test.only": 0,
-          "test.skip": 0,
-          "test.todo": 0
-        },
-        "expectCount": 7,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
-        "file": "e2e/app-shell.spec.ts",
-        "testCount": 1,
-        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
-      },
-      {
-        "bannedModifierCount": 0,
-        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only",
-        "bannedModifiers": {
-          "test.fixme": 0,
-          "test.only": 0,
-          "test.skip": 0
-        },
-        "expectCount": 23,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
-        "file": "e2e/digest.spec.ts",
-        "testCount": 4,
-        "testCountSource": "static regex count of (?<!\\.)\\btest\\s*\\( in file text; Playwright not executed for manifest"
-      },
-      {
-        "bannedModifierCount": 0,
-        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
-        "bannedModifiers": {
-          "test.fixme": 0,
-          "test.only": 0,
-          "test.skip": 0,
-          "test.todo": 0
-        },
-        "expectCount": 13,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
-        "file": "e2e/theme-cascade.spec.ts",
-        "testCount": 2,
-        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
-      },
-      {
-        "bannedModifierCount": 0,
-        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
-        "bannedModifiers": {
-          "test.fixme": 0,
-          "test.only": 0,
-          "test.skip": 0,
-          "test.todo": 0
-        },
-        "expectCount": 6,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
-        "file": "e2e/dashboard-console.spec.ts",
-        "testCount": 3,
-        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
-      }
-    ],
-    "postAdditionValidation": {
-      "currentFiles": [
+    "commands": [
         {
-          "bannedModifierCount": 0,
-          "bannedModifiers": {
-            "test.fixme": 0,
-            "test.only": 0,
-            "test.skip": 0,
-            "test.todo": 0
-          },
-          "expectCount": 7,
-          "file": "e2e/app-shell.spec.ts",
-          "testCount": 1
+            "command": "npx vitest run --reporter=json",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Derive Vitest per-file test counts and skipped/todo counts before edits"
         },
         {
-          "bannedModifierCount": 0,
-          "bannedModifiers": {
-            "test.fixme": 0,
-            "test.only": 0,
-            "test.skip": 0
-          },
-          "expectCount": 23,
-          "file": "e2e/digest.spec.ts",
-          "testCount": 4
+            "command": "npx vitest run --reporter=json",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Re-run Vitest JSON after adding the SSE StrictMode regression test; original baseline files must remain unchanged and added files are appended"
         },
         {
-          "bannedModifierCount": 0,
-          "bannedModifiers": {
-            "test.fixme": 0,
-            "test.only": 0,
-            "test.skip": 0,
-            "test.todo": 0
-          },
-          "expectCount": 13,
-          "file": "e2e/theme-cascade.spec.ts",
-          "testCount": 2
+            "command": "node scripts/check-test-integrity.mjs",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Validate reusable test-integrity gate after adding the Tailwind v4 jsdom CSS custom-property assertion"
         },
         {
-          "bannedModifierCount": 0,
-          "bannedModifiers": {
-            "test.fixme": 0,
-            "test.only": 0,
-            "test.skip": 0,
-            "test.todo": 0
-          },
-          "expectCount": 6,
-          "file": "e2e/dashboard-console.spec.ts",
-          "testCount": 3
+            "command": "npx vitest run src/components/common/__tests__/MarkdownRenderer.test.tsx",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Validate the new MarkdownRenderer GFM table, syntax-highlight, and prose-wrapper regression before re-baselining"
+        },
+        {
+            "command": "node scripts/check-test-integrity.mjs",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Validate reusable test-integrity gate after recording the MarkdownRenderer regression test file"
+        },
+        {
+            "command": "npm run test -- CockpitLayout",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Validate rewritten AppShellLayout shell behavior test before updating its static assertion count"
+        },
+        {
+            "command": "npm run test:e2e",
+            "cwd": "web/frontend",
+            "exitCode": 0,
+            "purpose": "Validate app-shell Playwright route coverage before recording the new e2e spec"
         }
-      ],
-      "mismatches": []
-    },
-    "totalBannedModifierCount": 0,
-    "totalExpectCount": 49,
-    "totalTestCount": 10
-  },
-  "schemaVersion": 1,
-  "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-27T11:50:00+00:00",
-  "vitest": {
-    "addedFiles": [
-      {
-        "expectCount": 4,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/hooks/__tests__/useSSEStrictMode.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 1,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 10,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/components/common/__tests__/MarkdownRenderer.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 2,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-        "expectCount": 3,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/__tests__/astryx-theme-mount.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 2,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-        "expectCount": 13,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/theme/semanticColors.test.ts",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 3,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-        "expectCount": 6,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/hooks/__tests__/useChartColors.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 3,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-        "expectCount": 10,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/components/common/__tests__/StatusBadge.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 6,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-        "expectCount": 4,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/components/common/__tests__/canonicalPrimitives.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 4,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      },
-      {
-      "expectCount": 7,
-      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-      "file": "src/pages/__tests__/SetupPage.test.tsx",
-      "skippedTodoCount": 0,
-      "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-      "testCount": 2,
-      "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-    },
-    {
-      "expectCount": 16,
-      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-      "file": "src/pages/__tests__/DashboardPage.test.tsx",
-      "skippedTodoCount": 0,
-      "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-      "testCount": 2,
-      "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-    }
-  ],
-  "fileCount": 11,
-    "fileDiscovery": "npx vitest run --reporter=json output filtered to reported testResults",
-    "files": [
-      {
-        "expectCount": 3,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/__tests__/routes.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 3,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 6,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/components/layout/__tests__/CockpitLayout.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 3,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 6,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/context/__tests__/ThemeContext.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 5,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 37,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/DigestPage.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 15,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 21,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioChart.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 6,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 16,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioEnrichment.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 5,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 11,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioPage.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 7,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 9,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioPageStates.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 8,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 26,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioSparkline.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 6,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 44,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/PortfolioSubcategories.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 10,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      },
-      {
-        "expectCount": 3,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/SetupPagePrefill.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 3,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
-      }
     ],
-    "originalBaselineValidation": {
-      "currentOriginalFileCount": 11,
-      "mismatches": [],
-      "originalFileCount": 11
+    "createdAt": "2026-07-26T16:12:58.352000+00:00",
+    "integrityPolicy": {
+        "newFilesMayBeAddedIfRecorded": true,
+        "noNewSkipsOrTodos": true,
+        "playwrightBannedModifiersMustStayZero": true,
+        "preExistingFilesMustMatchBaseline": true
     },
-    "postAdditionTotals": {
-      "fileCount": 20,
-      "totalExpectCount": 255,
-      "totalSkippedTodoCount": 0,
-      "totalTestCount": 96
+    "playwrightStatic": {
+        "fileCount": 5,
+        "fileDiscovery": "static glob e2e/**/*.spec.ts because vitest.config.ts excludes e2e/**",
+        "files": [
+            {
+                "bannedModifierCount": 0,
+                "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+                "bannedModifiers": {
+                    "test.fixme": 0,
+                    "test.only": 0,
+                    "test.skip": 0,
+                    "test.todo": 0
+                },
+                "expectCount": 7,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+                "file": "e2e/app-shell.spec.ts",
+                "testCount": 1,
+                "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+            },
+            {
+                "bannedModifierCount": 0,
+                "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only",
+                "bannedModifiers": {
+                    "test.fixme": 0,
+                    "test.only": 0,
+                    "test.skip": 0
+                },
+                "expectCount": 23,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+                "file": "e2e/digest.spec.ts",
+                "testCount": 4,
+                "testCountSource": "static regex count of (?<!\\.)\\btest\\s*\\( in file text; Playwright not executed for manifest"
+            },
+            {
+                "bannedModifierCount": 0,
+                "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+                "bannedModifiers": {
+                    "test.fixme": 0,
+                    "test.only": 0,
+                    "test.skip": 0,
+                    "test.todo": 0
+                },
+                "expectCount": 13,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+                "file": "e2e/theme-cascade.spec.ts",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+            },
+            {
+                "bannedModifierCount": 0,
+                "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+                "bannedModifiers": {
+                    "test.fixme": 0,
+                    "test.only": 0,
+                    "test.skip": 0,
+                    "test.todo": 0
+                },
+                "expectCount": 6,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+                "file": "e2e/dashboard-console.spec.ts",
+                "testCount": 3,
+                "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+            },
+            {
+                "bannedModifierCount": 0,
+                "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+                "bannedModifiers": {
+                    "test.fixme": 0,
+                    "test.only": 0,
+                    "test.skip": 0,
+                    "test.todo": 0
+                },
+                "expectCount": 13,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+                "file": "e2e/report-viewer.spec.ts",
+                "testCount": 3,
+                "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+            }
+        ],
+        "postAdditionValidation": {
+            "currentFiles": [
+                {
+                    "bannedModifierCount": 0,
+                    "bannedModifiers": {
+                        "test.fixme": 0,
+                        "test.only": 0,
+                        "test.skip": 0,
+                        "test.todo": 0
+                    },
+                    "expectCount": 7,
+                    "file": "e2e/app-shell.spec.ts",
+                    "testCount": 1
+                },
+                {
+                    "bannedModifierCount": 0,
+                    "bannedModifiers": {
+                        "test.fixme": 0,
+                        "test.only": 0,
+                        "test.skip": 0
+                    },
+                    "expectCount": 23,
+                    "file": "e2e/digest.spec.ts",
+                    "testCount": 4
+                },
+                {
+                    "bannedModifierCount": 0,
+                    "bannedModifiers": {
+                        "test.fixme": 0,
+                        "test.only": 0,
+                        "test.skip": 0,
+                        "test.todo": 0
+                    },
+                    "expectCount": 13,
+                    "file": "e2e/theme-cascade.spec.ts",
+                    "testCount": 2
+                },
+                {
+                    "bannedModifierCount": 0,
+                    "bannedModifiers": {
+                        "test.fixme": 0,
+                        "test.only": 0,
+                        "test.skip": 0,
+                        "test.todo": 0
+                    },
+                    "expectCount": 6,
+                    "file": "e2e/dashboard-console.spec.ts",
+                    "testCount": 3
+                }
+            ],
+            "mismatches": []
+        },
+        "totalBannedModifierCount": 0,
+        "totalExpectCount": 49,
+        "totalTestCount": 10
     },
-    "totalExpectCount": 182,
-    "totalSkippedTodoCount": 0,
-    "totalTestCount": 71
-  }
+    "schemaVersion": 1,
+    "scope": "React 19 task 1 baseline before dependency or source edits",
+    "updatedAt": "2026-07-27T11:50:00+00:00",
+    "vitest": {
+        "addedFiles": [
+            {
+                "expectCount": 4,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/hooks/__tests__/useSSEStrictMode.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 1,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 10,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/components/common/__tests__/MarkdownRenderer.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 3,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/__tests__/astryx-theme-mount.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 13,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/theme/semanticColors.test.ts",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 3,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 6,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/hooks/__tests__/useChartColors.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 3,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 10,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/components/common/__tests__/StatusBadge.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 6,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 4,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/components/common/__tests__/canonicalPrimitives.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 4,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 7,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/SetupPage.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 16,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/DashboardPage.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            },
+            {
+                "expectCount": 15,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/ReportViewerPage.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+                "testCount": 2,
+                "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+            }
+        ],
+        "fileCount": 12,
+        "fileDiscovery": "npx vitest run --reporter=json output filtered to reported testResults",
+        "files": [
+            {
+                "expectCount": 3,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/__tests__/routes.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 3,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 6,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/components/layout/__tests__/CockpitLayout.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 3,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 6,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/context/__tests__/ThemeContext.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 5,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 37,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/DigestPage.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 15,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 21,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioChart.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 6,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 16,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioEnrichment.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 5,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 11,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioPage.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 7,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 9,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioPageStates.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 8,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 26,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioSparkline.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 6,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 44,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/PortfolioSubcategories.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 10,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            },
+            {
+                "expectCount": 3,
+                "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+                "file": "src/pages/__tests__/SetupPagePrefill.test.tsx",
+                "skippedTodoCount": 0,
+                "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
+                "testCount": 3,
+                "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+            }
+        ],
+        "originalBaselineValidation": {
+            "currentOriginalFileCount": 11,
+            "mismatches": [],
+            "originalFileCount": 11
+        },
+        "postAdditionTotals": {
+            "fileCount": 20,
+            "totalExpectCount": 255,
+            "totalSkippedTodoCount": 0,
+            "totalTestCount": 96
+        },
+        "totalExpectCount": 182,
+        "totalSkippedTodoCount": 0,
+        "totalTestCount": 71
+    }
 }

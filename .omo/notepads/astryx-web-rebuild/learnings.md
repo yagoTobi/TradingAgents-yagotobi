@@ -348,3 +348,38 @@
 - Vitest: 20 files / 96 tests / 255 static expect() calls (added DashboardPage.test.tsx: 2 tests / 16 expects)
 - Playwright: 4 files / 10 tests (added dashboard-console.spec.ts: 3 tests / 6 expects)
 - Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
+
+## 2026-07-27 - Task 26 ReportViewerPage redesign on astryx documentation layout
+
+### Module split
+- `src/components/report/reportData.ts`: 211 LOC — all shared types (DebateState, RunMeta, SavedState, SectionKind, SectionItem, TeamGroup), TEAMS constant, and 7 helpers (extractDecision, fmtDuration, fmtTokens, fmtCost, buildResearchDebate, buildRiskDebate, ratingVariant). Does NOT import from `lib/ratings.ts` (which has dark: utilities); uses an inline KNOWN_RATINGS Set instead.
+- `src/components/report/ReportOutlinePanel.tsx`: 68 LOC — `Outline [A:Outline]` panel with team group headers at level=1 and section items at level=2. Team-prefix click filtering prevents non-section ids from updating activeKey.
+- `src/components/report/ReportMetaStrip.tsx`: 102 LOC — `MetadataList [A:MetadataList]` orientation="horizontal" for the full metadata strip (financial + model + runtime + usage). Uses `text-green-vivid`/`text-red-vivid`/`text-warning` categorical color classes from tailwind-theme.css (no dark: variants).
+- `src/pages/ReportViewerPage.tsx`: 224 LOC — main page orchestrator.
+
+### Critical finding: Outline click guard requires real DOM element ids
+The Outline component's `handleClick` function (Outline.js line 270+) checks `document.getElementById(id) == null` and **returns early** if no matching element exists. Since our section keys (`market_report`, etc.) are not real heading ids in the DOM, outline clicks would silently no-op.
+
+**Source code path**: `handleClick` → `navigate(id)` → `scrollTo(id)` (useScrollSpy.js) → checks `document.getElementById(id)` → returns false if null.
+
+**Fix**: Render hidden `<span id={key} />` elements (aria-hidden, display:none) for each populated section key inside the content area. With `hasScrollOnClick={false}`, `scrollTo(id)` calls `setActiveId(id)` → `onActiveIdChange(id)` immediately via this path: `setActiveId` (useScrollSpy.js line ~230) unconditionally calls `onActiveIdChange?.(nextActiveId)` regardless of controlled/uncontrolled mode.
+
+**URL hash**: `navigate(id)` also calls `window.history.pushState(null, '', '#market_report')` after a successful `scrollTo`. In jsdom tests this works; in Playwright it updates the real URL hash.
+
+**Pattern for future Outline-as-tabs usage**: Always render hidden anchor elements for the items. This is the correct pattern when using Outline as a controlled navigation widget rather than a scroll-spy documentation navigator.
+
+### Astryx components used per DESIGN.md row group
+- Header (rows 1–10): `Heading [A:Heading]` level 4, `Timestamp [A:Timestamp]` format="date", `Button [A:Button]` ghost+icon Back, `Text [A:Text]` label accent, `Badge [A:Badge]` neutral/warning/ratingVariant(), `Tooltip [A:Tooltip]` for backfilled badge, `PoweredByBadge` chip (existing, already astryx)
+- Metadata strip (rows 11–21): `MetadataList [A:MetadataList]` orientation="horizontal" + `MetadataListItem [A:MetadataListItem]` + `Timestamp [A:Timestamp]` format="system_date_time"
+- Loading/error (rows 22–28): `Spinner [A:Spinner]` + `Text [A:Text]` for loading state; `Banner [A:Banner]` status="error" for error state
+- Outline navigation (rows 29–38): `Outline [A:Outline]` via ReportOutlinePanel; controlled mode with `activeId`/`onActiveIdChange`; `EmptyState [A:EmptyState]` for empty outline
+- Content area (rows 39–45): `Section [A:Section]` dividers=['bottom'] for section header; `Heading [A:Heading]` level 5 for section title; `DebateView` (existing, already astryx); `MarkdownRenderer` (KEEP, todo 21); `RecommendationCard` (black-box, todo 28); `EmptyState [A:EmptyState]` for no-content fallback
+- Footer (row 45): `MetadataList [A:MetadataList]` orientation="horizontal" inline identity strip
+
+### Playwright strict mode: getByText(TICKER) ambiguity
+The heading `<h4>AAPL</h4>` and the footer text `Saved · AAPL · 2024-01-15` both match `page.getByText('AAPL')` — strict mode violation. Fix: use `page.getByRole('heading', { name: TICKER })` when asserting the company heading is visible.
+
+### Test counts after task 26
+- Vitest: 21 files / 98 tests (added ReportViewerPage.test.tsx: 2 tests / 15 expects)
+- Playwright: 5 files / 13 tests (added report-viewer.spec.ts: 3 tests / 13 expects)
+- Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
