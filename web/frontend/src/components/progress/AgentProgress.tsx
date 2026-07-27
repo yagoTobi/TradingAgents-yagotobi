@@ -1,5 +1,10 @@
 import type { TeamGroup } from '../../types'
 import StatusBadge from '../common/StatusBadge'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
+import { List } from '@astryxdesign/core/List'
+import { ListItem } from '@astryxdesign/core/List'
+import { Text } from '@astryxdesign/core/Text'
+import { Section } from '@astryxdesign/core/Section'
 
 interface Props {
   teams: TeamGroup[]
@@ -7,23 +12,35 @@ interface Props {
 
 export default function AgentProgress({ teams }: Props) {
   return (
-    <div className="h-full overflow-y-auto border-r border-border-neutral bg-surface p-3">
-      <div className="text-xs font-bold text-info uppercase tracking-wider mb-3">
-        Agent Progress
-      </div>
+    <Section
+      height="100%"
+      variant="section"
+      padding={2}
+      dividers={['end']}
+      className="overflow-y-auto"
+    >
+      <Text type="label" size="xsm" color="accent" weight="bold" as="div">Agent Progress</Text>
       {teams.map((group) => (
-        <div key={group.team} className="mb-4 animate-fade-in motion-reduce:animate-none">
-          <div className="text-xs text-muted uppercase tracking-widest mb-1 border-b border-border-neutral pb-1">
-            {group.team}
-          </div>
-          {group.agents.map((agent) => (
-            <div key={agent.agent} className="flex items-center justify-between py-1 px-1 hover:bg-fg/5 rounded transition-colors">
-              <span className="text-xs text-fg truncate">{agent.agent}</span>
-              <StatusBadge status={agent.status} />
-            </div>
-          ))}
-        </div>
+        <Collapsible
+          key={group.team}
+          defaultIsOpen
+          trigger={
+            <Text type="label" size="2xs" color="secondary" weight="semibold">
+              {group.team}
+            </Text>
+          }
+        >
+          <List>
+            {group.agents.map((agent) => (
+              <ListItem
+                key={agent.agent}
+                label={<Text type="code" size="2xs">{agent.agent}</Text>}
+                endContent={<StatusBadge status={agent.status} />}
+              />
+            ))}
+          </List>
+        </Collapsible>
       ))}
-    </div>
+    </Section>
   )
 }

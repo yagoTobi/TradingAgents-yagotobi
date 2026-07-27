@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Square, XCircle } from 'lucide-react'
-import { ratingStyle } from '../lib/ratings'
+import { Section } from '@astryxdesign/core/Section'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Text } from '@astryxdesign/core/Text'
+import { Timestamp } from '@astryxdesign/core/Timestamp'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Token } from '@astryxdesign/core/Token'
 import AgentProgress from '../components/progress/AgentProgress'
 import MessageFeed from '../components/messages/MessageFeed'
 import AnalysisPanel from '../components/report/AnalysisPanel'
@@ -12,7 +19,18 @@ import type { ReportSectionKey } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
+function decisionVariant(
+  decision: string,
+): 'neutral' | 'success' | 'warning' | 'error' {
+  const d = decision.toLowerCase()
+  if (d.includes('buy') || d.includes('overweight')) return 'success'
+  if (d.includes('sell')) return 'error'
+  if (d.includes('hold') || d.includes('underweight')) return 'warning'
+  return 'neutral'
+}
+
 export default function DashboardPage() {
+  // Row 1 — job ID route param (SSE data source)
   const { jobId } = useParams<{ jobId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
@@ -23,20 +41,22 @@ export default function DashboardPage() {
     analysts?: string[]
   } | null
 
+  // Rows 2-4 — location state: ticker, date, analysts
   const ticker = state?.ticker ?? 'UNKNOWN'
   const analysisDate = state?.analysisDate ?? ''
   const analysts = state?.analysts ?? ['market', 'social', 'news', 'fundamentals']
 
   const [analysisState, dispatch] = useAnalysisState(analysts, ticker, analysisDate, jobId ?? null)
+  // Row 5 — SSE connection error (sseError)
   const { error: sseError } = useSSE(jobId ?? null, dispatch)
 
-  // User's explicitly selected tab. When null, follow the live section.
+  // Row 8 — manual section pinning
   const [pinnedSection, setPinnedSection] = useState<ReportSectionKey | null>(null)
 
-  // Auto-follow live section while running, unless user has pinned a tab
+  // Row 6 — auto-follow live section
   const activeSection = pinnedSection ?? analysisState.activeReportSection
 
-  // Once stream ends, jump to final_trade_decision if available
+  // Row 7 — final decision auto-jump
   useEffect(() => {
     if (analysisState.streamDone && pinnedSection === null) {
       if (analysisState.reportSections.has('final_trade_decision')) {
@@ -49,6 +69,7 @@ export default function DashboardPage() {
     setPinnedSection(key)
   }
 
+  // Row 9 — cancel analysis confirm
   async function handleCancel() {
     if (!jobId) return
     if (!confirm('Halt this analysis? Reports already generated will be lost.')) return
@@ -59,6 +80,7 @@ export default function DashboardPage() {
     }
   }
 
+  // Row 10 — new analysis confirm
   function handleNewAnalysis() {
     if (analysisState.status === 'running') {
       if (!confirm('An analysis is in progress. Leave anyway?')) return
@@ -68,62 +90,90 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-full">
+      {/* Row 5 — SSE connection error banner */}
       {sseError && (
-        <div className="fixed top-2 right-2 bg-warning/10 border border-warning/40 text-warning backdrop-blur text-xs px-3 py-1.5 rounded-md shadow-lg font-mono z-50 animate-slide-up-fade motion-reduce:animate-none">
-          {sseError}
+        <div className="absolute top-0 left-0 right-0 z-50">
+          <Banner status="warning" title={sseError} />
         </div>
       )}
 
-      <div className="grid grid-rows-[48px_1fr_40px] h-full bg-bg overflow-hidden">
-        <div className="flex items-center justify-between px-4 border-b border-border-neutral bg-surface">
+      {/* Three-row layout: 48px header | flex-1 main | 40px footer */}
+      <div className="grid grid-rows-[48px_1fr_40px] h-full bg-body overflow-hidden">
+
+        {/* Row 11 — console header */}
+        <Section
+          variant="section"
+          padding={0}
+          dividers={['bottom']}
+          className="flex items-center justify-between px-4"
+        >
+          {/* Left: back action, app label, ticker (row 2), date (row 3) */}
           <div className="flex items-center gap-3">
-            <button
+            {/* Row 10 — New Analysis button */}
+            <Button
+              label="New"
+              variant="ghost"
+              size="sm"
               onClick={handleNewAnalysis}
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-muted hover:text-fg px-2 py-1 border border-border-neutral rounded hover:border-accent/50 transition-colors"
-              title="Start a new analysis"
-            >
-              <ArrowLeft size={14} className="shrink-0" />
-              New
-            </button>
-            <span className="text-accent font-bold font-mono text-sm">TradingAgents</span>
-            <span className="text-muted">|</span>
-            <span className="font-mono text-fg font-bold">{ticker}</span>
-            <span className="text-muted text-sm">{analysisDate}</span>
+            />
+            <Text type="code" size="sm" color="accent" weight="bold">TradingAgents</Text>
+            <Text type="code" size="2xs" color="secondary">|</Text>
+            {/* Row 2 — ticker heading */}
+            <Heading level={5} maxLines={1}>{ticker}</Heading>
+            {/* Row 3 — analysis date */}
+            {analysisDate && (
+              <Timestamp value={analysisDate} format="date" size="2xs" color="secondary" />
+            )}
           </div>
+
+          {/* Right: status indicators, actions, decision */}
           <div className="flex items-center gap-3">
+            {/* Row 12 — running ANALYZING status */}
             {analysisState.status === 'running' && (
               <>
-                <span className="inline-flex items-center gap-1.5 text-xs text-info font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-info animate-pulse motion-reduce:animate-none" />
-                  ANALYZING
-                </span>
-                <button
+                <div className="inline-flex items-center gap-1.5" data-testid="analyzing-indicator">
+                  <StatusDot variant="accent" isPulsing label="Analyzing" />
+                  <Token label="ANALYZING" color="blue" />
+                </div>
+                {/* Row 13 — Halt button */}
+                <Button
+                  label="Halt"
+                  variant="destructive"
+                  size="sm"
                   onClick={handleCancel}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-negative px-2 py-1 border border-negative/40 rounded hover:bg-negative/10 transition-colors"
-                >
-                  <Square size={12} className="shrink-0 fill-current" />
-                  Halt
-                </button>
+                />
               </>
             )}
+
+            {/* Row 14 — error status */}
             {analysisState.status === 'error' && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-negative font-mono">
-                <XCircle size={14} className="shrink-0" />
-                ERROR
-              </span>
+              <div className="inline-flex items-center gap-1.5" data-testid="error-indicator">
+                <StatusDot variant="error" label="Error" />
+                <Token label="ERROR" color="red" />
+              </div>
             )}
+
+            {/* Row 15 — decision badge */}
             {analysisState.decision && (
-              <span className={`text-xs font-bold px-3 py-1 rounded font-mono ${ratingStyle(analysisState.decision)}`}>
-                {analysisState.decision.toUpperCase()}
-              </span>
+              <Badge
+                variant={decisionVariant(analysisState.decision)}
+                label={analysisState.decision.toUpperCase()}
+              />
             )}
           </div>
-        </div>
+        </Section>
 
+        {/* Main content: agent rail (row 16) + right pane (rows 17–18) */}
         <div className="grid grid-cols-[280px_1fr] overflow-hidden">
+          {/* Row 16 — agent progress left rail */}
           <AgentProgress teams={analysisState.agentTeams} />
+
+          {/* Right pane: feed + analysis panel */}
           <div className="grid grid-rows-[35%_65%] overflow-hidden">
+            {/* Row 17 — message feed (rows 22–25 covered in MessageFeed component) */}
             <MessageFeed messages={analysisState.messages} />
+
+            {/* Row 18 — analysis panel (rows 26–33 covered in AnalysisPanel component) */}
             <AnalysisPanel
               sections={analysisState.reportSections}
               activeSection={activeSection}
@@ -136,6 +186,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Row 19 — stats footer (MetadataList) */}
         <Footer stats={analysisState.stats} ticker={ticker} />
       </div>
     </div>

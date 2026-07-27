@@ -1,12 +1,18 @@
 import type { MessageEntry } from '../../types'
+import { List } from '@astryxdesign/core/List'
+import { ListItem } from '@astryxdesign/core/List'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Timestamp } from '@astryxdesign/core/Timestamp'
+import { Text } from '@astryxdesign/core/Text'
+import { EmptyState } from '@astryxdesign/core/EmptyState'
 
-const TYPE_COLORS: Record<string, string> = {
-  User:    'bg-neutral-200 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200',
-  Agent:   'bg-accent/15 text-accent',
-  Data:    'bg-positive/15 text-positive',
-  Tool:    'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
-  Control: 'bg-warning/15 text-warning',
-  System:  'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400',
+const TYPE_VARIANT: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'purple'> = {
+  User: 'neutral',
+  Agent: 'info',
+  Data: 'success',
+  Tool: 'purple',
+  Control: 'warning',
+  System: 'neutral',
 }
 
 interface Props {
@@ -17,22 +23,31 @@ export default function MessageFeed({ messages }: Props) {
   const visible = messages.slice(0, 12)
 
   return (
-    <div className="h-full overflow-y-auto border-b border-border-neutral bg-surface p-2">
-      <div className="text-xs font-bold text-info uppercase tracking-wider mb-2">
-        Live Feed
-      </div>
-      {visible.length === 0 && (
-        <div className="text-xs text-muted italic">Waiting for analysis to start...</div>
+    <div className="h-full overflow-y-auto border-b border-border bg-surface p-2">
+      <Text type="label" size="xsm" color="accent" weight="bold" as="div">Live Feed</Text>
+      {visible.length === 0 ? (
+        <EmptyState title="Waiting for analysis to start…" />
+      ) : (
+        <List>
+          {visible.map((msg) => (
+            <ListItem
+              key={msg.id}
+              startContent={
+                <Timestamp value={msg.timestamp} format="time" size="2xs" color="secondary" />
+              }
+              label={
+                <Text type="code" size="2xs" maxLines={1}>{msg.content}</Text>
+              }
+              endContent={
+                <Badge
+                  variant={TYPE_VARIANT[msg.msg_type] ?? 'neutral'}
+                  label={msg.msg_type}
+                />
+              }
+            />
+          ))}
+        </List>
       )}
-      {visible.map((msg) => (
-        <div key={msg.id} className="flex gap-2 py-0.5 text-xs font-mono border-b border-border-neutral/60 last:border-0 animate-slide-right-fade motion-reduce:animate-none">
-          <span className="text-muted shrink-0 w-16">{msg.timestamp}</span>
-          <span className={`shrink-0 px-1 rounded text-[10px] ${TYPE_COLORS[msg.msg_type] ?? TYPE_COLORS.System}`}>
-            {msg.msg_type}
-          </span>
-          <span className="text-fg/80 truncate">{msg.content}</span>
-        </div>
-      ))}
     </div>
   )
 }

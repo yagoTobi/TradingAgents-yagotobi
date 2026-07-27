@@ -305,3 +305,46 @@
 - Vitest: 19 files / 94 tests / 239 static expect() calls (added SetupPage.test.tsx: 2 tests / 7 expects)
 - Playwright: 3 files / 7 tests (unchanged)
 - Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
+
+## 2026-07-27 - Task 25 DashboardPage redesign as astryx incident console
+
+### Module changes
+- `src/pages/DashboardPage.tsx`: recomposed on astryx primitives; 33 DESIGN.md rows all covered; removed bare `font-mono` wrapper (was in App.tsx line 34 — also removed there)
+- `src/components/messages/MessageFeed.tsx`: `List [A:List]` + `ListItem [A:ListItem]` + `Badge [A:Badge]` + `Timestamp [A:Timestamp]` + `Text [A:Text]` + `EmptyState [A:EmptyState]`; removed all `dark:` utilities and `TYPE_COLORS` map
+- `src/components/progress/AgentProgress.tsx`: `Collapsible [A:Collapsible]` + `List [A:List]` + `ListItem [A:ListItem]` + `Section [A:Section]` + `Text [A:Text]`; StatusBadge (already astryx StatusDot) retained
+- `src/components/report/AnalysisPanel.tsx`: `TabList [A:TabList]` + `Tab [A:Tab]` + `StatusDot [A:StatusDot]` + `EmptyState [A:EmptyState]` + `Text [A:Text]`; tabs now use TabList controlled value pattern
+- `src/components/report/DebateView.tsx`: restyle-with-tokens — replaced entire ACCENTS map (`dark:xxx` variants) with `text-green-vivid bg-green-subtle border-green-ring` etc. from astryx tailwind-theme.css; replaced live-indicator spans with `StatusDot [A:StatusDot]`; replaced bare text with `Text [A:Text]`
+- `src/components/layout/Footer.tsx`: `MetadataList [A:MetadataList]` + `MetadataListItem [A:MetadataListItem]` + `Text [A:Text]` with `type="code"` for monospace values; `orientation="horizontal"` for inline stats strip
+- `src/App.tsx`: removed bare `font-mono` class from dashboard route wrapper (monospace is now provided by `Text type="code"` inside components)
+
+### Astryx components used per DESIGN.md row group
+- Header (rows 2-15): `Heading [A:Heading]` + `Timestamp [A:Timestamp]` + `Banner [A:Banner]` + `Button [A:Button]` + `StatusDot [A:StatusDot]` + `Token [A:Token]` + `Badge [A:Badge]`
+- Agent rail (rows 16, 20-21): `Collapsible [A:Collapsible]` + `List [A:List]` + `ListItem [A:ListItem]` + `StatusDot` (via StatusBadge)
+- Message feed (rows 17, 22-25): `List [A:List]` + `ListItem [A:ListItem]` + `Badge [A:Badge]` + `Timestamp [A:Timestamp]` + `Text [A:Text]` + `EmptyState [A:EmptyState]`
+- Analysis panel (rows 18, 26-33): `TabList [A:TabList]` + `Tab [A:Tab]` + `StatusDot [A:StatusDot]` + `EmptyState [A:EmptyState]`
+- Stats footer (row 19): `MetadataList [A:MetadataList]` + `MetadataListItem [A:MetadataListItem]`
+
+### Critical findings
+
+**Tab ARIA pattern**: `Tab [A:Tab]` renders as `<button aria-label="label">` — NOT with `role="tab"`. Tests must use `getByRole('button', { name: /label/i })` NOT `getByRole('tab', ...)`. This also applies to Playwright e2e selectors. The label is both visible text AND aria-label; both query approaches (`getByRole('button')` + `getByText`) work.
+
+**StatusDot requires `label` prop**: `label: string` is required (a11y). Always pass an accessible label: `<StatusDot variant="accent" isPulsing label="Live" />`.
+
+**Monospace via Text type="code"**: `Text type="code"` provides the monospace font stack from astryx's typography system. The bare `font-mono` Tailwind utility in App.tsx's dashboard route wrapper was redundant and violates DESIGN.md section 4 — removed. All agent content, feed items, and stats now use `Text type="code"` internally.
+
+**DebateView token utilities**: `text-green-vivid`, `bg-green-subtle`, `border-green-ring` (and red, orange, cyan, gray equivalents) from `@astryxdesign/core/tailwind-theme.css` handle dark/light automatically via CSS custom properties — no `dark:` variants needed. The `subtle`/`vivid`/`ring` suffixes map to astryx's categorical colour system.
+
+**Playwright screenshot path**: relative paths in e2e specs are relative to the Playwright CWD (`web/frontend/`). Use `../../.omo/evidence/<task>` to reach repo-root `.omo/evidence/`.
+
+**Section `dividers` prop**: `dividers={['bottom']}` on Section cleanly replaces `border-b border-border-neutral` classes. Similarly `dividers={['end']}` replaces `border-r`.
+
+**QA HAPPY mocked**: No LLM API keys in this environment. The SSE stream was mocked via Playwright `page.route()` with `Content-Type: text/event-stream` and all 9 event types in the exact shape `sse_handler.py`/`router_jobs.py` produce. Documented in issues.md.
+
+**SSE abort → Banner**: `page.route().abort()` reliably triggers EventSource `onerror`, which sets `sseError = 'Connection lost'` in `useSSE`. The `Banner [A:Banner]` appears within 10 seconds consistently.
+
+**Arrival-order assertion**: `element.compareDocumentPosition(other) & 4` (DOCUMENT_POSITION_FOLLOWING = 4) checks DOM order without needing a container reference. Works correctly in jsdom.
+
+### Test counts after task 25
+- Vitest: 20 files / 96 tests / 255 static expect() calls (added DashboardPage.test.tsx: 2 tests / 16 expects)
+- Playwright: 4 files / 10 tests (added dashboard-console.spec.ts: 3 tests / 6 expects)
+- Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`

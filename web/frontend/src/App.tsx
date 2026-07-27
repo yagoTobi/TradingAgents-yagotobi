@@ -31,7 +31,7 @@ export default function App() {
 
           {/* Analyst app — nested under /tradingagents */}
           <Route path="/tradingagents" element={<div className="h-full"><SetupPage /></div>} />
-          <Route path="/tradingagents/dashboard/:jobId" element={<div className="font-mono h-full"><DashboardPage /></div>} />
+          <Route path="/tradingagents/dashboard/:jobId" element={<div className="h-full"><DashboardPage /></div>} />
           <Route path="/tradingagents/report/:ticker/:tradeDate" element={<div className="font-mono h-full"><ReportViewerPage /></div>} />
 
           {/* Digest */}

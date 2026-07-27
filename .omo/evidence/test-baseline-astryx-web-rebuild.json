@@ -97,6 +97,21 @@
         "file": "e2e/theme-cascade.spec.ts",
         "testCount": 2,
         "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+      },
+      {
+        "bannedModifierCount": 0,
+        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+        "bannedModifiers": {
+          "test.fixme": 0,
+          "test.only": 0,
+          "test.skip": 0,
+          "test.todo": 0
+        },
+        "expectCount": 6,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+        "file": "e2e/dashboard-console.spec.ts",
+        "testCount": 3,
+        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
       }
     ],
     "postAdditionValidation": {
@@ -135,13 +150,25 @@
           "expectCount": 13,
           "file": "e2e/theme-cascade.spec.ts",
           "testCount": 2
+        },
+        {
+          "bannedModifierCount": 0,
+          "bannedModifiers": {
+            "test.fixme": 0,
+            "test.only": 0,
+            "test.skip": 0,
+            "test.todo": 0
+          },
+          "expectCount": 6,
+          "file": "e2e/dashboard-console.spec.ts",
+          "testCount": 3
         }
       ],
       "mismatches": []
     },
     "totalBannedModifierCount": 0,
-    "totalExpectCount": 43,
-    "totalTestCount": 7
+    "totalExpectCount": 49,
+    "totalTestCount": 10
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
@@ -212,16 +239,25 @@
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 7,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-        "file": "src/pages/__tests__/SetupPage.test.tsx",
-        "skippedTodoCount": 0,
-        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 2,
-        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-      }
-    ],
-    "fileCount": 11,
+      "expectCount": 7,
+      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+      "file": "src/pages/__tests__/SetupPage.test.tsx",
+      "skippedTodoCount": 0,
+      "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+      "testCount": 2,
+      "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+    },
+    {
+      "expectCount": 16,
+      "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+      "file": "src/pages/__tests__/DashboardPage.test.tsx",
+      "skippedTodoCount": 0,
+      "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+      "testCount": 2,
+      "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+    }
+  ],
+  "fileCount": 11,
     "fileDiscovery": "npx vitest run --reporter=json output filtered to reported testResults",
     "files": [
       {
@@ -330,10 +366,10 @@
       "originalFileCount": 11
     },
     "postAdditionTotals": {
-      "fileCount": 19,
-      "totalExpectCount": 239,
+      "fileCount": 20,
+      "totalExpectCount": 255,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 94
+      "totalTestCount": 96
     },
     "totalExpectCount": 182,
     "totalSkippedTodoCount": 0,
