@@ -1,3 +1,4 @@
+import { Section } from '@astryxdesign/core/Section'
 import type { ReportSection as ReportSectionType } from '../../types'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 
@@ -7,8 +8,8 @@ interface Props {
 
 export default function ReportSection({ section }: Props) {
   return (
-    <div className="h-full overflow-y-auto p-4">
+    <Section padding={4} variant="transparent" height="100%" className="overflow-y-auto">
       <MarkdownRenderer content={section.content} />
-    </div>
+    </Section>
   )
 }

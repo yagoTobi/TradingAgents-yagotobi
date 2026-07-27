@@ -1,0 +1,88 @@
+# Task 23 — Convert shared primitives to astryx components
+
+## Files converted
+
+### StatusBadge.tsx
+- Old: Lucide icons (Circle/LoaderCircle/CircleCheck/CircleX) with text-info/text-positive/text-negative Tailwind classes
+- New: Astryx StatusDot [A:StatusDot] driven by AGENT_STATUS_COLOR_TOKEN_NAMES from semanticColors.ts
+- Mapping: TOKEN_TO_STATUS_DOT_VARIANT (--color-success→success, --color-error→error, --color-warning→warning, --color-data-categorical-blue→accent)
+- isPulsing={true} for in_progress (respects prefers-reduced-motion via StatusDot internals)
+- role="status" + aria-label={status} preserved on outer <span>
+
+### PoweredByBadge.tsx
+- Old: Bespoke <div>/<span> with text-info/text-muted/font-mono, title attribute for tooltip
+- New: Badge [A:Badge] (variant="info" hero / variant="neutral" chip) + Tooltip [A:Tooltip] for full model IDs
+- Spinner [A:Spinner] for loading state (replaces null return)
+- Sparkles icon retained in hero variant via Badge icon slot
+
+### ReportSection.tsx
+- Old: <div className="h-full overflow-y-auto p-4">
+- New: Section [A:Section] with padding={4} variant="transparent" height="100%"
+
+## Canonical primitives established
+- Skeleton [A:Skeleton] — for known-geometry loading (shimmer)
+- Spinner [A:Spinner] — for indeterminate short actions (used in PoweredByBadge loading)
+- EmptyState [A:EmptyState] — for empty/no-data states
+- Banner [A:Banner] — for persistent page/section error banners
+
+## Astryx component CLI verification
+- npx astryx component StatusDot --json → exit 0 (variant: 'success'|'warning'|'error'|'accent'|'neutral', label: string, isPulsing)
+- npx astryx component Badge --json → exit 0 (variant: 'neutral'|'info'|..., label: ReactNode, icon: ReactNode)
+- npx astryx component Tooltip --json → exit 0 (children: ReactNode, content: ReactNode)
+- npx astryx component Section --json → exit 0 (variant, padding, height, etc.)
+- npx astryx component Spinner --json → exit 0 (size, shade, aria-label)
+- npx astryx component Skeleton --json → exit 0 (width, height, radius, index)
+- npx astryx component EmptyState --json → exit 0 (title, description, icon, actions)
+- npx astryx component Banner --json → exit 0 (status, title, description)
+- npx astryx component Collapsible --json → exit 0 (verified, available for Wave 4)
+
+## Tests added
+
+### src/components/common/__tests__/StatusBadge.test.tsx (6 tests, 10 expects)
+- pending/in_progress/completed/error each render role="status" + aria-label
+- all 4 aria-labels are distinct (distinguishable)
+- in_progress does not use animate-spin (motion delegated to StatusDot isPulsing)
+
+### src/components/common/__tests__/canonicalPrimitives.test.tsx (4 tests, 4 expects)
+- Skeleton renders without error
+- Spinner renders without error (requires window.matchMedia mock — added in beforeAll)
+- EmptyState renders its title
+- Banner renders its title
+
+## QA HAPPY — test output
+Test Files  18 passed (18)
+     Tests  92 passed (92)
+
+## QA FAILURE proof — remove aria-label from StatusBadge, confirm assertions fail
+Mutation: removed aria-label={status} from <span role="status">
+Result:
+  FAIL  StatusBadge > renders role="status" with aria-label="pending" for pending
+  FAIL  StatusBadge > renders role="status" with aria-label="in_progress" for in_progress
+  FAIL  StatusBadge > renders role="status" with aria-label="completed" for completed
+  FAIL  StatusBadge > renders role="status" with aria-label="error" for error
+  FAIL  StatusBadge > all four status indicators are distinguishable by aria-label
+  → AssertionError: expected 1 to be 4 (all labels become empty string → Set size = 1)
+  Tests  5 failed | 1 passed (6)
+Mutation reverted → Tests  6 passed (6)
+
+## Grep check — zero semantic colour utility classes in src/components/common/
+$ grep -rn "text-positive\|text-negative\|text-info\|text-warning" src/components/common/
+(no output — exit 1 = zero matches) ✅
+
+## Gate commands
+$ npm run build
+  dist/assets/index-NCzxgZZ-.css 211.03 kB │ gzip: 37.81 kB
+  ✓ built in 2.72s → exit 0
+
+$ npm run test
+  Test Files  18 passed (18) / Tests  92 passed (92) → exit 0
+
+$ npm run lint:test-integrity
+  test-integrity: PASS
+  legacy-css-vars: PASS → exit 0
+
+$ npm run test:e2e
+  7 passed (9.7s) → exit 0
+
+$ npx tsc --noEmit
+  (no output) → exit 0

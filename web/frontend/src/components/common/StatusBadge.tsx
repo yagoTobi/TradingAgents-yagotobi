@@ -1,21 +1,31 @@
-import { Circle, CircleCheck, CircleX, LoaderCircle } from 'lucide-react'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
 import type { AgentStatusValue } from '../../types'
+import {
+  AGENT_STATUS_COLOR_TOKEN_NAMES,
+  type SemanticColorTokenName,
+} from '../../theme/semanticColors'
 
-const ICONS: Record<AgentStatusValue, React.ReactNode> = {
-  pending:     <Circle size={12} className="text-muted shrink-0" />,
-  in_progress: <LoaderCircle size={12} className="text-info shrink-0 animate-spin motion-reduce:animate-none" />,
-  completed:   <CircleCheck size={12} className="text-positive shrink-0" />,
-  error:       <CircleX size={12} className="text-negative shrink-0" />,
-}
+type StatusDotVariant = 'success' | 'warning' | 'error' | 'accent' | 'neutral'
+
+const TOKEN_TO_STATUS_DOT_VARIANT = {
+  '--color-success': 'success',
+  '--color-error': 'error',
+  '--color-warning': 'warning',
+  '--color-data-categorical-blue': 'accent',
+} as const satisfies Record<SemanticColorTokenName, StatusDotVariant>
 
 interface Props {
   status: AgentStatusValue
 }
 
 export default function StatusBadge({ status }: Props) {
+  const tokenName = AGENT_STATUS_COLOR_TOKEN_NAMES[status]
+  const variant = TOKEN_TO_STATUS_DOT_VARIANT[tokenName]
+  const isPulsing = status === 'in_progress'
+
   return (
     <span className="inline-flex items-center" role="status" aria-label={status}>
-      {ICONS[status]}
+      <StatusDot variant={variant} label={status} isPulsing={isPulsing} />
     </span>
   )
 }

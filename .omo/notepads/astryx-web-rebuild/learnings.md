@@ -197,3 +197,52 @@
 - `npx astryx component Markdown --json` plus `dist/Markdown/*.d.ts` confirm Astryx models tables (`TableCellNode`/`TableAlignment`), checked task-list items (`ListItemNode.checked`), strikethrough, and opt-in `autolink="gfm"`. `npx astryx component CodeBlock --json` plus `dist/CodeBlock/*.d.ts` confirm Python-capable tokenizer APIs and `TOKEN_TYPES`, but CodeBlock emits CSS Highlight API ranges or fallback `astryx-token-*`/`xds-token-*` spans, not `hljs` classes.
 - The unchanged todo-4 acceptance test passes under the current renderer. A temporary Astryx-candidate test first failed on missing `window.matchMedia`; after a minimal matchMedia shim, it still failed on `container.querySelector('[class*="hljs"]') === null`. That disqualifies option A under the plan's “passes unchanged” rule.
 - `MarkdownRenderer.test.tsx` now adds the full task-21 GFM fixture (table, task list, strikethrough, autolink, Python fenced code, prose wrapper). Deliberately setting `remarkPlugins={[]}` made both markdown tests fail on missing `<table>`, proving the gate catches GFM degradation. A temporary Playwright fixture screenshot was captured at `.omo/evidence/task-21-astryx-web-rebuild/markdown-fixture-happy.png` and the `.capture-tmp` files were removed.
+
+## 2026-07-27 - Task 22 AppShell shell replacement
+
+- AppShellLayout.tsx replaced CockpitLayout.tsx + DashboardLayout.tsx (page-local shell vocabulary moved into DashboardPage). Import pattern: `import { AppShell } from '@astryxdesign/core/AppShell'`; similarly for SideNav, SideNavHeading, SideNavItem, SideNavSection, Button, Icon, NavIcon.
+- `forwardRef` adapter was required for react-router-dom `<Link>` to satisfy SideNav's `href`-based link prop (SideNav uses its own anchor mechanism). Pattern: `const RouterSideNavLink = forwardRef<HTMLAnchorElement, ...>(({ href, ...props }, ref) => <Link ref={ref} to={href} {...props} />)`.
+- Evidence in `.omo/evidence/task-22-astryx-web-rebuild/`; 16 Vitest files / 82 tests / 7 e2e tests all green after this task.
+
+## 2026-07-27 - Task 23 shared primitives to astryx
+
+### StatusBadge conversion
+- Old: Lucide icons + `text-info`/`text-positive`/`text-negative` Tailwind classes + `animate-spin motion-reduce:animate-none`
+- New: `StatusDot [A:StatusDot]` from `@astryxdesign/core/StatusDot` with `variant` and `isPulsing` props
+- `role="status" aria-label={status}` preserved on the outer `<span>` wrapper (StatusDot itself doesn't render role="status")
+- `isPulsing={status === 'in_progress'}` replaces `animate-spin`; StatusDot internally respects `prefers-reduced-motion: reduce`
+- Semantic colour source: `AGENT_STATUS_COLOR_TOKEN_NAMES` from `semanticColors.ts` feeds `TOKEN_TO_STATUS_DOT_VARIANT` map (`--color-success`→`success`, `--color-error`→`error`, `--color-warning`→`warning`, `--color-data-categorical-blue`→`accent`)
+
+### PoweredByBadge conversion
+- Old: bespoke `<div>/<span>` with inline styles, `text-info` colour classes, `title` attribute for tooltip
+- New: `Badge [A:Badge]` + `Tooltip [A:Tooltip]` + `Spinner [A:Spinner]` (loading state)
+- Hero variant: `Badge variant="info"` + Sparkles icon in `icon` slot; chip variant: `Badge variant="neutral"`
+- `Tooltip content={fullTooltip}` wraps Badge (replaces old `title` attribute); Tooltip works by wrapping `children`
+- `Spinner [A:Spinner]` shown while `/api/config/defaults` fetch is in flight (new `loaded` boolean state)
+
+### ReportSection conversion
+- Old: `<div className="h-full overflow-y-auto p-4">`
+- New: `Section [A:Section]` with `padding={4} variant="transparent" height="100%"`
+- `overflow-y-auto` retained as a Tailwind class (Section has no overflow prop — this is the accepted fallback per DESIGN.md rule "component props first; else Tailwind utilities backed by tokens")
+- Section `variant="transparent"` matches the original div's lack of background
+
+### Canonical Wave-4 primitives verified and established
+- `Skeleton [A:Skeleton]` — known-geometry loading shimmer; `import { Skeleton } from '@astryxdesign/core/Skeleton'`
+- `Spinner [A:Spinner]` — indeterminate short actions; uses `useMediaQuery` internally → requires `window.matchMedia` mock in jsdom tests
+- `EmptyState [A:EmptyState]` — empty/no-data states; required prop: `title: string`
+- `Banner [A:Banner]` — persistent page/section errors; required props: `status: 'info'|'warning'|'error'|'success'`, `title: ReactNode`
+- Smoke tests live in `src/components/common/__tests__/canonicalPrimitives.test.tsx`
+
+### Astryx Spinner jsdom issue
+- `Spinner` calls `useTheme` which calls `useMediaQuery` (via `useSyncExternalStore`). jsdom has no `window.matchMedia` by default → throws `TypeError: window.matchMedia is not a function`.
+- Fix: add a minimal `window.matchMedia` mock in `beforeAll` of any test that renders Spinner (or any other astryx component that uses `useMediaQuery`).
+- StatusDot, Badge, Section, EmptyState, Banner, Skeleton did NOT trigger this error in the current tests.
+
+### Test counts after task 23
+- Vitest: 18 files / 92 tests / 232 static expect() calls (added StatusBadge.test.tsx: 6/10, canonicalPrimitives.test.tsx: 4/4)
+- Playwright: 3 files / 7 tests (unchanged)
+- Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
+
+### Grep gate confirmed zero
+- `grep -rn "text-positive\|text-negative\|text-info\|text-warning" src/components/common/` → exit 1 (zero matches)
+- Colours now sourced exclusively from semanticColors.ts → astryx token → StatusDot/Badge variant

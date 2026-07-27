@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Sparkles } from 'lucide-react'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -34,43 +37,44 @@ function prettyModel(id: string): string {
 
 export default function PoweredByBadge({ variant = 'chip' }: Props) {
   const [defaults, setDefaults] = useState<Defaults | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     fetch(`${API_BASE}/api/config/defaults`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setDefaults(d))
-      .catch(() => setDefaults(null))
+      .then((d) => {
+        setDefaults(d)
+        setLoaded(true)
+      })
+      .catch(() => {
+        setDefaults(null)
+        setLoaded(true)
+      })
   }, [])
 
+  if (!loaded) return <Spinner size="sm" aria-label="Loading model information" />
   if (!defaults) return null
 
   const providerLabel = PROVIDER_LABEL[defaults.provider] ?? defaults.provider
   const deep = prettyModel(defaults.deep_think_llm)
   const quick = prettyModel(defaults.quick_think_llm)
+  const fullTooltip = `Deep: ${defaults.deep_think_llm} · Quick: ${defaults.quick_think_llm}`
 
   if (variant === 'hero') {
     return (
-      <div className="inline-flex items-center gap-2 text-[11px] font-mono text-muted border border-border-neutral rounded px-3 py-1.5 bg-surface/60">
-        <Sparkles size={12} className="shrink-0 text-info" />
-        <span>Powered by</span>
-        <span className="text-info font-bold">{providerLabel}</span>
-        <span className="text-muted/60">·</span>
-        <span className="text-fg">{deep}</span>
-        <span className="text-muted/60">+</span>
-        <span className="text-fg/80">{quick}</span>
-      </div>
+      <Tooltip content={fullTooltip}>
+        <Badge
+          variant="info"
+          icon={<Sparkles size={12} />}
+          label={`Powered by ${providerLabel} · ${deep} + ${quick}`}
+        />
+      </Tooltip>
     )
   }
 
   return (
-    <span
-      className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted"
-      title={`Deep: ${defaults.deep_think_llm} · Quick: ${defaults.quick_think_llm}`}
-    >
-      <span>Powered by</span>
-      <span className="text-info font-bold">{providerLabel}</span>
-      <span className="text-muted/60">·</span>
-      <span className="text-fg/80">{deep}</span>
-    </span>
+    <Tooltip content={fullTooltip}>
+      <Badge variant="neutral" label={`Powered by ${providerLabel} · ${deep}`} />
+    </Tooltip>
   )
 }
