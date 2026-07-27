@@ -106,7 +106,7 @@
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-26T23:18:00+00:00",
+  "updatedAt": "2026-07-27T11:09:00+00:00",
   "vitest": {
     "addedFiles": [
       {
@@ -134,6 +134,15 @@
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
         "testCount": 2,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 13,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/theme/semanticColors.test.ts",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 3,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       }
     ],
@@ -246,10 +255,10 @@
       "originalFileCount": 11
     },
     "postAdditionTotals": {
-      "fileCount": 14,
-      "totalExpectCount": 192,
+      "fileCount": 15,
+      "totalExpectCount": 205,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 75
+      "totalTestCount": 78
     },
     "totalExpectCount": 181,
     "totalSkippedTodoCount": 0,

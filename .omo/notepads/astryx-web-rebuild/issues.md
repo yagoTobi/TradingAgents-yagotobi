@@ -44,3 +44,7 @@
 
 - No blockers. DESIGN.md intentionally records two constraints rather than fixing code here: `PortfolioPage.tsx` remains oversized and backend/user `color_hex` payloads remain exempt as API data, while migrated Wave-4 styling must use Astryx tokens and the later `semanticColors.ts` module.
 - Caveat: `npx astryx build` may recommend WIP templates (Digest direct match `table`, Dashboard direct match `incident-console`). The contract resolves this by using verified-ready `table-page` for Digest and using `incident-console` only as a pattern vocabulary for Dashboard, not as a scaffold mandate.
+
+## 2026-07-27 - Task 19 semantic colour source
+
+- No blockers. Caveat: `lint:test-integrity` required the new `src/theme/semanticColors.test.ts` entry in `.omo/evidence/test-baseline-astryx-web-rebuild.json`; after recording the 3-test / 13-`expect(` delta, the gate passed with `test-integrity: PASS` and `legacy-css-vars: PASS`.
