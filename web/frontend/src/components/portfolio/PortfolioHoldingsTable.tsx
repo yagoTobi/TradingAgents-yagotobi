@@ -28,11 +28,11 @@ function SortableTh({ label, sortKey, sort, onSort, align = 'left', cls = '' }: 
   const alignCls = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : ''
   const justifyCls = align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
   return (
-    <th className={`sticky top-0 z-30 py-2 bg-bg ${alignCls} ${cls}`}>
+    <th scope="col" className={`sticky top-0 z-30 py-2 bg-bg ${alignCls} ${cls}`}>
       <button
         onClick={() => onSort(sortKey)}
         aria-label={`Sort by ${label}`}
-        className={`inline-flex items-center gap-1 uppercase tracking-wider w-full ${justifyCls} transition-colors ${active ? 'text-accent' : 'text-muted hover:text-fg'}`}
+        className={`inline-flex items-center gap-1 uppercase tracking-wider w-full ${justifyCls} transition-colors ${active ? 'text-accent' : 'text-fg hover:text-fg'}`}
       >
         {label}
         {active && (sort!.dir === 'desc' ? <ArrowDown size={11} className="shrink-0" /> : <ArrowUp size={11} className="shrink-0" />)}
@@ -64,19 +64,21 @@ export function PortfolioHoldingsTable({
   }, [])
 
   return (
-    <table className="w-full text-sm border-separate border-spacing-0">
+    <table className="w-full text-sm border-separate border-spacing-0" aria-label="Portfolio holdings">
       <thead ref={theadRef}>
         <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border-neutral text-left text-xs text-muted">
-          <th className="sticky top-0 z-30 py-2 w-6 bg-bg" />
+          {/* Decorative expand-toggle column — hidden from AT */}
+          <th scope="col" aria-hidden="true" className="sticky top-0 z-30 py-2 w-6 bg-bg" />
           <SortableTh label="Instrument" sortKey="instrument" sort={sort} onSort={onSort} cls="pr-4" />
           <SortableTh label="Class" sortKey="asset_class" sort={sort} onSort={onSort} cls="pr-4" />
           <SortableTh label="Qty" sortKey="quantity" sort={sort} onSort={onSort} align="right" cls="pr-4" />
           <SortableTh label="Avg Cost" sortKey="avg_cost_base" sort={sort} onSort={onSort} align="right" cls="pr-4" />
           <SortableTh label="Value (€)" sortKey="value" sort={sort} onSort={onSort} align="right" cls="pr-4" />
-          <th className="sticky top-0 z-30 py-2 pr-2 text-center bg-bg uppercase tracking-wider">Basis</th>
+          <th scope="col" className="sticky top-0 z-30 py-2 pr-2 text-center bg-bg uppercase tracking-wider text-fg">Basis</th>
           <SortableTh label="Weight" sortKey="weight_pct" sort={sort} onSort={onSort} align="right" cls="pr-4" />
           <SortableTh label="YTD P&L" sortKey="realized_pnl_ytd_base" sort={sort} onSort={onSort} align="right" />
-          <th className="sticky top-0 z-30 py-2 pl-4 bg-bg" />
+          {/* Actions column — hidden from AT as no sortable header text */}
+          <th scope="col" aria-label="Actions" className="sticky top-0 z-30 py-2 pl-4 bg-bg" />
         </tr>
       </thead>
       <tbody>
@@ -86,29 +88,38 @@ export function PortfolioHoldingsTable({
           const groupWeight = rows.reduce((s, p) => s + p.weight_pct, 0)
           return (
             <Fragment key={subcat.id}>
+              {/* Section header row — tr retains row semantics; interactive cell
+                  contains a button so keyboard users can collapse/expand the group */}
               <tr
-                className="cursor-pointer select-none"
-                onClick={() => onToggleSection(subcat.id)}
+                className="select-none"
                 data-testid={`section-header-${subcat.id}`}
               >
                 <td
                   colSpan={10}
-                  className="sticky z-20 py-1.5 px-3 bg-surface border-y border-border-neutral"
+                  className="sticky z-20 py-0 px-0 bg-surface border-y border-border-neutral"
                   style={{ top: headerH || 48 }}
                 >
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: subcat.color_hex }} />
+                  <button
+                    type="button"
+                    onClick={() => onToggleSection(subcat.id)}
+                    aria-expanded={!isCollapsed}
+                    aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${subcat.label} section`}
+                    className="flex items-center gap-2 w-full text-xs py-1.5 px-3 cursor-pointer bg-transparent border-0 text-left"
+                  >
+                    <span aria-hidden="true" className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: subcat.color_hex }} />
                     <span className="font-medium text-fg">{subcat.label}</span>
                     <span className="text-muted">({rows.length})</span>
                     <span className="ml-auto text-muted">
                       €{groupValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                       <span className="ml-2">{groupWeight.toFixed(1)}%</span>
                     </span>
-                    {isCollapsed
-                      ? <ChevronRight size={12} className="text-muted shrink-0" />
-                      : <ChevronDown size={12} className="text-muted shrink-0" />
-                    }
-                  </div>
+                    <span aria-hidden="true">
+                      {isCollapsed
+                        ? <ChevronRight size={12} className="text-muted shrink-0" />
+                        : <ChevronDown size={12} className="text-muted shrink-0" />
+                      }
+                    </span>
+                  </button>
                 </td>
               </tr>
 
@@ -140,7 +151,10 @@ export function PortfolioHoldingsTable({
                         {p.value?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                       </td>
                       <td className="py-2 pr-2 text-center">
-                        <span className={`text-xs px-1 rounded ${p.value_basis === 'market' ? 'bg-accent/15 text-accent' : 'bg-surface text-muted'}`}>
+                        <span
+                          aria-label={p.value_basis === 'market' ? 'Market price' : 'Cost basis'}
+                          className={`text-xs px-1 rounded ${p.value_basis === 'market' ? 'bg-accent/15 text-accent' : 'bg-surface text-muted'}`}
+                        >
                           {p.value_basis === 'market' ? 'M' : 'C'}
                         </span>
                       </td>
@@ -153,7 +167,7 @@ export function PortfolioHoldingsTable({
                         <button
                           onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
                           title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker}` : undefined}
-                          aria-label="Analyse"
+                          aria-label={`Analyse ${p.symbol}`}
                           className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
                         >
                           Analyse <ArrowRight size={12} />

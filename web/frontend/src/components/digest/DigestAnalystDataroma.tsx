@@ -23,8 +23,8 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
   return (
     <>
       {/* Analyst rolling views */}
-      <section>
-        <p className="text-xs text-secondary uppercase tracking-wider mb-3">
+      <section aria-label="Analyst rolling views">
+        <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
           Analyst rolling views
         </p>
         {analysts.length === 0 ? (
@@ -34,7 +34,9 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
             {analysts.map((a, i) => (
               <Card key={i} padding={4} data-testid="analyst-card">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-primary">{a.channel_id}</span>
+                  <span className="text-sm font-medium text-primary" data-testid="analyst-name">
+                    {a.channel_id}
+                  </span>
                   <span className="text-xs text-secondary">
                     {a.window_n} videos · {relativeTime(a.updated_at)}
                   </span>
@@ -47,8 +49,8 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
       </section>
 
       {/* Dataroma aggregates */}
-      <section>
-        <p className="text-xs text-secondary uppercase tracking-wider mb-3">
+      <section aria-label="Dataroma aggregates">
+        <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
           Dataroma aggregates
         </p>
         {dataroma.length === 0 ? (

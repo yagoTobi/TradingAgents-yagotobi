@@ -104,8 +104,8 @@ interface Props {
 
 export function DigestVideoSection({ videos, walletFilter }: Props) {
   return (
-    <section>
-      <p className="text-xs text-secondary uppercase tracking-wider mb-3">
+    <section aria-label="Per-video reports">
+      <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
         Per-video reports
         {walletFilter && (
           <> · <Badge variant="info" label="Wallet only" /></>

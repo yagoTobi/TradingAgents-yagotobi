@@ -147,7 +147,7 @@ export default function PortfolioPage() {
   const grouped = useMemo<GroupedSection[]>(() => {
     const map = new Map<number, GroupedSection>()
     for (const p of sortedPositions) {
-      const sc = p.subcategory ?? { id: 0, label: 'Unassigned', color_hex: '#6b7280' }
+      const sc = p.subcategory ?? { id: 0, label: 'Unassigned', color_hex: 'var(--color-text-secondary)' }
       if (!map.has(sc.id)) map.set(sc.id, { subcat: sc, rows: [] })
       map.get(sc.id)!.rows.push(p)
     }
@@ -204,17 +204,24 @@ export default function PortfolioPage() {
       )}
 
       {refreshError && (
-        <div className="mx-6 mt-3 px-3 py-2 bg-negative/10 border border-negative/40 text-negative text-sm rounded">
+        <div
+          role="alert"
+          className="mx-6 mt-3 px-3 py-2 bg-negative/10 border border-negative/40 text-negative text-sm rounded"
+        >
           Refresh failed: {refreshError}
         </div>
       )}
 
       <div className="flex-1 overflow-auto px-6 pb-4">
         {portfolioLoading && !portfolio && (
-          <p className="text-muted text-sm flex items-center gap-2">Loading portfolio…</p>
+          <p role="status" aria-live="polite" className="text-muted text-sm flex items-center gap-2">
+            Loading portfolio…
+          </p>
         )}
         {portfolioError && !portfolioLoading && !portfolio && (
-          <p className="text-negative text-sm">Failed to load portfolio: {portfolioError}</p>
+          <p role="alert" className="text-negative text-sm">
+            Failed to load portfolio: {portfolioError}
+          </p>
         )}
         {portfolio && (
           positions.length === 0 ? (

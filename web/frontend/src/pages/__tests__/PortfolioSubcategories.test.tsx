@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
@@ -249,15 +249,16 @@ describe('PortfolioSubcategories', () => {
     await waitFor(() => expect(screen.getByText('VANGUARD FTSE ALL-WORLD')).toBeInTheDocument())
 
     const header = screen.getByTestId('section-header-1')
+    const toggleButton = within(header).getByRole('button')
 
     // Collapse
-    fireEvent.click(header)
+    fireEvent.click(toggleButton)
     await waitFor(() =>
       expect(screen.queryByText('VANGUARD FTSE ALL-WORLD')).not.toBeInTheDocument()
     )
 
     // Re-expand
-    fireEvent.click(header)
+    fireEvent.click(toggleButton)
     await waitFor(() =>
       expect(screen.getByText('VANGUARD FTSE ALL-WORLD')).toBeInTheDocument()
     )

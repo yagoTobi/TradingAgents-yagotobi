@@ -141,12 +141,6 @@
     color: var(--color-text-primary);
   }
 
-  /* Dark-mode typography inversion — astryx owns [data-theme], so we target
-     the attribute selector directly rather than an @custom-variant.        */
-  [data-theme="dark"] .prose {
-    @apply prose-invert;
-  }
-
   /* Custom scrollbar — app-specific readability aid; tokens from astryx theme.
      Adapts to [data-theme] automatically via astryx light-dark() token values. */
   ::-webkit-scrollbar {
@@ -201,4 +195,35 @@
   .focus\:border-accent:focus { border-color: var(--color-accent); }
   .focus\:ring-accent\/20:focus { --tw-ring-color: color-mix(in srgb, var(--color-accent) 20%, transparent); }
   .focus-visible\:ring-accent:focus-visible { --tw-ring-color: var(--color-accent); }
+   /* Typography CSS variable overrides — these win over astryx-theme and
+     astryx-base normal declarations per the declared layer priority
+     (utilities > astryx-theme > astryx-base). Setting --tw-prose-body and
+     siblings here ensures the typography plugin resolves body copy to the
+     primary text token (high contrast) rather than the muted secondary token
+     that astryx-theme-neutral supplies by default. */
+  .prose {
+    --tw-prose-body: var(--color-text-primary);
+    --tw-prose-headings: var(--color-text-primary);
+    --tw-prose-bold: var(--color-text-primary);
+    --tw-prose-lead: var(--color-text-secondary);
+    --tw-prose-links: var(--color-text-accent);
+    --tw-prose-counters: var(--color-text-secondary);
+    --tw-prose-bullets: var(--color-border-emphasized);
+    --tw-prose-hr: var(--color-border);
+    --tw-prose-th-borders: var(--color-border);
+    --tw-prose-td-borders: var(--color-border);
+  }
+  /* Direct colour rule — belt-and-suspenders: guarantees WCAG AA contrast even
+     if the typography plugin's generated selector has higher specificity than
+     the --tw-prose-body variable path. Placed in @layer utilities so it beats
+     any astryx-theme or astryx-base NORMAL declaration for the same elements.
+     Uses var(--color-text-primary) which adapts automatically to [data-theme]
+     via the astryx light-dark() token system — no dark-mode duplication needed. */
+  .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6,
+  .prose p, .prose li, .prose strong, .prose em {
+    color: var(--color-text-primary);
+  }
+  [data-theme="dark"] .prose {
+    @apply prose-invert;
+  }
 }

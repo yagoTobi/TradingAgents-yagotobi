@@ -27,7 +27,7 @@ interface Props {
 
 export default function Footer({ stats, ticker }: Props) {
   return (
-    <div className="h-full flex items-center px-3 border-t border-border bg-surface overflow-x-auto">
+    <div tabIndex={0} className="h-full flex items-center px-3 border-t border-border bg-surface overflow-x-auto">
       <MetadataList orientation="horizontal" label={{ position: 'start' }}>
         <MetadataListItem label="TradingAgents">
           <Text type="code" size="2xs" color="accent">{ticker}</Text>

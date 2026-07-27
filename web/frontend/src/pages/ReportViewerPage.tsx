@@ -190,7 +190,7 @@ export default function ReportViewerPage() {
               ) : active?.kind === 'risk-debate' ? (
                 <DebateView team="risk" debate={buildRiskDebate(state)} streamDone />
               ) : activeContent ? (
-                <Section padding={6} variant="transparent" height="100%" className="overflow-y-auto">
+                <Section padding={6} height="100%" className="overflow-y-auto">
                   {active?.key === 'final_trade_decision' && card && (
                     <RecommendationCard card={card} />
                   )}

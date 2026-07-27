@@ -93,9 +93,17 @@ describe('useChartColors', () => {
   it('returns concrete color strings for every chart color key', () => {
     const colors = renderChartColors('light')
 
-    expect(Object.keys(colors).sort()).toEqual([...CHART_COLOR_KEYS].sort())
+    const namedKeys = Object.keys(colors).filter((k) => k !== 'categoricalPalette')
+    expect(namedKeys.sort()).toEqual([...CHART_COLOR_KEYS].sort())
     expect(Object.keys(CHART_COLOR_TOKEN_NAMES).sort()).toEqual([...CHART_COLOR_KEYS].sort())
     expectConcreteChartColors(colors)
+
+    expect(Array.isArray(colors.categoricalPalette)).toBe(true)
+    expect(colors.categoricalPalette.length).toBeGreaterThan(0)
+    for (const paletteColor of colors.categoricalPalette) {
+      expect(paletteColor).toMatch(CONCRETE_COLOR_PATTERN)
+      expect(paletteColor).not.toMatch(/^var\(/)
+    }
   })
 
   it('returns at least one different chart color when mode switches', () => {

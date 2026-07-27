@@ -435,7 +435,7 @@ Waves are strictly sequential (each depends on the previous being green). Within
 
 ### Wave 5 - Uniformity sweep (delete the scaffolding, enforce the invariants)
 
-- [ ] 29. Delete every transitional shim
+- [x] 29. Delete every transitional shim
   What to do: with all 5 pages migrated, remove the scaffolding that only existed to keep intermediate commits green: the `@custom-variant dark` declaration (no `dark:` utilities should remain), every `--legacy-*` CSS variable and its `[data-theme="dark"]` value block, the old `.dark`-era comments in `index.css`, and any leftover Tailwind `@theme` colour aliases that now duplicate astryx tokens. Keep only what astryx does not provide (e.g. app-specific scrollbar styling, `--font-mono` if still needed) and express those with astryx tokens where possible.
   Must NOT do: do NOT delete a shim while any consumer remains — grep first, delete second. Do NOT remove the scrollbar styling outright if it still serves readability; restyle it with tokens. Do NOT break the theme toggle.
   Parallelization: Wave 5 | Blocked by: 28 | Blocks: 30,31

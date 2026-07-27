@@ -21,7 +21,7 @@ RouterSideNavLink.displayName = 'RouterSideNavLink'
 function isActiveRoute(pathname: string, route: '/' | '/tradingagents' | '/digest'): boolean {
   if (route === '/') return pathname === '/'
   if (route === '/tradingagents') return pathname.startsWith('/tradingagents')
-  return pathname === '/digest'
+  return pathname.startsWith('/digest')
 }
 
 export default function AppShellLayout() {
@@ -83,7 +83,15 @@ export default function AppShellLayout() {
               icon={BookOpen}
               selectedIcon={BookOpen}
               isSelected={isActiveRoute(pathname, '/digest')}
-            />
+              collapsible
+            >
+              <SideNavItem
+                as={RouterSideNavLink}
+                href="/digest/sven-carlin"
+                label="Sven Carlin Research"
+                isSelected={pathname === '/digest/sven-carlin'}
+              />
+            </SideNavItem>
           </SideNavSection>
         </SideNav>
       }

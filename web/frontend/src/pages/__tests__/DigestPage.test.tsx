@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import DigestPage from '../DigestPage'
@@ -84,6 +84,7 @@ const ANALYSTS_RESPONSE = {
   items: [
     {
       channel_id: 'TechChannel',
+      channel_name: 'Tech Channel Research',
       rolling_summary: 'Consistently bullish on AI semiconductor names.',
       window_n: 5,
       updated_at: '2026-07-17T09:00:00Z',
@@ -160,7 +161,7 @@ describe('DigestPage', () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
       await waitFor(() => expect(screen.getByText('NVDA AI Bull Case')).toBeInTheDocument())
-      expect(screen.getByText('TechChannel')).toBeInTheDocument()
+      expect(within(screen.getByTestId('video-card')).getByText(/TechChannel/)).toBeInTheDocument()
     })
 
     it('renders stance chips for video tickers', async () => {
@@ -193,6 +194,35 @@ describe('DigestPage', () => {
       expect(
         screen.getByText('Consistently bullish on AI semiconductor names.'),
       ).toBeInTheDocument()
+    })
+
+    it('shows the channel_id as the analyst name label', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<DigestPage />, { wrapper: Wrapper })
+      const name = await screen.findByTestId('analyst-name')
+      expect(name).toHaveTextContent('TechChannel')
+    })
+
+    it('shows channel_id in analyst-name element', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          const u = String(url)
+          if (u.includes('/api/digest/analysts')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ANALYSTS_RESPONSE })
+          }
+          if (u.includes('/api/digest/videos')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })
+          }
+          if (u.includes('/api/digest/dataroma')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => DATAROMA_RESPONSE })
+          }
+          return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+        }),
+      )
+      render(<DigestPage />, { wrapper: Wrapper })
+      const name = await screen.findByTestId('analyst-name')
+      expect(name).toHaveTextContent('TechChannel')
     })
 
     it('renders dataroma lag note and citation link', async () => {

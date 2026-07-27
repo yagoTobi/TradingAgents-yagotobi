@@ -1,6 +1,22 @@
 import type { Rating } from '../lib/ratings'
 import type { AgentStatusValue } from '../types'
 
+// Categorical chart palette — 10 astryx data tokens used for pie/donut slice fills.
+// Use via useChartColors().categoricalPalette — do NOT copy these names as bare strings
+// into styling code; always resolve through the hook so mode switching works.
+export const CATEGORICAL_CHART_PALETTE_TOKEN_NAMES = [
+  '--color-data-categorical-blue',
+  '--color-data-categorical-orange',
+  '--color-data-categorical-purple',
+  '--color-data-categorical-green',
+  '--color-data-categorical-pink',
+  '--color-data-categorical-cyan',
+  '--color-data-categorical-red',
+  '--color-data-categorical-teal',
+  '--color-data-categorical-brown',
+  '--color-data-categorical-indigo',
+] as const satisfies readonly string[]
+
 export const SEMANTIC_COLOR_TOKEN_NAMES = {
   positive: '--color-success',
   negative: '--color-error',

@@ -5,7 +5,10 @@ import {
   useTheme as useAstryxTheme,
 } from '@astryxdesign/core/theme'
 import type { DefinedTheme, ResolveThemeTokenOptions } from '@astryxdesign/core/theme'
-import { SEMANTIC_COLOR_TOKEN_NAMES } from '../theme/semanticColors'
+import {
+  SEMANTIC_COLOR_TOKEN_NAMES,
+  CATEGORICAL_CHART_PALETTE_TOKEN_NAMES,
+} from '../theme/semanticColors'
 
 export const CHART_COLOR_TOKEN_NAMES = {
   positive: SEMANTIC_COLOR_TOKEN_NAMES.positive,
@@ -18,6 +21,7 @@ export const CHART_COLOR_TOKEN_NAMES = {
   tooltipText: '--color-text-primary',
   axisTick: '--color-text-secondary',
   referenceLine: SEMANTIC_COLOR_TOKEN_NAMES.warning,
+  unassignedCategory: '--color-text-secondary',
 } as const
 
 export const CHART_COLOR_KEYS = [
@@ -31,15 +35,16 @@ export const CHART_COLOR_KEYS = [
   'tooltipText',
   'axisTick',
   'referenceLine',
+  'unassignedCategory',
 ] as const satisfies readonly (keyof typeof CHART_COLOR_TOKEN_NAMES)[]
 
 export type ChartColorName = typeof CHART_COLOR_KEYS[number]
 export type ChartColorTokenName = typeof CHART_COLOR_TOKEN_NAMES[ChartColorName]
-export type ChartColors = Readonly<Record<ChartColorName, string>>
+export type ChartColors = Readonly<Record<ChartColorName, string> & { categoricalPalette: readonly string[] }>
 
 function resolveChartColor(
   theme: DefinedTheme | null | undefined,
-  name: ChartColorTokenName,
+  name: ChartColorTokenName | string,
   options: ResolveThemeTokenOptions,
 ): string {
   return resolveThemeToken(theme, name, options)
@@ -48,7 +53,7 @@ function resolveChartColor(
 function resolveChartColors(
   theme: DefinedTheme | null | undefined,
   options: ResolveThemeTokenOptions,
-): ChartColors {
+): Omit<ChartColors, 'categoricalPalette'> {
   return {
     positive: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.positive, options),
     negative: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.negative, options),
@@ -60,6 +65,7 @@ function resolveChartColors(
     tooltipText: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.tooltipText, options),
     axisTick: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.axisTick, options),
     referenceLine: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.referenceLine, options),
+    unassignedCategory: resolveChartColor(theme, CHART_COLOR_TOKEN_NAMES.unassignedCategory, options),
   }
 }
 
@@ -68,7 +74,12 @@ export function useChartColors(): ChartColors {
   const { mode } = useAstryxTheme()
 
   return useMemo(
-    () => resolveChartColors(astryxThemeContext?.theme, { mode }),
+    () => ({
+      ...resolveChartColors(astryxThemeContext?.theme, { mode }),
+      categoricalPalette: CATEGORICAL_CHART_PALETTE_TOKEN_NAMES.map(
+        (name) => resolveThemeToken(astryxThemeContext?.theme, name, { mode }),
+      ),
+    }),
     [astryxThemeContext?.theme, mode],
   )
 }

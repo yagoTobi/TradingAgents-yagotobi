@@ -138,7 +138,9 @@ describe('PortfolioChart', () => {
     stubFetch()
     const { container } = render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
-    const theadRow = container.querySelector('thead tr')!
+    const holdingsTable = container.querySelector('table[aria-label="Portfolio holdings"]')!
+    expect(holdingsTable).not.toBeNull()
+    const theadRow = holdingsTable.querySelector('thead tr')!
     expect(theadRow).not.toBeNull()
     expect(theadRow.className).toContain('sticky')
     expect(theadRow.className).toContain('top-0')

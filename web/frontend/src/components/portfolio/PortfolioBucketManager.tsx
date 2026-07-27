@@ -2,6 +2,7 @@
 // Manages its own editing state; calls onRefresh() after successful mutations.
 
 import { useState } from 'react'
+import { useChartColors } from '../../hooks/useChartColors'
 import type { SubcatBucket } from './portfolioTypes'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -12,9 +13,11 @@ interface Props {
 }
 
 export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
+  const chartColors = useChartColors()
+  const defaultBucketColor = chartColors.categoricalPalette[0] ?? ''
   const [editingBucket, setEditingBucket] = useState<{ id: number; label: string; color_hex: string } | null>(null)
   const [newBucketLabel, setNewBucketLabel] = useState('')
-  const [newBucketColor, setNewBucketColor] = useState('#3b82f6')
+  const [newBucketColor, setNewBucketColor] = useState(defaultBucketColor)
   const [manageError, setManageError] = useState<string | null>(null)
 
   async function handleCreate() {
@@ -29,7 +32,7 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
       if (r.status === 409) { setManageError('A bucket with that name already exists'); return }
       if (!r.ok) throw new Error(`${r.status}`)
       setNewBucketLabel('')
-      setNewBucketColor('#3b82f6')
+      setNewBucketColor(defaultBucketColor)
       await onRefresh()
     } catch (e) {
       if (!(e instanceof Error && e.message === '409')) setManageError('Could not create bucket')
