@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lint:legacy-css-vars": "node scripts/check-legacy-css-vars.mjs",
+    "lint:uniformity": "node scripts/check-uniformity.mjs",
     "lint:test-integrity": "node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs"
   },
   "dependencies": {
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@astryxdesign/cli": "0.1.8",
+    "@axe-core/playwright": "^4.12.1",
     "@playwright/test": "1.61.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
