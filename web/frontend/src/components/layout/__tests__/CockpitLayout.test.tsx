@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../../context/ThemeContext'
-import CockpitLayout from '../CockpitLayout'
+import AppShellLayout from '../AppShellLayout'
 
 beforeEach(() => {
   localStorage.clear()
@@ -29,29 +29,34 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, Outlet: () => <div data-testid="outlet" /> }
 })
 
-function Wrapper({ children }: { children: React.ReactNode }) {
+function Wrapper({ children, initialEntry = '/' }: { children: React.ReactNode; initialEntry?: string }) {
   return (
     <ThemeProvider>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
     </ThemeProvider>
   )
 }
 
-describe('CockpitLayout', () => {
-  it('renders 3 nav links', () => {
-    render(<CockpitLayout />, { wrapper: Wrapper })
+describe('AppShellLayout', () => {
+  it('renders 3 nav links and marks the current route active', () => {
+    expect.assertions(4)
+    render(<AppShellLayout />, {
+      wrapper: ({ children }) => <Wrapper initialEntry="/digest">{children}</Wrapper>,
+    })
+
     expect(screen.getByRole('link', { name: /portfolio/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /tradingagents/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /digest/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^tradingagents$/i }).some((link) => link.getAttribute('href') === '/tradingagents')).toBe(true)
+    expect(screen.getByRole('link', { name: /analyst digest/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /analyst digest/i, current: 'page' })).toBeInTheDocument()
   })
 
   it('renders theme toggle button', () => {
-    render(<CockpitLayout />, { wrapper: Wrapper })
+    render(<AppShellLayout />, { wrapper: Wrapper })
     expect(screen.getByRole('button', { name: /toggle theme/i })).toBeInTheDocument()
   })
 
   it('renders outlet', () => {
-    render(<CockpitLayout />, { wrapper: Wrapper })
+    render(<AppShellLayout />, { wrapper: Wrapper })
     expect(screen.getByTestId('outlet')).toBeInTheDocument()
   })
 })

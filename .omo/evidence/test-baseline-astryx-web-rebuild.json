@@ -29,6 +29,18 @@
       "cwd": "web/frontend",
       "exitCode": 0,
       "purpose": "Validate reusable test-integrity gate after recording the MarkdownRenderer regression test file"
+    },
+    {
+      "command": "npm run test -- CockpitLayout",
+      "cwd": "web/frontend",
+      "exitCode": 0,
+      "purpose": "Validate rewritten AppShellLayout shell behavior test before updating its static assertion count"
+    },
+    {
+      "command": "npm run test:e2e",
+      "cwd": "web/frontend",
+      "exitCode": 0,
+      "purpose": "Validate app-shell Playwright route coverage before recording the new e2e spec"
     }
   ],
   "createdAt": "2026-07-26T16:12:58.352000+00:00",
@@ -39,9 +51,24 @@
     "preExistingFilesMustMatchBaseline": true
   },
   "playwrightStatic": {
-    "fileCount": 2,
+    "fileCount": 3,
     "fileDiscovery": "static glob e2e/**/*.spec.ts because vitest.config.ts excludes e2e/**",
     "files": [
+      {
+        "bannedModifierCount": 0,
+        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+        "bannedModifiers": {
+          "test.fixme": 0,
+          "test.only": 0,
+          "test.skip": 0,
+          "test.todo": 0
+        },
+        "expectCount": 7,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+        "file": "e2e/app-shell.spec.ts",
+        "testCount": 1,
+        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+      },
       {
         "bannedModifierCount": 0,
         "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only",
@@ -79,6 +106,18 @@
           "bannedModifiers": {
             "test.fixme": 0,
             "test.only": 0,
+            "test.skip": 0,
+            "test.todo": 0
+          },
+          "expectCount": 7,
+          "file": "e2e/app-shell.spec.ts",
+          "testCount": 1
+        },
+        {
+          "bannedModifierCount": 0,
+          "bannedModifiers": {
+            "test.fixme": 0,
+            "test.only": 0,
             "test.skip": 0
           },
           "expectCount": 23,
@@ -101,12 +140,12 @@
       "mismatches": []
     },
     "totalBannedModifierCount": 0,
-    "totalExpectCount": 36,
-    "totalTestCount": 6
+    "totalExpectCount": 43,
+    "totalTestCount": 7
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-27T11:19:00+00:00",
+  "updatedAt": "2026-07-27T11:50:00+00:00",
   "vitest": {
     "addedFiles": [
       {
@@ -168,7 +207,7 @@
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
-        "expectCount": 5,
+        "expectCount": 6,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/components/layout/__tests__/CockpitLayout.test.tsx",
         "skippedTodoCount": 0,
@@ -265,11 +304,11 @@
     },
     "postAdditionTotals": {
       "fileCount": 16,
-      "totalExpectCount": 217,
+      "totalExpectCount": 218,
       "totalSkippedTodoCount": 0,
       "totalTestCount": 82
     },
-    "totalExpectCount": 181,
+    "totalExpectCount": 182,
     "totalSkippedTodoCount": 0,
     "totalTestCount": 71
   }

@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
-import CockpitLayout from './components/layout/CockpitLayout'
+import AppShellLayout from './components/layout/AppShellLayout'
 import PortfolioPage from './pages/PortfolioPage'
 import DigestPage from './pages/DigestPage'
 import SetupPage from './pages/SetupPage'
@@ -25,7 +25,7 @@ export default function App() {
       }}
     >
       <Routes>
-        <Route element={<CockpitLayout />}>
+        <Route element={<AppShellLayout />}>
           {/* Portfolio — default landing */}
           <Route path="/" element={<PortfolioPage />} />
 
