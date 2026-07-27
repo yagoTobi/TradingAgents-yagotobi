@@ -312,12 +312,12 @@
                 "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
             },
             {
-                "expectCount": 37,
+                "expectCount": 40,
                 "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
                 "file": "src/pages/__tests__/DigestPage.test.tsx",
                 "skippedTodoCount": 0,
                 "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-                "testCount": 15,
+                "testCount": 16,
                 "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
             },
             {
@@ -391,9 +391,9 @@
         },
         "postAdditionTotals": {
             "fileCount": 20,
-            "totalExpectCount": 255,
+            "totalExpectCount": 258,
             "totalSkippedTodoCount": 0,
-            "totalTestCount": 96
+            "totalTestCount": 97
         },
         "totalExpectCount": 182,
         "totalSkippedTodoCount": 0,

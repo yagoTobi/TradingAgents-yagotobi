@@ -289,6 +289,7 @@ Derivation method: each page and its production child components were read in fu
 | Dataroma investor/summary | `src/pages/DigestPage.tsx:479-510` | Dataroma aggregates | `List [A:List]` | Rows in section | Summary wraps | Investor and summary visible. |
 | Dataroma lag note | `src/pages/DigestPage.tsx:488-495` | Dataroma aggregates | `Badge [A:Badge]` | Row right | Wrap before source link | Test `lag-note` survives. |
 | Dataroma source link | `src/pages/DigestPage.tsx:496-506` | Dataroma aggregates | `Link [A:Link]` | Row right after lag | Moves to row footer on mobile | Test `dataroma-citation` href survives. |
+| VideoEmbed component (folded in) | `src/components/digest/DigestVideoEmbed.tsx:1-63` | Video media slot | `Link [A:Link]` (URL fallback); native `<button>` for thumbnail overlay (no astryx component maps to a full-area clickable overlay); `Card [A:Card]` media slot in VideoCard | Thumbnail renders before play; iframe renders after click | Aspect ratio retained | `data-testid="video-embed"` survives; `<img src>` contains `video_id`; test `renders video embed thumbnail with src containing the video_id` passes. |
 | Test-proven behavior fixtures | `src/pages/__tests__/DigestPage.test.tsx:148-397` | Regression contract | `Section [A:Section]` | Applies across page | Tests remain read-only | Existing behavior tests continue to pass. |
 
 ### PortfolioPage inventory — 62 rows

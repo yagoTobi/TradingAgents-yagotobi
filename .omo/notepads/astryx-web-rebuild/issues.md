@@ -71,4 +71,22 @@
 - **dark: grep result for this todo**: `grep -rn "dark:" src/pages/ReportViewerPage.tsx src/components/report/` returns 1 match — a comment in `DebateView.tsx:41` from todo 25 (`// Token-backed colour utilities — no dark: variants; astryx resolves per data-theme`). This is a code comment explaining the absence of dark: utilities, not an actual dark: class. Files modified in this todo have zero dark: matches. `RecommendationCard.tsx` exempt (todo 28).
 - **QA mocked (no live backend)**: No LLM API keys available. All API calls mocked via `page.route()` in the Playwright e2e spec. Mock shapes match `router_reports.py` response contract exactly.
 
+## 2026-07-27 - Task 27 BLOCKED pending user decision
+
+- Todo 27 (DigestPage redesign) cannot start. Per the plan's own explicit guardrail (Must-NOT-have section, "DIRTY WORKTREE"), `web/frontend/src/pages/DigestPage.tsx` (+63 lines, a `VideoEmbed` component + optional `VideoItem.url`) and `web/frontend/src/pages/__tests__/DigestPage.test.tsx` (+10 lines, a test asserting `[data-testid="video-embed"]` renders an `<img>` whose `src` contains the video id) carry pre-existing UNCOMMITTED user work that this todo's redesign would directly touch.
+- The orchestrator asked the user (2026-07-27) to choose one of: (1) commit the VideoEmbed work now as its own commit before the redesign proceeds and must carry it forward, (2) stash it and redesign without it (user reapplies afterward), or (3) fold it in — treat VideoEmbed as an existing DigestPage feature for the redesign subagent to build an astryx-composed equivalent of, in the same commit.
+- Checkbox marked `- [~]` (blocked) in `.omo/plans/astryx-web-rebuild.md` pending the user's answer. Todo 27 blocks todo 28, which blocks all of Wave 5 (29,30,31) — so ALL remaining implementation work is transitively blocked on this single decision. No independent work remains to make progress on in the meantime.
+- MUST NEVER `git checkout --`, `git restore`, `git stash drop`, `git reset --hard`, or otherwise overwrite these two files while awaiting the answer — they remain untouched.
+
+## 2026-07-27 - Task 27 DigestPage redesign (unblocked — fold-in)
+
+- No blockers. User chose option 3 (fold in): VideoEmbed treated as an existing feature, first committed in this redesign commit.
+- `Timestamp` from `@astryxdesign/core/Timestamp` internally imports `@astryxdesign/core/dist/Tooltip/Tooltip` without `.js` extension, which fails in Node/jsdom ESM resolution. Fix: replace `Timestamp` with a local `relativeTime(iso: string): string` helper in both `DigestVideoSection.tsx` and `DigestAnalystDataroma.tsx`. `Timestamp` works in the Vite browser build; the issue is jsdom-only.
+- e2e theme toggle probe: `[class*="dark:bg-neutral-800"]` element was removed with the `dark:` utilities. Swapped to `data-testid="video-card"` (on astryx `Card` which forwards `...props`). The `getComputedStyle().backgroundColor` before/after pattern works because `Card` uses `bg-surface` backed by CSS custom properties that change with `data-theme`. Expect count stays at 23 — the swap only changes locator/waitForFunction args, not `expect(` calls.
+- All astryx components (`Badge`, `Button`, `Card`, `Banner`, `EmptyState`, `Link`) confirmed to spread `...props` onto their root DOM element, so `data-testid` works directly without wrapper divs for most cases.
+- `Badge label: ReactNode` allows JSX as value: wallet indicator implemented as `<span data-testid="wallet-badge">` inside Badge label JSX. Tests find both `ticker-chip` (on Badge) and `wallet-badge` (on inner span) independently.
+- `Button` has no `isSelected`/`pressed` prop. Wallet filter toggle uses `variant` switching: `secondary` when active, `ghost` when inactive.
+- Module LOC gate: DigestPage.tsx 175 LOC, DigestVideoSection.tsx 127 LOC, DigestAnalystDataroma.tsx 90 LOC, DigestVideoEmbed.tsx 63 LOC, digestTypes.ts 57 LOC — all under 250 pure LOC.
+- Screenshot capture: absolute path in spec avoids ESM `__dirname`/`path.resolve` ambiguity.
+
 (End of file - all lines shown)

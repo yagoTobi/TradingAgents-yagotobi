@@ -198,8 +198,7 @@ test('wallet filter refetches with wallet_relevant=true and narrows the list', a
 
 test('theme toggle switches between light and dark', async ({ page }) => {
   const html = page.locator('html')
-  const darkUtilitySelector = '[class*="dark:bg-neutral-800"]'
-  const darkUtilityProbe = page.locator(darkUtilitySelector).first()
+  const darkUtilityProbe = page.getByTestId('video-card').first()
   await darkUtilityProbe.waitFor({ state: 'visible' })
   await expect(html).toHaveAttribute('data-theme', 'light')
   const lightBackground = await darkUtilityProbe.evaluate((element) => getComputedStyle(element).backgroundColor)
@@ -208,11 +207,11 @@ test('theme toggle switches between light and dark', async ({ page }) => {
   await toggle.click()
   await expect(html).toHaveAttribute('data-theme', 'dark')
   await page.waitForFunction(
-    ({ selector, expectedDifferentFrom }) => {
-      const element = document.querySelector(selector)
+    (expectedDifferentFrom) => {
+      const element = document.querySelector('[data-testid="video-card"]')
       return element !== null && getComputedStyle(element).backgroundColor !== expectedDifferentFrom
     },
-    { selector: darkUtilitySelector, expectedDifferentFrom: lightBackground },
+    lightBackground,
     { timeout: 5000 },
   )
 

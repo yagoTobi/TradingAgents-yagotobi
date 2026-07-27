@@ -383,3 +383,32 @@ The heading `<h4>AAPL</h4>` and the footer text `Saved · AAPL · 2024-01-15` bo
 - Vitest: 21 files / 98 tests (added ReportViewerPage.test.tsx: 2 tests / 15 expects)
 - Playwright: 5 files / 13 tests (added report-viewer.spec.ts: 3 tests / 13 expects)
 - Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
+
+## 2026-07-27 - Task 27 DigestPage redesign (VideoEmbed fold-in)
+
+### Module split
+- `src/pages/DigestPage.tsx`: 175 LOC — orchestrator (state, fetch, layout, Banner feedback)
+- `src/components/digest/DigestVideoEmbed.tsx`: 63 LOC — VideoEmbed component (Link fallback + thumbnail→iframe play)
+- `src/components/digest/DigestVideoSection.tsx`: 127 LOC — TickerChip, VideoCard, video grid + empty state
+- `src/components/digest/DigestAnalystDataroma.tsx`: 90 LOC — analyst rolling views + dataroma sections
+- `src/components/digest/digestTypes.ts`: 57 LOC — shared interfaces (VideoItem, TickerTag, AnalystItem, DataromaItem, PullResult)
+
+### Timestamp jsdom resolution failure
+- `Timestamp [A:Timestamp]` internally imports `dist/Tooltip/Tooltip` (without `.js` extension) which fails in Node/jsdom ESM module resolution with `ERR_MODULE_NOT_FOUND`. The file exists but bare imports require extensions in ESM.
+- Fix: replace `<Timestamp>` with a local `relativeTime(iso)` helper function in both `DigestVideoSection.tsx` and `DigestAnalystDataroma.tsx`. Timestamp works fine in the Vite browser build. This is a jsdom-only resolution caveat, not a runtime bug.
+
+### astryx component prop forwarding confirmed
+- All used components (`Badge`, `Button`, `Card`, `Banner`, `EmptyState`, `Link`) spread `...props` onto their root DOM element, so `data-testid` passes through directly without wrapper divs.
+- `Badge label: ReactNode` allows JSX: `<Badge label={<>{ticker}{held && <span data-testid="wallet-badge"> · {symbol}</span>}</>}/>` — both `ticker-chip` (on Badge) and `wallet-badge` (on inner span) are independently queryable.
+
+### Button has no isSelected/pressed prop
+- `Button` variant API: `'primary' | 'secondary' | 'ghost' | 'destructive'`. No toggle state. Wallet filter uses `variant={walletFilter ? 'secondary' : 'ghost'}` for visual active/inactive state.
+
+### e2e theme probe swap
+- Removed `[class*="dark:bg-neutral-800"]` selector (no longer in DOM after dark: removal).
+- New probe: `page.getByTestId('video-card').first()` — astryx `Card` uses `bg-surface` from CSS custom properties that change with `data-theme`. Same getComputedStyle before/after pattern. Expect count stays at 23.
+
+### Test counts after task 27
+- Vitest: 21 files / 99 tests (DigestPage.test.tsx: 15→16 tests, 37→40 expects — added empty-state test)
+- Playwright: 5 files / 13 tests (digest.spec.ts unchanged at 4 tests / 23 expects)
+- Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`

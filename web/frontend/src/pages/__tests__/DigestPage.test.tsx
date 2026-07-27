@@ -246,6 +246,16 @@ describe('DigestPage', () => {
       await waitFor(() => expect(screen.getByTestId('partial-badge')).toBeInTheDocument())
     })
 
+    it('renders video embed thumbnail with src containing the video_id', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<DigestPage />, { wrapper: Wrapper })
+      await waitFor(() => expect(screen.getByTestId('video-embed')).toBeInTheDocument())
+      const embed = screen.getByTestId('video-embed')
+      const img = embed.querySelector('img')
+      expect(img).not.toBeNull()
+      expect(img?.getAttribute('src')).toContain('vid1')
+    })
+
     it('shows summary-error when overall_stance is error', async () => {
       const errorFetch = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
         const u = String(url)
@@ -349,6 +359,28 @@ describe('DigestPage', () => {
         const urls = mockFetch.mock.calls.map((c: unknown[]) => String(c[0]))
         expect(urls.some((u) => u.includes('wallet_relevant=true'))).toBe(true)
       })
+    })
+  })
+
+  // ── (e) Empty state ───────────────────────────────────────────────────────
+  describe('empty state', () => {
+    it('renders EmptyState for each section when all digest data is empty', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          const u = String(url)
+          if (u.includes('/api/digest/videos'))   return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          if (u.includes('/api/digest/analysts'))  return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          if (u.includes('/api/digest/dataroma'))  return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          return Promise.reject(new Error(`Unhandled: ${url}`))
+        }),
+      )
+      render(<DigestPage />, { wrapper: Wrapper })
+      await waitFor(() =>
+        expect(screen.getByText('No video reports yet.')).toBeInTheDocument(),
+      )
+      expect(screen.getByText('No analyst summaries yet.')).toBeInTheDocument()
+      expect(screen.getByText('No Dataroma data yet.')).toBeInTheDocument()
     })
   })
 
