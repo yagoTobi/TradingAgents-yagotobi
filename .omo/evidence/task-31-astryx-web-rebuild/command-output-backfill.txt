@@ -1,0 +1,27 @@
+Backfilled by orchestrator after F1 audit flagged task-31's evidence directory as
+containing 10 real axe JSON reports but no captured build/test/e2e terminal
+output for the todo's full acceptance criteria. Captured against HEAD f13c062
+(post the todo-30/31 fix-forward work and the subsequent legacy-CSS-var fix in
+commit 5cd9eea, so this reflects the truly final state).
+
+$ cd web/frontend && npm run build
+✓ built in 4-5s, exit 0
+
+$ npm run test
+ Test Files  21 passed (21)
+      Tests  101 passed (101)
+
+$ npm run test:e2e
+Running 33 tests using 1 worker
+  ... (all 10 axe scans, 6 keyboard-nav, focus-indicator, StatusBadge, 2 reduced-motion checks among them) ...
+  33 passed (23.7s)
+EXIT_E2E=0
+
+The 10 axe JSON reports already present in this directory
+(portfolio/setup/dashboard/report-viewer/digest × light/dark) were freshly
+regenerated in commit f13c062 immediately after the legacy-CSS-var token rename
+(commit 5cd9eea) to keep them current with the final tree.
+
+Full raw combined build+test+e2e log captured in the same session at
+/tmp/full-verify.txt (ephemeral local path, summarized here for the permanent
+record).

@@ -1,0 +1,19 @@
+Backfilled by orchestrator after F1 audit flagged task-26's existing SUMMARY.md
+as a summary table with no raw terminal output. Captured against HEAD f13c062.
+
+$ cd web/frontend && npx vitest run ReportViewerPage.test.tsx
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Duration  1.92s (transform 174ms, setup 99ms, import 735ms, tests 219ms, environment 758ms)
+
+$ npx playwright test e2e/report-viewer.spec.ts
+  ✓ ReportViewerPage QA HAPPY › light mode — three outline clicks, GFM table and hljs code present (327ms)
+  ✓ ReportViewerPage QA HAPPY › dark mode — outline activates sections and report renders (321ms)
+  ✓ ReportViewerPage QA FAILURE (malformed table resilience) › renders remaining report content when markdown contains a malformed table (272ms)
+  3 passed
+
+$ grep -c "dark:" src/pages/ReportViewerPage.tsx
+0
+
+Full-suite context (same HEAD): npm run build exit 0; npm run test 101/101 passed
+(21 files); npm run test:e2e 33/33 passed.

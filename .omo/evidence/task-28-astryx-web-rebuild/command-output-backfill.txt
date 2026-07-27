@@ -1,0 +1,23 @@
+Backfilled by orchestrator after F1 audit flagged task-28's existing SUMMARY.md
+as a summary table only, with claimed screenshots that turned out not to exist
+on disk at the time (already caught and disclosed in ledger.jsonl task-28 entry).
+Captured against HEAD f13c062.
+
+$ cd web/frontend && npx vitest run PortfolioChart.test.tsx PortfolioPageStates.test.tsx \
+    PortfolioSparkline.test.tsx PortfolioEnrichment.test.tsx \
+    PortfolioSubcategories.test.tsx PortfolioPage.test.tsx
+ Test Files  6 passed (6)
+      Tests  42 passed (42)
+   Duration  3.92s (transform 1.30s, setup 1.54s, import 5.28s, tests 3.33s, environment 10.36s)
+
+$ grep -rn "dark:" src/pages/PortfolioPage.tsx src/components/portfolio/ src/components/report/RecommendationCard.tsx
+(no matches, exit 1)
+
+Full-suite context (same HEAD): npm run build exit 0; npm run test 101/101 passed
+(21 files); npm run test:e2e 33/33 passed.
+
+This duplicates the independent re-verification already recorded in
+.omo/start-work/ledger.jsonl (task 28 entry, verdict "confirmed-with-findings"),
+which additionally re-ran the full build/test/e2e suite live at that time and
+documented the missing-screenshot finding plus the hardcoded-hex finding that
+was later fixed under todo 30.

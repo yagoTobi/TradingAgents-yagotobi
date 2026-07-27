@@ -429,3 +429,14 @@ test:e2e: PASS (6 tests)
 lint:test-integrity: PASS
 legacy-css-vars: PASS
 ```
+
+---
+Orchestrator note (post-hoc, added after F1 audit finding F1-4):
+Actual implementation commit is `fab108a refactor(web): namespace legacy CSS
+variables` (plus follow-up fix/doc commits `8df0dea`, `2c00edd`, `8dce97e`).
+This does not exactly match the plan's suggested subject
+`refactor(web): namespace legacy CSS variables to avoid astryx token collision`.
+Functional acceptance criteria for this todo were independently confirmed
+correct by F1's worktree spot-checks; the commit-message text mismatch is
+accepted as a non-fixable historical deviation per the "never amend an
+existing commit" hard rule.

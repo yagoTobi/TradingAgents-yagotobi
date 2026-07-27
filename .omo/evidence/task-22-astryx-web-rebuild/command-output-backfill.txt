@@ -1,0 +1,28 @@
+Backfilled by orchestrator (independent of original implementer) after F1 audit
+flagged task-22's existing evidence as prose/summary-only for core gates.
+Captured against current HEAD f13c062 (2026-07-27 23:28 UTC+1).
+
+$ cd web/frontend && npx vitest run routes.test.tsx
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Duration  2.84s (transform 456ms, setup 155ms, import 1.65s, tests 32ms, environment 873ms)
+
+$ npx playwright test e2e/app-shell.spec.ts
+Running 1 test using 1 worker
+  ✓  1 [chromium] › e2e/app-shell.spec.ts:43:1 › renders all frozen app routes and legacy redirects inside the shell (677ms)
+  1 passed (11.4s)
+
+$ grep -c "dark:" src/App.tsx src/components/layout/AppShellLayout.tsx
+src/App.tsx:0
+src/components/layout/AppShellLayout.tsx:0
+
+Full-suite context (same HEAD): npm run build exit 0; npm run test 101/101 passed
+(21 files); npm run test:e2e 33/33 passed. See /tmp/full-verify.txt captured in the
+same session for the complete raw log (also summarized in F1's report).
+
+Note: this todo's original commit `6d2c8e1 refactor(web): replace custom shell with
+astryx AppShell` does not exactly match the plan's suggested subject
+`feat(web): rebuild app shell on astryx AppShell and SideNav` (F1-5). Functional
+work and acceptance criteria are verified correct above; the commit-message text
+mismatch is accepted as a non-fixable historical deviation per the "never amend an
+existing commit" hard rule.
