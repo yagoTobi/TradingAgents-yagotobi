@@ -412,3 +412,41 @@ The heading `<h4>AAPL</h4>` and the footer text `Saved · AAPL · 2024-01-15` bo
 - Vitest: 21 files / 99 tests (DigestPage.test.tsx: 15→16 tests, 37→40 expects — added empty-state test)
 - Playwright: 5 files / 13 tests (digest.spec.ts unchanged at 4 tests / 23 expects)
 - Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`
+
+## 2026-07-27 - Task 28 PortfolioPage split + RecommendationCard restyle
+
+### Module split (9 files, all ≤250 pure LOC)
+- `src/pages/PortfolioPage.tsx`: 249 pure LOC — orchestrator only; all CRUD handlers, sorted/grouped useMemos, compareBy/relativeTime now imported from portfolioTypes.ts
+- `src/components/portfolio/portfolioTypes.ts`: 136 LOC — all interfaces (Position, Lot, SubcatBucket, PortfolioData, etc.) PLUS exported `compareBy` and `relativeTime` utility functions moved here
+- `src/components/portfolio/PortfolioAllocation.tsx`: 101 LOC — donut chart + legend; uses `useChartColors()` for pie stroke + tooltip (replaces PIE_STROKE_COLORS)
+- `src/components/portfolio/PortfolioHoldingsTable.tsx`: 181 LOC — native `<table>` grouped by subcategory (table-grouped pattern, see below)
+- `src/components/portfolio/PortfolioHoldingDetail.tsx`: 155 LOC — sparkline + lot table + `<select>` subcategory; manages own assigning/assignError state
+- `src/components/portfolio/PortfolioSparkline.tsx`: 137 LOC — recharts sparkline; uses `useChartColors()` for line/tooltip/axes/reference lines (replaces SNAPSHOT_COLORS)
+- `src/components/portfolio/PortfolioBucketManager.tsx`: 152 LOC — bucket CRUD panel; manages own editingBucket/newBucketLabel/manageError state
+- `src/components/report/RecommendationCard.tsx`: 246 LOC — restyled; PriceLevelBar extracted; no `var(--legacy-*)` references remain
+- `src/components/report/PriceLevelBar.tsx`: 86 LOC — extracted SVG; uses `useChartColors()` for all design-choice mark colours; exports `PriceLevels` interface (avoids circular dep with RecommendationCard)
+
+### table-grouped pattern vs native `<table>`
+- `PortfolioChart.test.tsx:141-143` explicitly asserts `container.querySelector('thead tr')` has Tailwind `sticky` and `top-0` as className substrings. Astryx `Table [A:Table]` manages its own column header row and does not expose these class names on the `<tr>`. **Decision: use native `<table>` HTML** for the holdings table to preserve test-contract. The table-grouped PATTERN (collapsible group headers, subtotals, chevron, data-testid="section-header-{id}") is implemented with native HTML + Tailwind.
+- The astryx `table-grouped` template's core technique — a `<TableCell colSpan={n}>` group header row with `backgroundColor: var(--color-background-muted)` — is replicated with native `<td colSpan={10}>` and `className="bg-surface"`.
+
+### useChartColors() first wire-in
+- This is the FIRST todo that wires `useChartColors()` into recharts components. Prior todos 12+14 used `PIE_STROKE_COLORS[effectiveTheme]` / `SNAPSHOT_COLORS[effectiveTheme]` (concrete hex by theme key). After this todo both maps are deleted; `chartColors.allocationStroke`, `chartColors.positive/negative`, `chartColors.tooltipBackground` etc. replace them.
+- In Vitest tests without `<Theme>` context: `useAstryxTheme()` returns `{ mode: 'system' }`, `resolveThemeToken(undefined, tokenName, { mode })` returns a non-`var(` string (empty string or token name) — either way the `PortfolioChart.test.tsx` concrete-colour assertion (`/^var\(/.test(value)` must be false) STILL PASSES because neither empty string nor token name starts with `var(`.
+
+### PriceLevelBar circular-dep resolution
+- PriceLevelBar.tsx defines and exports `PriceLevels` interface. RecommendationCard imports `PriceLevels` from `./PriceLevelBar` (no circular dep). RecommendationCard re-exports it as `export type { PriceLevels }` for external consumers that previously imported from RecommendationCard.
+
+### Assign error scoped to detail row
+- `assigningKey/assignError/assignErrorKey` removed from PortfolioPage state; each `PortfolioHoldingDetail` instance manages its own `assigning`/`assignError` state. `onAssign(key, id)` in PortfolioPage just does the fetch and throws on error; the detail component catches and sets local error. Test `detail.textContent.contains('Could not assign subcategory')` passes because the error text renders inside `data-testid="detail-{symbol}"`.
+
+### PortfolioBucketManager self-contained state
+- editingBucket, newBucketLabel, newBucketColor, manageError are all PortfolioBucketManager-local state. Page passes `onRefresh: () => Promise<void>` which calls `refreshTaxonomy() + fetchPortfolio()`. This keeps PortfolioPage.tsx under 250 LOC while preserving all bucket CRUD tests.
+
+### native `<select>` for subcategory assignment
+- `Selector [A:Selector]` was NOT used for subcategory assignment because `PortfolioSubcategories.test.tsx` queries `getByRole('combobox')` which maps to native `<select>`. Astryx Selector does not render as a native `<select>`. Native `<select>` preserved.
+
+### Test counts after task 28
+- Vitest: 21 files / 99 tests — UNCHANGED (no new test files; all existing pass)
+- Playwright: 5 files / 13 tests — UNCHANGED
+- Baseline unchanged (no manifest update needed — all existing counts maintained)

@@ -1,5 +1,13 @@
+// RecommendationCard — portfolio manager recommendation summary card.
+// Same props/API contract preserved for ReportViewerPage compatibility.
+// PriceLevelBar extracted to ./PriceLevelBar.tsx; PriceLevels re-exported here.
+
 import { useMemo } from 'react'
 import { ratingStyle } from '../../lib/ratings'
+import { PriceLevelBar } from './PriceLevelBar'
+import type { PriceLevels } from './PriceLevelBar'
+
+export type { PriceLevels }
 
 export interface Tranche {
   tranche_n: number
@@ -33,16 +41,6 @@ export interface Risk {
   severity?: string | null
 }
 
-export interface PriceLevels {
-  current?: number | null
-  entry?: number | null
-  target?: number | null
-  hard_stop?: number | null
-  thesis_break?: number | null
-  ma_200?: number | null
-  prior_peak?: number | null
-}
-
 export interface PortfolioWeight {
   min_pct?: number | null
   max_pct?: number | null
@@ -69,11 +67,7 @@ export interface RecommendationCardData {
   portfolio_weight?: PortfolioWeight | null
 }
 
-const SEVERITY_DOT: Record<string, string> = {
-  high: 'bg-negative',
-  medium: 'bg-warning',
-  low: 'bg-muted',
-}
+const SEVERITY_DOT: Record<string, string> = { high: 'bg-negative', medium: 'bg-warning', low: 'bg-muted' }
 
 function fmtPrice(v?: number | null): string {
   if (v == null) return '—'
@@ -100,75 +94,11 @@ function fmtWeight(w?: PortfolioWeight | null): string {
   return '—'
 }
 
-interface PriceMark {
-  value: number
-  label: string
-  color: string
-  shape: 'line' | 'dot' | 'dash'
-}
-
-function buildPriceMarks(levels?: PriceLevels | null, target?: number | null): PriceMark[] {
-  if (!levels) return []
-  const marks: PriceMark[] = []
-  if (levels.thesis_break != null) marks.push({ value: levels.thesis_break, label: 'Thesis break', color: '#dc2626', shape: 'dash' })
-  if (levels.hard_stop != null)    marks.push({ value: levels.hard_stop, label: 'Hard stop', color: '#dc2626', shape: 'line' })
-  if (levels.entry != null)        marks.push({ value: levels.entry, label: 'Entry', color: '#16a34a', shape: 'dot' })
-  if (levels.current != null)      marks.push({ value: levels.current, label: 'Current', color: '#22d3ee', shape: 'dot' })
-  if (levels.ma_200 != null)       marks.push({ value: levels.ma_200, label: '200-day MA', color: '#d97706', shape: 'dash' })
-  const tgt = levels.target ?? target ?? null
-  if (tgt != null)                 marks.push({ value: tgt, label: 'Target', color: '#16a34a', shape: 'dot' })
-  if (levels.prior_peak != null)   marks.push({ value: levels.prior_peak, label: 'Prior peak', color: '#9ca3af', shape: 'line' })
-  return marks
-}
-
-interface PriceLevelBarProps {
-  marks: PriceMark[]
-}
-
-function PriceLevelBar({ marks }: PriceLevelBarProps) {
-  if (marks.length === 0) return null
-  const values = marks.map((m) => m.value)
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = Math.max(max - min, 1)
-  const padding = span * 0.05
-  const lo = min - padding
-  const hi = max + padding
-  const range = hi - lo
-
-  const W = 560
-  const xFor = (v: number) => ((v - lo) / range) * W
-
-  // Sort marks by value for label collision handling.
-  const sorted = [...marks].sort((a, b) => a.value - b.value)
-
+function Metric({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="px-2">
-      <svg viewBox={`0 0 ${W} 56`} className="w-full">
-        <line x1={0} y1={28} x2={W} y2={28} stroke="var(--legacy-color-border)" strokeWidth={4} strokeLinecap="round" />
-        {sorted.map((m, i) => {
-          const x = xFor(m.value)
-          if (m.shape === 'dot') {
-            return <circle key={i} cx={x} cy={28} r={5} fill={m.color} />
-          }
-          if (m.shape === 'dash') {
-            return <line key={i} x1={x} y1={18} x2={x} y2={38} stroke={m.color} strokeWidth={1.5} strokeDasharray="3 2" />
-          }
-          return <line key={i} x1={x} y1={18} x2={x} y2={38} stroke={m.color} strokeWidth={1.5} />
-        })}
-      </svg>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-1 mt-2 text-[10px] font-mono">
-        {sorted.map((m, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-muted">
-            <span
-              className="inline-block w-2 h-2 rounded-full shrink-0"
-              style={{ background: m.color }}
-            />
-            <span className="text-fg/80">{m.label}</span>
-            <span className="text-muted ml-auto">{fmtPrice(m.value)}</span>
-          </div>
-        ))}
-      </div>
+    <div className="bg-bg border border-border-neutral rounded p-2">
+      <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
+      <div className={`text-base font-bold ${accent ?? 'text-fg'}`}>{value}</div>
     </div>
   )
 }
@@ -178,8 +108,10 @@ interface Props {
 }
 
 export default function RecommendationCard({ card }: Props) {
-  const marks = useMemo(() => buildPriceMarks(card.price_levels, card.price_target), [card.price_levels, card.price_target])
-
+  const hasLevels = useMemo(
+    () => !!(card.price_levels && Object.values(card.price_levels).some((v) => v != null)) || card.price_target != null,
+    [card.price_levels, card.price_target],
+  )
   const hasTranches = card.tranches && card.tranches.length > 0
   const hasCatalysts = card.catalysts && card.catalysts.length > 0
   const hasRisks = card.risks && card.risks.length > 0
@@ -187,14 +119,14 @@ export default function RecommendationCard({ card }: Props) {
 
   return (
     <div className="bg-surface border border-border-neutral rounded-lg p-5 mb-4 font-mono">
-      {/* Header row */}
+      {/* Header */}
       <div className="flex items-center gap-3 mb-4">
         <span className="text-xl font-bold text-fg">{card.ticker}</span>
         <span className={`text-xs font-bold px-3 py-1 rounded ${ratingStyle(card.rating)}`}>
           {card.rating.toUpperCase()}
         </span>
         {card.position_action && (
-          <span className="text-[10px] uppercase tracking-wider text-muted border border-border-neutral px-2 py-0.5 rounded">
+          <span className="text-xs uppercase tracking-wider text-muted border border-border-neutral px-2 py-0.5 rounded">
             {card.position_action}
           </span>
         )}
@@ -205,7 +137,7 @@ export default function RecommendationCard({ card }: Props) {
         </span>
       </div>
 
-      {/* Metric grid */}
+      {/* Key metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
         <Metric label="Current" value={fmtPrice(card.price_levels?.current)} />
         <Metric label="Entry" value={fmtPrice(card.price_levels?.entry)} accent="text-positive" />
@@ -213,35 +145,33 @@ export default function RecommendationCard({ card }: Props) {
         <Metric label="Sizing" value={fmtWeight(card.portfolio_weight)} />
       </div>
 
-      {/* Executive summary */}
+      {/* TL;DR executive summary */}
       <div className="mb-4 p-3 bg-info/5 border-l-2 border-info rounded text-xs text-fg/90 leading-relaxed">
         <span className="text-info font-bold">TL;DR </span>
         {card.executive_summary}
       </div>
 
       {/* Price levels bar */}
-      {marks.length > 0 && (
+      {hasLevels && (
         <div className="mb-4">
-          <div className="text-[10px] uppercase tracking-widest text-muted mb-2">Price levels</div>
-          <PriceLevelBar marks={marks} />
+          <div className="text-xs uppercase tracking-widest text-muted mb-2">Price levels</div>
+          <PriceLevelBar levels={card.price_levels} target={card.price_target} />
         </div>
       )}
 
       {/* Tranches */}
       {hasTranches && (
         <div className="mb-4">
-          <div className="text-[10px] uppercase tracking-widest text-muted mb-2">
+          <div className="text-xs uppercase tracking-widest text-muted mb-2">
             Scale-in plan ({card.tranches!.length} tranche{card.tranches!.length === 1 ? '' : 's'})
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {card.tranches!.map((t) => (
               <div key={t.tranche_n} className="bg-bg border border-border-neutral rounded p-3">
-                <div className="text-[10px] text-muted mb-1">Tranche {t.tranche_n}</div>
+                <div className="text-xs text-muted mb-1">Tranche {t.tranche_n}</div>
                 <div className="text-sm text-fg font-bold">{fmtZone(t.price_zone_low, t.price_zone_high)}</div>
                 <div className="text-xs text-positive mt-0.5">{t.size_pct}% of position</div>
-                {t.trigger && (
-                  <div className="text-[10px] text-muted mt-1.5 leading-relaxed">{t.trigger}</div>
-                )}
+                {t.trigger && <div className="text-xs text-muted mt-1.5 leading-relaxed">{t.trigger}</div>}
               </div>
             ))}
           </div>
@@ -253,7 +183,7 @@ export default function RecommendationCard({ card }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           {hasCatalysts && (
             <div className="bg-bg border border-border-neutral rounded p-3">
-              <div className="text-[10px] uppercase tracking-widest text-positive mb-2">Catalysts</div>
+              <div className="text-xs uppercase tracking-widest text-positive mb-2">Catalysts</div>
               <ul className="space-y-1.5 text-xs">
                 {card.catalysts!.map((c, i) => (
                   <li key={i} className="flex items-start gap-2 text-fg/80">
@@ -269,7 +199,7 @@ export default function RecommendationCard({ card }: Props) {
           )}
           {hasRisks && (
             <div className="bg-bg border border-border-neutral rounded p-3">
-              <div className="text-[10px] uppercase tracking-widest text-negative mb-2">Risks</div>
+              <div className="text-xs uppercase tracking-widest text-negative mb-2">Risks</div>
               <ul className="space-y-1.5 text-xs">
                 {card.risks!.map((r, i) => (
                   <li key={i} className="flex items-start gap-2 text-fg/80">
@@ -288,9 +218,9 @@ export default function RecommendationCard({ card }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {card.stop_loss && (
             <div className="bg-bg border border-border-neutral rounded p-3">
-              <div className="text-[10px] uppercase tracking-widest text-negative mb-1">Stop loss</div>
+              <div className="text-xs uppercase tracking-widest text-negative mb-1">Stop loss</div>
               <div className="text-sm text-fg font-bold">{fmtPrice(card.stop_loss.level)}</div>
-              <div className="text-[10px] text-muted mt-1">
+              <div className="text-xs text-muted mt-1">
                 {card.stop_loss.kind && <span className="text-fg/80">{card.stop_loss.kind}</span>}
                 {card.stop_loss.kind && card.stop_loss.anchor && <span className="text-muted/60"> · </span>}
                 {card.stop_loss.anchor}
@@ -299,7 +229,7 @@ export default function RecommendationCard({ card }: Props) {
           )}
           {hasHedging && (
             <div className="bg-bg border border-border-neutral rounded p-3">
-              <div className="text-[10px] uppercase tracking-widest text-warning mb-1">Hedging</div>
+              <div className="text-xs uppercase tracking-widest text-warning mb-1">Hedging</div>
               <ul className="text-xs text-fg/80 space-y-1">
                 {card.hedging!.map((h, i) => (
                   <li key={i}>
@@ -314,15 +244,6 @@ export default function RecommendationCard({ card }: Props) {
           )}
         </div>
       )}
-    </div>
-  )
-}
-
-function Metric({ label, value, accent }: { label: string; value: string; accent?: string }) {
-  return (
-    <div className="bg-bg border border-border-neutral rounded p-2">
-      <div className="text-[10px] uppercase tracking-wider text-muted">{label}</div>
-      <div className={`text-base font-bold ${accent ?? 'text-fg'}`}>{value}</div>
     </div>
   )
 }

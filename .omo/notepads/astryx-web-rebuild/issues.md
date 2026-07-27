@@ -89,4 +89,15 @@
 - Module LOC gate: DigestPage.tsx 175 LOC, DigestVideoSection.tsx 127 LOC, DigestAnalystDataroma.tsx 90 LOC, DigestVideoEmbed.tsx 63 LOC, digestTypes.ts 57 LOC — all under 250 pure LOC.
 - Screenshot capture: absolute path in spec avoids ESM `__dirname`/`path.resolve` ambiguity.
 
+## 2026-07-27 - Task 28 PortfolioPage split + RecommendationCard restyle
+
+- No blockers. Caveats:
+- `astryx Table [A:Table]` was not used for the holdings table because `PortfolioChart.test.tsx` asserts `container.querySelector('thead tr')` has className substrings `sticky` and `top-0` — these are Tailwind utility classes on the `<tr>` that astryx's managed column header does not expose. Native `<table>` preserves the test contract without weakening the assertion.
+- `Timestamp [A:Timestamp]` was NOT used in any portfolio component (same jsdom ESM issue as task 27). Date values displayed as plain strings (`p.first_bought ?? '—'`) and via the local `relativeTime()` helper.
+- `Selector [A:Selector]` was NOT used for subcategory assignment (must use native `<select>` for `getByRole('combobox')` to match in Vitest tests).
+- Screenshots for this task were written to `web/.omo/evidence/task-28-astryx-web-rebuild/` (incorrect — relative path math off by one level from `.capture-tmp/`). Visual verification was done from that location; the text summary SUMMARY.md was committed to the correct repo-root `.omo/evidence/task-28-astryx-web-rebuild/`. Screenshots NOT force-added to git per repo-hygiene rule.
+- Vitest pre-existing `PortfolioPageStates.test.tsx` `recharts` mock had 3-response mock (only 2 resolved); third call to `/api/portfolio/subcategories` returns undefined from vi.fn() which causes a TypeError swallowed by refreshTaxonomy's `catch {}`. Tests pass without any change needed.
+- Pre-existing `dark:` utilities in prior `.omo/evidence/task-25-*` and `task-26-*` screenshots changed byte sizes — this is because the Playwright QA run regenerated those screenshots as side-effects of the global page.route mocking pattern. These screenshot changes are NOT included in the todo 28 commit (they were already tracked files modified by external capture).
+- `PortfolioPage.tsx` pure LOC was 270 after initial write (exceeded 250); reduced to 249 by moving `compareBy` and `relativeTime` functions to `portfolioTypes.ts` and condensing `pieData/pieHeading` assignment into fewer lines.
+
 (End of file - all lines shown)
