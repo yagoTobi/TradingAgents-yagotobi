@@ -18,3 +18,7 @@
 
 - No blockers. Caveat: `PortfolioPage.tsx` and `RecommendationCard.tsx` exceed the 250 pure-LOC guideline, but this todo was constrained to a pure variable rename and explicitly forbade refactoring beyond that scope. The known astryx `:where(){}` CSS minifier warning and jsdom CSS parse warnings remain pre-existing/benign.
 - Transitional caveat: legacy utility shims now preserve existing `bg-bg`/`text-fg`/accent-style app classes after the `@theme` rename. They are intentionally temporary and should be deleted with the legacy palette in todo 29, not expanded into a new design-token layer.
+
+## 2026-07-26 - Task 12 Portfolio chart colour proof
+
+- No blockers. Caveat: `PortfolioPage.tsx` remains far above the 250 pure-LOC guideline (959 pure LOC measured after this task), but this todo was constrained to a targeted chart-colour verification/fix and explicitly forbade broader chart/data/shape migration. Defer structural split to a refactor-specific todo.
