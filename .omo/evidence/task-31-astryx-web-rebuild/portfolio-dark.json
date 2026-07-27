@@ -13,7 +13,7 @@
     "orientationAngle": 0,
     "orientationType": "landscape-primary"
   },
-  "timestamp": "2026-07-27T17:19:57.295Z",
+  "timestamp": "2026-07-27T22:23:02.724Z",
   "url": "http://localhost:4173/",
   "toolOptions": {
     "runOnly": {
@@ -1496,7 +1496,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -1527,7 +1527,7 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -1595,7 +1595,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -1626,7 +1626,7 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -2024,7 +2024,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -2040,7 +2040,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -2078,7 +2078,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -2094,7 +2094,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -3218,7 +3218,7 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -3254,7 +3254,7 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -4282,7 +4282,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -4312,7 +4312,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -4378,7 +4378,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -4408,7 +4408,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -4806,7 +4806,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -4822,7 +4822,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -4860,7 +4860,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -4876,7 +4876,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -5021,7 +5021,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<td colspan=\"10\" class=\"sticky z-20 py-0 px-0 bg-surface border-y border-border-neutral\" style=\"top: 30.3281px;\">",
+          "html": "<td colspan=\"10\" class=\"sticky z-20 py-0 px-0 bg-surface border-y border-border\" style=\"top: 30.3281px;\">",
           "target": [
             ".z-20"
           ]
@@ -5105,7 +5105,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent transition-colors\">",
+          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors\">",
           "target": [
             ".px-3.py-1\\.5.hover\\:border-accent:nth-child(1)"
           ]
@@ -5130,7 +5130,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button disabled=\"\" title=\"IBKR Flex not configured\" class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors\">",
+          "html": "<button disabled=\"\" title=\"IBKR Flex not configured\" class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors\">",
           "target": [
             ".disabled\\:opacity-40"
           ]
@@ -5373,7 +5373,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -5416,7 +5416,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -5705,7 +5705,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent transition-colors\">",
+          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors\">",
           "target": [
             ".px-3.py-1\\.5.hover\\:border-accent:nth-child(1)"
           ]
@@ -6232,7 +6232,7 @@
           "impact": null,
           "html": "<div class=\"font-medium text-fg\">Apple Inc.</div>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4:nth-child(2) > .font-medium.text-fg"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4:nth-child(2) > .font-medium.text-fg"
           ]
         },
         {
@@ -6257,7 +6257,7 @@
           "impact": null,
           "html": "<div class=\"text-xs text-muted\">AAPL</div>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4:nth-child(2) > .text-xs.text-muted"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4:nth-child(2) > .text-xs.text-muted"
           ]
         },
         {
@@ -6282,7 +6282,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-muted\">Equity</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4.text-muted"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .pr-4.text-muted"
           ]
         },
         {
@@ -6307,7 +6307,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">10</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(4)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(4)"
           ]
         },
         {
@@ -6332,7 +6332,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">150</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(5)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(5)"
           ]
         },
         {
@@ -6357,7 +6357,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">1,850</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(6)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(6)"
           ]
         },
         {
@@ -6382,7 +6382,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -6407,7 +6407,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">3.7%</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(8)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-right.pr-4:nth-child(8)"
           ]
         },
         {
@@ -6455,7 +6455,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -6482,7 +6482,7 @@
           "impact": null,
           "html": "<div class=\"font-medium text-fg\">Microsoft Corp.</div>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4:nth-child(2) > .font-medium.text-fg"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4:nth-child(2) > .font-medium.text-fg"
           ]
         },
         {
@@ -6507,7 +6507,7 @@
           "impact": null,
           "html": "<div class=\"text-xs text-muted\">MSFT</div>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4:nth-child(2) > .text-xs.text-muted"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4:nth-child(2) > .text-xs.text-muted"
           ]
         },
         {
@@ -6532,7 +6532,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-muted\">Equity</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4.text-muted"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .pr-4.text-muted"
           ]
         },
         {
@@ -6557,7 +6557,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">5</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(4)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(4)"
           ]
         },
         {
@@ -6582,7 +6582,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">300</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(5)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(5)"
           ]
         },
         {
@@ -6607,7 +6607,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">1,900</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(6)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(6)"
           ]
         },
         {
@@ -6632,7 +6632,7 @@
           "impact": null,
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ]
         },
         {
@@ -6657,7 +6657,7 @@
           "impact": null,
           "html": "<td class=\"py-2 pr-4 text-right text-fg\">3.8%</td>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(8)"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-right.pr-4:nth-child(8)"
           ]
         },
         {
@@ -6705,7 +6705,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -7142,7 +7142,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent transition-colors\">",
+          "html": "<button class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors\">",
           "target": [
             ".px-3.py-1\\.5.hover\\:border-accent:nth-child(1)"
           ]
@@ -7160,7 +7160,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button disabled=\"\" title=\"IBKR Flex not configured\" class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors\">",
+          "html": "<button disabled=\"\" title=\"IBKR Flex not configured\" class=\"inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors\">",
           "target": [
             ".disabled\\:opacity-40"
           ]
@@ -7340,7 +7340,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse AAPL\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse AAPL\"]"
           ]
@@ -7376,7 +7376,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
+          "html": "<button aria-label=\"Analyse MSFT\" class=\"inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap\">",
           "target": [
             "button[aria-label=\"Analyse MSFT\"]"
           ]
@@ -7539,7 +7539,7 @@
           "impact": "serious",
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(2) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ],
           "failureSummary": "Fix all of the following:\n  aria-label attribute is not well supported on a span with no valid role attribute."
         },
@@ -7565,7 +7565,7 @@
           "impact": "serious",
           "html": "<span aria-label=\"Market price\" class=\"text-xs px-1 rounded bg-accent/15 text-accent\">M</span>",
           "target": [
-            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border-neutral\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
+            ".\\[\\&\\>td\\]\\:border-b.\\[\\&\\>td\\]\\:border-border\\/60.hover\\:bg-fg\\/5:nth-child(3) > .text-center.pr-2 > .px-1.bg-accent\\/15[aria-label=\"Market price\"]"
           ],
           "failureSummary": "Fix all of the following:\n  aria-label attribute is not well supported on a span with no valid role attribute."
         }
