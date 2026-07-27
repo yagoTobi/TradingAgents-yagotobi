@@ -129,3 +129,10 @@
 - Adding the gate exposed a todo-12-specific chart gap: the donut pie stroke was still rendered as a literal SVG attribute `stroke="var(--legacy-color-bg)"`. This was not an unprefixed todo-11 rename miss, but it still violated todo 12's concrete-SVG-colour criterion, so `AllocationPie` now uses concrete legacy bg stroke colours (`#ffffff` light / `#030712` dark) until todo 20 introduces the verified token resolver.
 - Deliberate failure proof mode: temporarily changing the donut stroke to `var(--color-bg)` fails the new assertion by reading the raw SVG attribute value (`[ 'var(--color-bg)' ]`), not by computed-style resolution.
 - Re-baselined `test-baseline-astryx-web-rebuild.json` for the intentional PortfolioChart count increase: Portfolio subset is now 6 files / 42 tests, and the overall manifest totals are 75 Vitest tests / 192 static `expect(` calls with 6 Playwright tests unchanged.
+
+## 2026-07-27 - Task 13 dark-mode assertion helper
+
+- The shared helper is `function expectDarkModeActive(expected: boolean)` in `src/context/__tests__/ThemeContext.test.tsx`; it is called by both `setTheme("dark") adds .dark class to documentElement` and `setTheme("light") removes .dark class`.
+- The helper intentionally asserts only the legacy `.dark` class at this stage. It must be the single retarget point for todo 14+16 when dark mode moves to astryx `data-theme`; do not add a `data-theme` assertion before `<Theme mode={effectiveTheme}>` exists.
+- `lint:test-integrity` counts static `expect(` calls, not runtime assertion invocations. A helper with only one static `expect(` caused `src/context/__tests__/ThemeContext.test.tsx lost expect( calls 6 -> 5`; the final helper keeps two branch-local static `expect(` calls while each helper invocation still checks one expected boolean state.
+- Deliberate failure proof: temporarily disabling `root.classList.add('dark')` in `ThemeContext.tsx` made the dark-mode test fail at `expectDarkModeActive` with `expected false to be true`; restoring the line made `npm run test -- ThemeContext` pass again.

@@ -25,6 +25,15 @@ function mockMatchMedia(prefersDark: boolean) {
   })
 }
 
+function expectDarkModeActive(expected: boolean) {
+  const isActive = document.documentElement.classList.contains('dark')
+  if (expected) {
+    expect(isActive).toBe(true)
+    return
+  }
+  expect(isActive).toBe(false)
+}
+
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.classList.remove('dark')
@@ -40,7 +49,7 @@ describe('ThemeProvider', () => {
       </ThemeProvider>
     )
     act(() => { ctx.setTheme('dark') })
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expectDarkModeActive(true)
   })
 
   it('setTheme("light") removes .dark class', () => {
@@ -52,7 +61,7 @@ describe('ThemeProvider', () => {
       </ThemeProvider>
     )
     act(() => { ctx.setTheme('light') })
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expectDarkModeActive(false)
   })
 
   it('setTheme("dark") persists to localStorage', () => {

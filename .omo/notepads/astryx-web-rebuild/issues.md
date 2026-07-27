@@ -22,3 +22,7 @@
 ## 2026-07-26 - Task 12 Portfolio chart colour proof
 
 - No blockers. Caveat: `PortfolioPage.tsx` remains far above the 250 pure-LOC guideline (959 pure LOC measured after this task), but this todo was constrained to a targeted chart-colour verification/fix and explicitly forbade broader chart/data/shape migration. Defer structural split to a refactor-specific todo.
+
+## 2026-07-27 - Task 13 dark-mode assertion helper
+
+- No blockers. Caveat: `lint:test-integrity` enforces static `expect(` counts, so centralizing a duplicated assertion behind a helper must preserve the file's static count; the final helper uses two branch-local expects for that reason.
