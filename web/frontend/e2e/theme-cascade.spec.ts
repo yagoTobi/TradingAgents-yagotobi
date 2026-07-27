@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 
 const BODY_BACKGROUND = {
-  light: 'rgb(255, 255, 255)',
-  dark: 'rgb(3, 7, 18)',
+  light: 'rgb(241, 241, 241)',
+  dark: 'rgb(27, 27, 27)',
 } as const
 
 const OLD_SITE_BORDER = {
@@ -51,7 +51,7 @@ async function readCascadeProof(page: Page) {
   })
 }
 
-test('body background stays unchanged and border token resolves from astryx in light mode', async ({ page }) => {
+test('body background resolves from astryx and border token resolves from astryx in light mode', async ({ page }) => {
   await openThemedApp(page, 'light')
 
   const proof = await readCascadeProof(page)
@@ -63,7 +63,7 @@ test('body background stays unchanged and border token resolves from astryx in l
   expect(proof.borderColor).not.toBe(OLD_SITE_BORDER.dark)
 })
 
-test('body background stays unchanged and border token resolves from astryx in dark mode', async ({ page }) => {
+test('body background resolves from astryx and border token resolves from astryx in dark mode', async ({ page }) => {
   await openThemedApp(page, 'dark')
 
   const proof = await readCascadeProof(page)

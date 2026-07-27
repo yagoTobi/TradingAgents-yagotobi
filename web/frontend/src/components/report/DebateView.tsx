@@ -38,7 +38,7 @@ const SPEAKER_LABELS: Record<ResearchSpeaker | RiskSpeaker, string> = {
   judge: 'Portfolio Manager deciding',
 }
 
-// Token-backed colour utilities — no dark: variants; astryx resolves per data-theme
+// Token-backed colour utilities — astryx resolves per data-theme (no manual theme variants)
 const ACCENTS: Record<string, { border: string; text: string; bg: string }> = {
   green:   { border: 'border-green-ring',  text: 'text-green-vivid',  bg: 'bg-green-subtle'  },
   red:     { border: 'border-red-ring',    text: 'text-red-vivid',    bg: 'bg-red-subtle'    },

@@ -95,7 +95,7 @@ describe('ThemeProvider', () => {
       .map((style) => style.textContent ?? '')
       .join('\n')
 
-    expect(rootStyles.getPropertyValue('--legacy-color-accent').trim()).not.toBe('')
+    expect(rootStyles.getPropertyValue('--font-mono').trim()).not.toBe('')
     expect(loadedCss).not.toContain('@theme')
   })
 })
