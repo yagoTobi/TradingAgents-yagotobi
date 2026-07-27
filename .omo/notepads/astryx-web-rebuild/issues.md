@@ -39,3 +39,8 @@
 ## 2026-07-27 - Task 17 Wave 2b exit gate
 
 - No blockers. The `themes` WARN in `astryx doctor` is expected and unrelated to dark-mode ownership (doctor only inspects the `astryx.theme` package.json field / ASTRYX_THEME env / astryx.config.mjs, never the runtime React `<Theme>` mount) — deliberately not "fixed" here per inherited guidance. The pre-existing astryx `:where(){}` CSS minifier warning and the >500 kB chunk-size warning remain benign. The two dirty `DigestPage.tsx`/`DigestPage.test.tsx` files were left untouched and excluded from the commit. First run of the per-commit build proof failed to word-split the SHA list under zsh (no worktrees created — clean); fixed by using a zsh array.
+
+## 2026-07-27 - Task 18 binding Astryx design contract
+
+- No blockers. DESIGN.md intentionally records two constraints rather than fixing code here: `PortfolioPage.tsx` remains oversized and backend/user `color_hex` payloads remain exempt as API data, while migrated Wave-4 styling must use Astryx tokens and the later `semanticColors.ts` module.
+- Caveat: `npx astryx build` may recommend WIP templates (Digest direct match `table`, Dashboard direct match `incident-console`). The contract resolves this by using verified-ready `table-page` for Digest and using `incident-console` only as a pattern vocabulary for Dashboard, not as a scaffold mandate.

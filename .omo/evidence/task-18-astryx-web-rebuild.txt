@@ -1,0 +1,541 @@
+# Task 18 Astryx web rebuild evidence
+
+## Component list derivation
+Flattened entries from `npx astryx component --list --json`: 153
+No component/template total count was written into DESIGN.md.
+
+## Production component scan
+Production TSX files under src/components excluding __tests__: 14
+- src/components/common/MarkdownRenderer.tsx
+- src/components/common/PoweredByBadge.tsx
+- src/components/common/StatusBadge.tsx
+- src/components/layout/CockpitLayout.tsx
+- src/components/layout/DashboardLayout.tsx
+- src/components/layout/Footer.tsx
+- src/components/messages/MessageFeed.tsx
+- src/components/progress/AgentProgress.tsx
+- src/components/report/AnalysisPanel.tsx
+- src/components/report/DebateView.tsx
+- src/components/report/RecommendationCard.tsx
+- src/components/report/ReportSection.tsx
+- src/components/setup/RecentReports.tsx
+- src/components/setup/SetupForm.tsx
+
+## Component tier loop from DESIGN.md tags
+AppShell: TIER A cli=0 resolved_name=AppShell canonical=AppShell parentDoc=- import=@astryxdesign/core/AppShell
+Badge: TIER A cli=0 resolved_name=Badge canonical=Badge parentDoc=- import=@astryxdesign/core/Badge
+Banner: TIER A cli=0 resolved_name=Banner canonical=Banner parentDoc=- import=@astryxdesign/core/Banner
+Button: TIER A cli=0 resolved_name=Button canonical=Button parentDoc=- import=@astryxdesign/core/Button
+Card: TIER A cli=0 resolved_name=Card canonical=Card parentDoc=- import=@astryxdesign/core/Card
+Collapsible: TIER A cli=0 resolved_name=Collapsible canonical=Collapsible parentDoc=- import=@astryxdesign/core/Collapsible
+DateInput: TIER A cli=0 resolved_name=DateInput canonical=DateInput parentDoc=- import=@astryxdesign/core/DateInput
+Dialog: TIER A cli=0 resolved_name=Dialog canonical=Dialog parentDoc=- import=@astryxdesign/core/Dialog
+EmptyState: TIER A cli=0 resolved_name=EmptyState canonical=EmptyState parentDoc=- import=@astryxdesign/core/EmptyState
+Field: TIER A cli=0 resolved_name=Field canonical=Field parentDoc=- import=@astryxdesign/core/Field
+FieldStatus: TIER A cli=0 resolved_name=FieldStatus canonical=FieldStatus parentDoc=- import=@astryxdesign/core/FieldStatus
+FormLayout: TIER A cli=0 resolved_name=FormLayout canonical=FormLayout parentDoc=- import=@astryxdesign/core/FormLayout
+Grid: TIER A cli=0 resolved_name=Grid canonical=Grid parentDoc=- import=@astryxdesign/core/Grid
+Heading: TIER A cli=0 resolved_name=Heading canonical=Heading parentDoc=- import=@astryxdesign/core/Heading
+IconButton: TIER A cli=0 resolved_name=IconButton canonical=IconButton parentDoc=- import=@astryxdesign/core/IconButton
+Item: TIER A cli=0 resolved_name=Item canonical=Item parentDoc=- import=@astryxdesign/core/Item
+Link: TIER A cli=0 resolved_name=Link canonical=Link parentDoc=- import=@astryxdesign/core/Link
+List: TIER A cli=0 resolved_name=List canonical=List parentDoc=- import=@astryxdesign/core/List
+Markdown: TIER A cli=0 resolved_name=Markdown canonical=Markdown parentDoc=- import=@astryxdesign/core/Markdown
+MetadataList: TIER A cli=0 resolved_name=MetadataList canonical=MetadataList parentDoc=- import=@astryxdesign/core/MetadataList
+MultiSelector: TIER A cli=0 resolved_name=MultiSelector canonical=MultiSelector parentDoc=- import=@astryxdesign/core/MultiSelector
+NavHeadingMenu: TIER A cli=0 resolved_name=NavHeadingMenu canonical=NavHeadingMenu parentDoc=- import=@astryxdesign/core/NavMenu
+Outline: TIER A cli=0 resolved_name=Outline canonical=Outline parentDoc=- import=@astryxdesign/core/Outline
+ProgressBar: TIER A cli=0 resolved_name=ProgressBar canonical=ProgressBar parentDoc=- import=@astryxdesign/core/ProgressBar
+Section: TIER A cli=0 resolved_name=Section canonical=Section parentDoc=- import=@astryxdesign/core/Section
+SegmentedControl: TIER A cli=0 resolved_name=SegmentedControl canonical=SegmentedControl parentDoc=- import=@astryxdesign/core/SegmentedControl
+Selector: TIER A cli=0 resolved_name=Selector canonical=Selector parentDoc=- import=@astryxdesign/core/Selector
+SideNav: TIER A cli=0 resolved_name=SideNav canonical=SideNav parentDoc=- import=@astryxdesign/core/SideNav
+Skeleton: TIER A cli=0 resolved_name=Skeleton canonical=Skeleton parentDoc=- import=@astryxdesign/core/Skeleton
+Spinner: TIER A cli=0 resolved_name=Spinner canonical=Spinner parentDoc=- import=@astryxdesign/core/Spinner
+Stack: TIER A cli=0 resolved_name=Stack canonical=Stack parentDoc=- import=@astryxdesign/core/Stack
+StatusDot: TIER A cli=0 resolved_name=StatusDot canonical=StatusDot parentDoc=- import=@astryxdesign/core/StatusDot
+Switch: TIER A cli=0 resolved_name=Switch canonical=Switch parentDoc=- import=@astryxdesign/core/Switch
+TabList: TIER A cli=0 resolved_name=TabList canonical=TabList parentDoc=- import=@astryxdesign/core/TabList
+Table: TIER A cli=0 resolved_name=Table canonical=Table parentDoc=- import=@astryxdesign/core/Table
+Text: TIER A cli=0 resolved_name=Text canonical=Text parentDoc=- import=@astryxdesign/core/Text
+TextInput: TIER A cli=0 resolved_name=TextInput canonical=TextInput parentDoc=- import=@astryxdesign/core/TextInput
+Timestamp: TIER A cli=0 resolved_name=Timestamp canonical=Timestamp parentDoc=- import=@astryxdesign/core/Timestamp
+Token: TIER A cli=0 resolved_name=Token canonical=Token parentDoc=- import=@astryxdesign/core/Token
+Tooltip: TIER A cli=0 resolved_name=Tooltip canonical=Tooltip parentDoc=- import=@astryxdesign/core/Tooltip
+
+No bogus component tags found after removing placeholder prose from DESIGN.md; every remaining `Name [Tier:...]` tag is a real Astryx component or the verified Tier-B SizeContext export.
+
+## Negative tests
+Frobnicator negative: cli=1 export_map=False tsc=2 result=PASS bogus rejected
+SizeContext Tier-B proof: cli=1 export_map=True tsc=0 result=PASS export-only accepted
+
+## Template verification
+shell-side-nav: FOUND name=Side Nav type=page ready=True scaffold=False
+form-two-column: FOUND name=Two-column Form type=page ready=True scaffold=False
+incident-console: FOUND name=Incident Console type=page ready=False scaffold=False
+documentation-technical: FOUND name=Documentation Technical type=page ready=True scaffold=False
+table-page: FOUND name=Searchable Table type=page ready=True scaffold=False
+dashboard-portfolio: FOUND name=Portfolio Dashboard type=page ready=True scaffold=False
+table: FOUND name=Simple Table type=page ready=False scaffold=False
+
+## Colour-token verification
+theme.css contains --color-success: True
+theme.css contains --color-error: True
+theme.css contains --color-warning: True
+theme.css contains --color-info: False
+core dataTokens contains --color-data-categorical-blue: True
+runtime resolveThemeToken data blue: exit=0 stdout=light #0171E3
+dark #0171E3 stderr=
+
+## npx astryx build outputs
+### build shell
+```
+
+Building "portfolio analytics shell with collapsible side navigation":
+
+START → Scaffold the `shell-side-nav` page template, then adapt: npx astryx template shell-side-nav ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Side Nav
+          A side-nav app shell with a collapsible, resizable SideNav (new chat, search, library, and workspace-grouped conversations with status dots) over static grey-card conversation and composer placeholders.
+          → npx astryx template shell-side-nav
+
+  [page] Portfolio Dashboard
+          Investment portfolio dashboard with KPI metrics, area chart, and top asset holdings
+          → npx astryx template dashboard-portfolio
+
+  [page] Shell Nav
+          A top + side nav app shell with a File/Edit/View/Window/Help menu bar plus command-palette search, a resizable file-tree SideNav, and a static grey-card tabbed code editor.
+          → npx astryx template shell-nav
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+BLOCKS — drop-in patterns that cover parts of it:
+
+  [block] Collapsible — Controlled
+          Manage the open section from parent state. Use when the open state needs to sync with a URL param, form, or external control.
+          → npx astryx template CollapsibleControlledAccordion
+
+  [block] Collapsible — Divided Accordion
+          FAQ-style accordion using the hasDividers prop on CollapsibleGroup: built-in row hairlines and density padding with zero custom CSS. Use for FAQs, settings lists, and nav sections.
+          → npx astryx template CollapsibleDividedAccordion
+
+  [block] CollapsibleGroup — Accordion
+          An accordion built with type="single": opening one Collapsible automatically closes the others. Use defaultValue to pre-expand the most important section.
+          → npx astryx template CollapsibleGroupAccordion
+
+  [block] CollapsibleGroup
+          CollapsibleGroup coordinates multiple Collapsible components so that expanding one can automatically collapse the others, creating accordion behavior.
+          → npx astryx template CollapsibleGroupShowcase
+
+  [block] useCollapsible — Custom Disclosure
+          Custom disclosure UI built directly with useCollapsible for headless open/close state.
+          → npx astryx template CollapsibleHookUsage
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] Collapsible
+          Collapsible hides and reveals content behind a trigger button. Use it in settings panels, FAQ pages, or detail views to keep the page scannable while letting users drill into sections they care about. Wrap multiple collapsibles in CollapsibleGroup for accordion behavior. For custom collapsible components, use the `useCollapsible` hook directly (`astryx hook useCollapsible`).
+          → npx astryx component Collapsible
+
+  [component] Breadcrumbs
+          Breadcrumbs show a trail of links from the root to the current page. Use them at the top of detail pages, settings panels, or anywhere the user needs to see where they are and navigate back up.
+          → npx astryx component Breadcrumbs
+
+  [component] ClickableCard
+          An interactive card for navigation or action targets. Nested interactive elements work independently.
+          → npx astryx component ClickableCard
+
+  [component] CommandPalette
+          CommandPalette is a searchable dialog for quick access to commands, navigation, and actions. Use it as a keyboard-driven launcher powered by SearchSource for filtering and selection.
+          → npx astryx component CommandPalette
+
+  [component] DateRangeInput
+          DateRangeInput lets users select a start and end date from a dual-month calendar popover. Use it for filtering data by time period, report generation, analytics dashboards, and booking flows.
+          → npx astryx component DateRangeInput
+
+  [component] Link
+          A styled anchor for inline and standalone text navigation. Supports external links, underline variants, tooltips, and custom link components for router integration. Use it for navigating between pages or to external URLs.
+          → npx astryx component Link
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+### build setup
+```
+
+Building "two column analysis setup form with recent report history":
+
+START → Scaffold the `form-two-column` page template, then adapt: npx astryx template form-two-column ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Two-column Form
+          Hero header with form card layout for data collection
+          → npx astryx template form-two-column
+
+  [page] Contact Form
+          Marketing lead-capture form with pill toggles, dropdowns, and full-width CTA.
+          → npx astryx template contact-form
+
+  [page] Checkout Form
+          Secure checkout page with billing info, card details, and order summary.
+          → npx astryx template payment-form
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+BLOCKS — drop-in patterns that cover parts of it:
+
+  [block] FormLayout — Horizontal
+          Two fields side by side for naturally paired inputs like first and last name
+          → npx astryx template FormLayoutHorizontal
+
+  [block] GridSpan — Columns
+          Grid items spanning two of three columns. Wrap a grid child in GridSpan to make it occupy multiple columns for asymmetric layouts.
+          → npx astryx template GridSpanColumns
+
+  [block] MultiSelector — Form Composition
+          Two multi-selectors in a form with required/optional states.
+          → npx astryx template MultiSelectorForm
+
+  [block] DateInput — Clearable
+          Date input with a clear button that resets the value. Use when the date field is optional and the user may need to undo their selection.
+          → npx astryx template DateInputClearable
+
+  [block] DateInput — Min/Max Constraints
+          Date input constrained to a min/max window. Use when only certain dates are valid, like booking availability or a fiscal quarter.
+          → npx astryx template DateInputDateRange
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] FormLayout
+          A layout container that arranges form fields with consistent spacing and direction. FormLayout handles where fields go, not state or submission. Wrap it in a <form> for that. Supports vertical (default), horizontal, and horizontal-labels directions, and can be nested to mix them.
+          → npx astryx component FormLayout
+
+  [component] Stack
+          Stack arranges items in a row or column with consistent spacing. Use the gap prop to control the space between items.
+          → npx astryx component Stack
+
+  [component] Field
+          Field is a low-level wrapper for custom, native, or third-party controls that do not already provide field label, description, and status UI. Use it when you need the Field shell around a control you own; use styled Astryx inputs like TextInput, Typeahead, and Select directly when they already expose label, description, and validation props.
+          → npx astryx component Field
+
+  [component] InputGroup
+          InputGroup connects an input with prefix/suffix addons in a single visual unit. Use it for URL fields, currency inputs, search fields with action buttons, or any input that needs contextual decorations.
+          → npx astryx component InputGroup
+
+  [component] TextInput
+          TextInput collects short-form text like names, emails, or search queries. Use it for single-line values where the expected input is brief. Pair it with validation status to guide users through required or formatted fields.
+          → npx astryx component TextInput
+
+  [hook] useInputContainer
+          Makes an input container wrapper clickable, delegating focus to the inner input/textarea when the user clicks non-interactive areas (icons, padding, status indicators). Built on top of useClickableContainer, so nested interactive elements (clear buttons, calendar toggles, links) are handled safely; clicking them does NOT steal focus from the input. Automatically detects input type: text-like inputs receive .focus(), while other types (checkbox, radio, file) receive .click().
+          → npx astryx hook useInputContainer
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+### build dashboard
+```
+
+Building "live incident console for streaming multi-agent analysis progress":
+
+START → Scaffold the `incident-console` page template, then adapt: npx astryx template incident-console ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Incident Console
+          On-call incident response console: grouped dense incident rows with severity dots, PowerSearch filtering, status segmented control, and a resizable inspector panel with metadata and timeline. Frame-first tracker archetype: rows, not cards.
+          → npx astryx template incident-console
+
+  [page] Analytics Dashboard
+          Analytics dashboard with KPI cards, charts, and data tables
+          → npx astryx template dashboard
+
+  [page] Portfolio Dashboard
+          Investment portfolio dashboard with KPI metrics, area chart, and top asset holdings
+          → npx astryx template dashboard-portfolio
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+BLOCKS — drop-in patterns that cover parts of it:
+
+  [block] ChatComposerDrawer — With Progress
+          Drawer paired with a context progress bar in the header. Show context window usage when attachments consume part of the available token budget.
+          → npx astryx template ChatComposerDrawerWithProgress
+
+  [block] ChatComposer — Full Featured
+          Chat composer with all slots populated: collapsible attachment drawer, header actions, context progress bar, footer dropdown menus, and mic button. Shows the maximum composer configuration.
+          → npx astryx template ChatComposerFullFeatured
+
+  [block] ProgressBar — Custom Format
+          Progress bar with a custom value label showing disk usage in GB.
+          → npx astryx template ProgressBarCustomFormat
+
+  [block] ProgressBar — Indeterminate
+          Indeterminate progress bar for operations with unknown duration.
+          → npx astryx template ProgressBarIndeterminate
+
+  [block] ProgressBar — Semantic Variants
+          All semantic color variants stacked vertically.
+          → npx astryx template ProgressBarSemanticVariants
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] Markdown
+          Renders a markdown string as Astryx-styled components. Use Markdown for user-generated content, AI responses, and documentation; it handles headings, lists, tables, code blocks, and citations with consistent styling.
+          → npx astryx component Markdown
+
+  [component] ProgressBar
+          A horizontal bar showing the completion progress of a task. Use it for operations where the duration is known, or as an animated indicator when progress can't be calculated. Supports semantic color variants, value labels, and custom formatting.
+          → npx astryx component ProgressBar
+
+  [component] Spinner
+          An animated loading indicator for processes with unknown duration, such as data fetching or form submission. Supports visible labels, multiple sizes, and a dark background variant. For content with known dimensions, use Skeleton instead.
+          → npx astryx component Spinner
+
+  [hook] useStreamingText
+          Smooths bursty streamed text into a steady character-by-character reveal using requestAnimationFrame. Decouples arrival rate from display rate. Advances on word and syntax boundaries to avoid slicing mid-markdown or mid-word, preventing visual glitches with markdown renderers. Animation timing derives from Astryx motion tokens via useTheme when available, with sensible fallbacks outside a theme provider. Snaps to full text when isStreaming becomes false.
+          → npx astryx hook useStreamingText
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+### build report
+```
+
+Building "technical documentation report viewer with outline body metadata":
+
+START → Scaffold the `documentation-technical` page template, then adapt: npx astryx template documentation-technical ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Documentation Technical
+          Getting started guide with install steps, AI assistance prompt card, theming setup, and next steps.
+          → npx astryx template documentation-technical
+
+  [page] Documentation Design
+          Component documentation page with live preview, usage guide, best practices table, and code examples.
+          → npx astryx template documentation-design
+
+  [page] Documentation Catalog
+          Documentation landing page with hero banner and component category grid organized by Core, Layout, Navigation, and Form.
+          → npx astryx template documentation
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+BLOCKS — drop-in patterns that cover parts of it:
+
+  [block] Outline — Controlled
+          Drive the active section yourself with activeId and onActiveIdChange. Providing activeId disables the built-in scroll-spy so your own logic owns the highlight.
+          → npx astryx template OutlineControlled
+
+  [block] Outline — Deep Nesting
+          Heading levels 1 through 4 map to progressively deeper indentation, so a long document with sub-sections stays scannable.
+          → npx astryx template OutlineDeepNesting
+
+  [block] Outline
+          A document outline with the active section highlighted by the sliding indicator track.
+          → npx astryx template OutlineShowcase
+
+  [block] Outline — Density
+          Two density variants control item padding. Use compact for dense sidebars and default for standard documentation layouts. The sliding indicator automatically matches each item height.
+          → npx astryx template OutlineDensity
+
+  [block] MetadataList — Basic
+          Single-column key-value metadata list.
+          → npx astryx template MetadataListBasicMetadata
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] Outline
+          A table-of-contents sidebar for documentation pages, help centers, wikis, and long settings pages. Use it for navigation within a single page, not for app routes. Features a sliding indicator track that animates to the active heading. The list is a single tab stop: arrow keys move between headings, Home/End jump to the ends, and Enter/Space activate.
+          → npx astryx component Outline
+
+  [component] Lightbox
+          A fullscreen overlay for viewing images and videos at full resolution. Supports single-item and gallery modes with prev/next navigation, optional zoom and pan for images, and native video controls.
+          → npx astryx component Lightbox
+
+  [component] MetadataList
+          MetadataList displays key-value pairs for object attributes like quality, condition, and status, in a structured layout. Use it for detail panels, settings summaries, and record information.
+          → npx astryx component MetadataList
+
+  [component] TreeList
+          An expandable tree structure for displaying hierarchical data with branch connector lines. Use it for file explorers, nested category browsers, or any interface that visualizes parent-child relationships.
+          → npx astryx component TreeList
+
+  [hook] useScrollLock
+          Locks body scroll when active by pinning the body with position: fixed. This prevents background scrolling behind modals and dialogs, which is necessary for iOS Safari where overscroll-behavior: contain does not work. Restores the original scroll position when unlocked.
+          → npx astryx hook useScrollLock
+
+  [component] MetadataListItem
+          A single labeled metadata value within an MetadataList.
+          → npx astryx component MetadataListItem
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+### build digest
+```
+
+Building "digest table page with videos articles filters and pagination":
+
+START → Scaffold the `table` page template, then adapt: npx astryx template table ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Simple Table
+          Data table with actions
+          → npx astryx template table
+
+  [page] Analytics Dashboard
+          Analytics dashboard with KPI cards, charts, and data tables
+          → npx astryx template dashboard
+
+  [page] Portfolio Dashboard
+          Investment portfolio dashboard with KPI metrics, area chart, and top asset holdings
+          → npx astryx template dashboard-portfolio
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+BLOCKS — drop-in patterns that cover parts of it:
+
+  [block] Pagination — Page Size Selector
+          A transactions table with pagination and a page size dropdown at the bottom. Shows how pagination works as a footer below real content, with adjustable rows per page.
+          → npx astryx template PaginationPageSize
+
+  [block] Pagination — With Table
+          Pagination below a data table with client-side page slicing. Use the count variant with small size for dense data views where users need to see item ranges.
+          → npx astryx template PaginationWithTable
+
+  [block] useTableColumnResize — Draggable Columns
+          A Table using useTableColumnResize. Drag the right edge of any column header to resize; widths are committed on release. The last proportional column flexes to fill remaining space.
+          → npx astryx template ColumnResizeHookUsage
+
+  [block] Pagination — Dots Carousel
+          A review carousel using dot pagination to step through testimonial cards. Use the dots variant for carousels, galleries, and any paged content where the total is small and visible position matters more than a page number.
+          → npx astryx template PaginationDotsCarousel
+
+  [block] Pagination — Variants
+          All four display variants stacked: dots, compact, count, and pages. A quick visual reference for choosing the right variant.
+          → npx astryx template PaginationVariants
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] Pagination
+          Pagination lets users step through pages of content. Place it below a table, list, or card grid so users can move forward and backward through results. Pick a variant to match the context: numbered pages for data tables, a count for large lists, compact for tight spaces, or dots for carousels.
+          → npx astryx component Pagination
+
+  [component] Table
+          Table displays structured data in rows and columns with consistent dimensionality. It supports rich cell content, sorting, selection, pagination, and column management through a composable plugin system. Use Table for data sets with uniform structure; for simpler or inconsistent data, consider a list or card layout instead.
+          → npx astryx component Table
+
+  [component] List
+          A vertical collection of items with consistent spacing, dividers, and optional markers. Supports headers, icons, avatars, badges, and interactive items with click or link behavior. Use it to display ordered or unordered groups of related content.
+          → npx astryx component List
+
+  [hook] useGridFocus
+          Manages keyboard navigation within a 2D grid following the WAI-ARIA grid pattern. Supports arrow keys for cell-to-cell navigation, Home/End for row boundaries, Ctrl+Home/Ctrl+End for grid boundaries, and Page Up/Down for custom callbacks (e.g., month navigation in calendars). Boundary navigation callbacks allow cross-grid navigation.
+          → npx astryx hook useGridFocus
+
+  [hook] useListFocus
+          Manages keyboard navigation within a linear list following WAI-ARIA menu/listbox/toolbar patterns. Supports arrow key navigation (vertical, horizontal, or both), Home/End for boundaries, optional wrap-around, RTL, and Escape to close. Opt into hasRovingTabIndex for composite widgets (toolbars, segmented controls, tab strips) that own a single tab stop. Suitable for dropdown menus, toolbars, and any 1D focusable list.
+          → npx astryx hook useListFocus
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+### build portfolio
+```
+
+Building "portfolio dashboard with allocation positions recommendations risk metrics":
+
+START → Scaffold the `dashboard-portfolio` page template, then adapt: npx astryx template dashboard-portfolio ./src/App.tsx
+
+PAGE TEMPLATE — direct match:
+
+  [page] Portfolio Dashboard
+          Investment portfolio dashboard with KPI metrics, area chart, and top asset holdings
+          → npx astryx template dashboard-portfolio
+
+  [page] Analytics Dashboard
+          Analytics dashboard with KPI cards, charts, and data tables
+          → npx astryx template dashboard
+
+  [page] Kanban Board
+          Task board with color-coded status columns, draggable task cards, priority tags, and metadata
+          → npx astryx template kanban-board
+
+FRAME — page shell (always): AppShell, TopNav, SideNav, Layout
+          full-page → AppShell; or Layout + SideNav/TopNav. npx astryx component AppShell
+
+DOMAIN COMPONENTS — specific to this idea:
+
+  [component] ChatToolCalls
+          ChatToolCalls displays tool or function call invocations from an LLM response. Pass an array of calls and the component handles the rest: a single call renders inline, while multiple calls collapse into a summary with the latest call visible at the surface. Use it anywhere an AI agent shows what actions it took.
+          → npx astryx component ChatToolCalls
+
+  [component] DateRangeInput
+          DateRangeInput lets users select a start and end date from a dual-month calendar popover. Use it for filtering data by time period, report generation, analytics dashboards, and booking flows.
+          → npx astryx component DateRangeInput
+
+  [component] SegmentedControl
+          A segmented button group that allows users to make a single selection from a small set of mutually exclusive options. Use SegmentedControl when all options should be visible at once and the selection controls a value or mode, not page navigation.
+          → npx astryx component SegmentedControl
+
+  [component] Toast
+          Toast shows a brief, non-blocking notification to confirm an action or present temporary information. Use it for scenarios where the user needs feedback but not a decision, such as saving, deleting, or changing a status.
+
+For production use, prefer the `useToast()` hook; it handles positioning, stacking, auto-dismiss, and deduplication via `ToastViewport`. The `Toast` component renders the visual toast element inline and is useful for previews, documentation, and static showcases where the viewport lifecycle is not needed.
+          → npx astryx component Toast
+
+  [component] Banner
+          Banner shows a persistent message at the top of a page or section. Use it for form errors, system updates, maintenance notices, or success confirmations that the user needs to see until they act on it.
+          → npx astryx component Banner
+
+  [component] Field
+          Field is a low-level wrapper for custom, native, or third-party controls that do not already provide field label, description, and status UI. Use it when you need the Field shell around a control you own; use styled Astryx inputs like TextInput, Typeahead, and Select directly when they already expose label, description, and validation props.
+          → npx astryx component Field
+
+FOUNDATION — always available (layout/text/actions): VStack HStack Grid StackItem Card Section Text Heading Button Icon Badge Divider
+
+SETUP — import "@astryxdesign/core/reset.css" + "astryx.css". No <div>/style for layout — use Stack/Grid + tokens.
+
+
+```
+
+## Template list JSON selected entries
+```
+shell-side-nav: FOUND name=Side Nav type=page ready=True scaffold=False
+form-two-column: FOUND name=Two-column Form type=page ready=True scaffold=False
+incident-console: FOUND name=Incident Console type=page ready=False scaffold=False
+documentation-technical: FOUND name=Documentation Technical type=page ready=True scaffold=False
+table-page: FOUND name=Searchable Table type=page ready=True scaffold=False
+dashboard-portfolio: FOUND name=Portfolio Dashboard type=page ready=True scaffold=False
+table: FOUND name=Simple Table type=page ready=False scaffold=False
+```
+
+## Component loop status
+errors=0
+PASS
