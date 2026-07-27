@@ -48,3 +48,7 @@
 ## 2026-07-27 - Task 19 semantic colour source
 
 - No blockers. Caveat: `lint:test-integrity` required the new `src/theme/semanticColors.test.ts` entry in `.omo/evidence/test-baseline-astryx-web-rebuild.json`; after recording the 3-test / 13-`expect(` delta, the gate passed with `test-integrity: PASS` and `legacy-css-vars: PASS`.
+
+## 2026-07-27 - Task 20 chart colour resolver hook
+
+- No blockers. Caveats unchanged: Vite still emits the pre-existing Astryx `:where(){}` CSS minifier warning and chunk-size warning; Vitest still emits known jsdom CSS parser warnings during full tests. The temporary Playwright proof initially wrote screenshots under `web/.omo` because the throwaway config resolved `process.cwd()` from `web/frontend`; artifacts were moved to root `.omo/evidence/task-20-astryx-web-rebuild/screenshots/` and the stray `web/.omo` directory was removed before commit.
