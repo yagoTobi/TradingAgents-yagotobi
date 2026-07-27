@@ -1,0 +1,29 @@
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] warnings when minifying css:
+[WebServer] ▲ [WARNING] Unexpected ")" [css-syntax-error]
+[WebServer] 
+[WebServer]     <stdin>:119:3130:
+[WebServer]       119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+[WebServer]           ╵                                   ^
+[WebServer] 
+[WebServer] 
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (257ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (206ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (258ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (206ms)
+  ✓  5 [chromium] › e2e/theme-cascade.spec.ts:54:1 › body background stays unchanged and border token resolves from astryx in light mode (153ms)
+  ✓  6 [chromium] › e2e/theme-cascade.spec.ts:66:1 › body background stays unchanged and border token resolves from astryx in dark mode (132ms)
+
+  6 passed (9.7s)
+=== npm run test:e2e exit code: 0 ===

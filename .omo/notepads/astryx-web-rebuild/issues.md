@@ -35,3 +35,7 @@
 ## 2026-07-27 - Task 15 site theme hook disambiguation
 
 - No blockers. `CockpitLayout.tsx` was an additional pre-edit `useTheme` consumer not called out in the prompt's known list, and it was included in the rename. The pre-existing oversized `PortfolioPage.tsx` caveat remains out of scope for this targeted symbol rename.
+
+## 2026-07-27 - Task 17 Wave 2b exit gate
+
+- No blockers. The `themes` WARN in `astryx doctor` is expected and unrelated to dark-mode ownership (doctor only inspects the `astryx.theme` package.json field / ASTRYX_THEME env / astryx.config.mjs, never the runtime React `<Theme>` mount) — deliberately not "fixed" here per inherited guidance. The pre-existing astryx `:where(){}` CSS minifier warning and the >500 kB chunk-size warning remain benign. The two dirty `DigestPage.tsx`/`DigestPage.test.tsx` files were left untouched and excluded from the commit. First run of the per-commit build proof failed to word-split the SHA list under zsh (no worktrees created — clean); fixed by using a zsh array.

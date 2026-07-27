@@ -1,0 +1,7 @@
+
+> tradingagents-web@0.1.0 lint:test-integrity
+> node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs
+
+test-integrity: PASS
+legacy-css-vars: PASS
+=== npm run lint:test-integrity exit code: 0 ===

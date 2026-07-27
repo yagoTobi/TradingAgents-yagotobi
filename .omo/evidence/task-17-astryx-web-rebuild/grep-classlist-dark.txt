@@ -1,0 +1,3 @@
+=== grep -rn classList.*'dark' src/ (expect ZERO matches) ===
+grep exit code: 0
+match count: 0

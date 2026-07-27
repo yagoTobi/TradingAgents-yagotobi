@@ -1,0 +1,112 @@
+=== setTheme broken (no-op) — diff vs HEAD ===
+diff --git a/web/frontend/src/context/ThemeContext.tsx b/web/frontend/src/context/ThemeContext.tsx
+index 4a10982..23b48fa 100644
+--- a/web/frontend/src/context/ThemeContext.tsx
++++ b/web/frontend/src/context/ThemeContext.tsx
+@@ -46,8 +46,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
+   }, [theme])
+ 
+   function setTheme(newTheme: Theme) {
+-    localStorage.setItem('theme', newTheme)
+-    setThemeState(newTheme)
++    // QA FAILURE PROOF (task 17): intentional temporary no-op — does NOT persist or update state.
++    // Restored immediately after the proof via `git checkout -- src/context/ThemeContext.tsx`.
++    void newTheme
++    void setThemeState
+   }
+ 
+   return (
+
+=== npm run test:e2e WITH BROKEN setTheme (expect NON-ZERO exit; toggle test fails) ===
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] warnings when minifying css:
+[WebServer] ▲ [WARNING] Unexpected ")" [css-syntax-error]
+[WebServer] 
+[WebServer]     <stdin>:119:3130:
+[WebServer]       119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+[WebServer]           ╵                                   ^
+[WebServer] 
+[WebServer] 
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (1.2s)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (261ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (203ms)
+  ✘  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (5.2s)
+  ✓  5 [chromium] › e2e/theme-cascade.spec.ts:54:1 › body background stays unchanged and border token resolves from astryx in light mode (173ms)
+  ✓  6 [chromium] › e2e/theme-cascade.spec.ts:66:1 › body background stays unchanged and border token resolves from astryx in dark mode (130ms)
+
+
+  1) [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark ──────────
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('html')
+    Expected: "dark"
+    Received: "light"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" data-theme="light" data-astryx-theme="neutral">…</html>
+           - unexpected value "light"
+
+
+      207 |   const toggle = page.getByRole('button', { name: 'Toggle theme' })
+      208 |   await toggle.click()
+    > 209 |   await expect(html).toHaveAttribute('data-theme', 'dark')
+          |                      ^
+      210 |   await page.waitForFunction(
+      211 |     ({ selector, expectedDifferentFrom }) => {
+      212 |       const element = document.querySelector(selector)
+        at /Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/web/frontend/e2e/digest.spec.ts:209:22
+
+    Error Context: test-results/digest-theme-toggle-switches-between-light-and-dark-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark ───────────
+  5 passed (17.0s)
+=== npm run test:e2e (broken setTheme) exit code: 1 ===
+=== RESTORE: git diff for ThemeContext.tsx (expect EMPTY) ===
+=== git status --porcelain ThemeContext.tsx (expect EMPTY = clean) ===
+
+=== npm run test:e2e AFTER RESTORE (expect exit 0, 6 tests pass) ===
+
+> tradingagents-web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] warnings when minifying css:
+[WebServer] ▲ [WARNING] Unexpected ")" [css-syntax-error]
+[WebServer] 
+[WebServer]     <stdin>:119:3130:
+[WebServer]       119 │ ...xtarea){resize:vertical}:where(){opacity:1;color:var(--color-t...
+[WebServer]           ╵                                   ^
+[WebServer] 
+[WebServer] 
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/digest.spec.ts:146:1 › renders seeded digest data from mocked API (339ms)
+  ✓  2 [chromium] › e2e/digest.spec.ts:169:1 › Pull-now posts a refresh, polls to done, and shows counts (210ms)
+  ✓  3 [chromium] › e2e/digest.spec.ts:185:1 › wallet filter refetches with wallet_relevant=true and narrows the list (183ms)
+  ✓  4 [chromium] › e2e/digest.spec.ts:199:1 › theme toggle switches between light and dark (213ms)
+  ✓  5 [chromium] › e2e/theme-cascade.spec.ts:54:1 › body background stays unchanged and border token resolves from astryx in light mode (129ms)
+  ✓  6 [chromium] › e2e/theme-cascade.spec.ts:66:1 › body background stays unchanged and border token resolves from astryx in dark mode (131ms)
+
+  6 passed (9.5s)
+=== npm run test:e2e (restored) exit code: 0 ===

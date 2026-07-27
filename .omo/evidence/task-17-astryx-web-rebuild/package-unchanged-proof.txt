@@ -1,0 +1,18 @@
+=== package-lock.json diff across W2 range (expect EMPTY = deps unchanged) ===
+--- lock diff exit/emptiness marker ---
+
+=== package.json diff across W2 range (script-only changes acceptable; NO dep changes) ===
+diff --git a/web/frontend/package.json b/web/frontend/package.json
+index 866ee45..f1a378f 100644
+--- a/web/frontend/package.json
++++ b/web/frontend/package.json
+@@ -10,7 +10,8 @@
+     "test": "vitest run",
+     "test:watch": "vitest",
+     "test:e2e": "playwright test",
+-    "lint:test-integrity": "node scripts/check-test-integrity.mjs"
++    "lint:legacy-css-vars": "node scripts/check-legacy-css-vars.mjs",
++    "lint:test-integrity": "node scripts/check-test-integrity.mjs && node scripts/check-legacy-css-vars.mjs"
+   },
+   "dependencies": {
+     "@astryxdesign/core": "0.1.8",
