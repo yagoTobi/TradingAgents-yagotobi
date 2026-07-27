@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-
 import AppShellLayout from './components/layout/AppShellLayout'
 import PortfolioPage from './pages/PortfolioPage'
 import DigestPage from './pages/DigestPage'
-import SvenCarlinPage from './pages/SvenCarlinPage'
 import SetupPage from './pages/SetupPage'
 import DashboardPage from './pages/DashboardPage'
 import ReportViewerPage from './pages/ReportViewerPage'
@@ -37,7 +36,6 @@ export default function App() {
 
           {/* Digest */}
           <Route path="/digest" element={<DigestPage />} />
-          <Route path="/digest/sven-carlin" element={<SvenCarlinPage />} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}
           <Route path="/dashboard/:jobId" element={<RedirectDashboard />} />

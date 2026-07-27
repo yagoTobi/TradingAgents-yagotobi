@@ -83,15 +83,7 @@ export default function AppShellLayout() {
               icon={BookOpen}
               selectedIcon={BookOpen}
               isSelected={isActiveRoute(pathname, '/digest')}
-              collapsible
-            >
-              <SideNavItem
-                as={RouterSideNavLink}
-                href="/digest/sven-carlin"
-                label="Sven Carlin Research"
-                isSelected={pathname === '/digest/sven-carlin'}
-              />
-            </SideNavItem>
+            />
           </SideNavSection>
         </SideNav>
       }

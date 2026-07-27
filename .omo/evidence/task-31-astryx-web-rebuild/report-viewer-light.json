@@ -13,7 +13,7 @@
     "orientationAngle": 0,
     "orientationType": "landscape-primary"
   },
-  "timestamp": "2026-07-27T17:06:07.152Z",
+  "timestamp": "2026-07-27T17:20:01.389Z",
   "url": "http://localhost:4173/tradingagents/report/AAPL/2024-01-15",
   "toolOptions": {
     "runOnly": {
@@ -907,72 +907,6 @@
             }
           ],
           "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
           "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
           "target": [
             ".x5lhr3w"
@@ -1294,42 +1228,6 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
           "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
           "target": [
             ".x5lhr3w"
@@ -1513,24 +1411,6 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "deprecatedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "minor",
-              "message": "ARIA role is not deprecated"
-            }
-          ],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
           ]
         },
         {
@@ -2052,38 +1932,6 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-down\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg>",
-          "target": [
-            ".lucide-chevron-down"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "focusable-modal-open",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "No focusable elements while a modal is open"
-            },
-            {
-              "id": "focusable-disabled",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "No focusable elements contained within element"
-            },
-            {
-              "id": "focusable-not-tabbable",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "No focusable elements contained within element"
-            }
-          ],
-          "none": [],
-          "impact": null,
           "html": "<svg xmlns=\"http://www.w3.org/20...\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-moon a...\" aria-hidden=\"true\" data-size=\"sm\" data-color=\"inherit\">",
           "target": [
             ".lucide-moon"
@@ -2334,42 +2182,6 @@
             }
           ],
           "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
           "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
           "target": [
             ".x5lhr3w"
@@ -2553,24 +2365,6 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-required-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "All required ARIA attributes are present"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
           ]
         },
         {
@@ -3211,38 +3005,6 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "invalidrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is valid"
-            },
-            {
-              "id": "abstractrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Abstract roles are not used"
-            },
-            {
-              "id": "unsupportedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
           ]
         },
         {
@@ -3930,70 +3692,6 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
           "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
           "target": [
             ".x5lhr3w"
@@ -4293,42 +3991,6 @@
           "html": "<a aria-current=\"page\" class=\"astryx-side-nav-item...\" data-size=\"md\" data-selected=\"selected\" href=\"/tradingagents\">",
           "target": [
             ".selected"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
           ]
         },
         {
@@ -4646,24 +4308,6 @@
         {
           "any": [
             {
-              "id": "aria-label",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-label attribute exists and is not empty"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
-        {
-          "any": [
-            {
               "id": "button-has-visible-text",
               "data": null,
               "relatedNodes": [],
@@ -4943,31 +4587,6 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<span class=\"x98rzlu xeuugli xb3r6kr xlyipyv xuxw1ft\">Sven Carlin Research</span>",
-          "target": [
-            "a[href$=\"sven-carlin\"] > .x98rzlu.xeuugli.xlyipyv"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#171717",
-                "bgColor": "#ffffff",
-                "contrastRatio": 17.92,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.92"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
           "html": "<span class=\"xb3r6kr xlyipyv xeuugli\">Dark mode</span>",
           "target": [
             ".x5lhr3w > .xjp7ctv > .xeuugli.xlyipyv.xb3r6kr"
@@ -5145,7 +4764,7 @@
           "impact": null,
           "html": "<dt class=\"xv1l7n4 xjm74w1 xw6l6zx x1e4wzip x78zum5 x6s0dn4 x1txdalj x1ghz6dp x1717udv\">Provider</dt>",
           "target": [
-            "#_r_e_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dt"
+            "#_r_c_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dt"
           ]
         },
         {
@@ -5170,7 +4789,7 @@
           "impact": null,
           "html": "<span class=\"astryx-text code size-2xs primary x1tgivj0 x17iicif x9m5x89 x16a80zy xx3eeay xt0psk2\" data-type=\"code\" data-size=\"2xs\" data-color=\"primary\">openai</span>",
           "target": [
-            "#_r_e_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dd > .code.primary.x17iicif"
+            "#_r_c_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dd > .code.primary.x17iicif"
           ]
         },
         {
@@ -6095,7 +5714,7 @@
           "impact": null,
           "html": "<dt class=\"xv1l7n4 xjm74w1 xw6l6zx x1e4wzip x78zum5 x6s0dn4 x1txdalj x1ghz6dp x1717udv\">Report</dt>",
           "target": [
-            "#_r_f_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dt"
+            "#_r_d_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dt"
           ]
         },
         {
@@ -6120,7 +5739,7 @@
           "impact": null,
           "html": "<span class=\"astryx-text code size-2xs primary x1tgivj0 x17iicif x9m5x89 x16a80zy xx3eeay xt0psk2\" data-type=\"code\" data-size=\"2xs\" data-color=\"primary\">Saved · AAPL · 2024-01-15</span>",
           "target": [
-            "#_r_f_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dd > .code.primary.x17iicif"
+            "#_r_d_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dd > .code.primary.x17iicif"
           ]
         }
       ]
@@ -6161,9 +5780,9 @@
             }
           ],
           "impact": null,
-          "html": "<dl id=\"_r_e_\" class=\"x1ghz6dp x1717udv x78zum5 x1q0g3np x1a02dak x18g69wz\">",
+          "html": "<dl id=\"_r_c_\" class=\"x1ghz6dp x1717udv x78zum5 x1q0g3np x1a02dak x18g69wz\">",
           "target": [
-            "#_r_e_"
+            "#_r_c_"
           ]
         },
         {
@@ -6186,9 +5805,9 @@
             }
           ],
           "impact": null,
-          "html": "<dl id=\"_r_f_\" class=\"x1ghz6dp x1717udv x78zum5 x1q0g3np x1a02dak x18g69wz\">",
+          "html": "<dl id=\"_r_d_\" class=\"x1ghz6dp x1717udv x78zum5 x1q0g3np x1a02dak x18g69wz\">",
           "target": [
-            "#_r_f_"
+            "#_r_d_"
           ]
         }
       ]
@@ -6224,7 +5843,7 @@
           "impact": null,
           "html": "<dt class=\"xv1l7n4 xjm74w1 xw6l6zx x1e4wzip x78zum5 x6s0dn4 x1txdalj x1ghz6dp x1717udv\">Provider</dt>",
           "target": [
-            "#_r_e_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dt"
+            "#_r_c_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dt"
           ]
         },
         {
@@ -6242,7 +5861,7 @@
           "impact": null,
           "html": "<dd class=\"x1tgivj0 xjm74w1 xw6l6zx x1ghz6dp x1717udv x13faqbe\"><span class=\"astryx-text code size-2xs primary x1tgivj0 x17iicif x9m5x89 x16a80zy xx3eeay xt0psk2\" data-type=\"code\" data-size=\"2xs\" data-color=\"primary\">openai</span></dd>",
           "target": [
-            "#_r_e_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dd"
+            "#_r_c_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf:nth-child(1) > dd"
           ]
         },
         {
@@ -6620,7 +6239,7 @@
           "impact": null,
           "html": "<dt class=\"xv1l7n4 xjm74w1 xw6l6zx x1e4wzip x78zum5 x6s0dn4 x1txdalj x1ghz6dp x1717udv\">Report</dt>",
           "target": [
-            "#_r_f_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dt"
+            "#_r_d_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dt"
           ]
         },
         {
@@ -6638,7 +6257,7 @@
           "impact": null,
           "html": "<dd class=\"x1tgivj0 xjm74w1 xw6l6zx x1ghz6dp x1717udv x13faqbe\"><span class=\"astryx-text code size-2xs primary x1tgivj0 x17iicif x9m5x89 x16a80zy xx3eeay xt0psk2\" data-type=\"code\" data-size=\"2xs\" data-color=\"primary\">Saved · AAPL · 2024-01-15</span></dd>",
           "target": [
-            "#_r_f_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dd"
+            "#_r_d_ > .astryx-metadata-list-item.x1lsbc85.xdt5ytf > dd"
           ]
         }
       ]
@@ -6714,42 +6333,6 @@
           "html": "<span id=\"_r_2_-title\" class=\"x141an7d x2mo6ok x1ltkj2j xv1l7n4 xb3r6kr xlyipyv xuxw1ft\">Primary navigation</span>",
           "target": [
             "#_r_2_-title"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "duplicate-id-aria",
-              "data": "_r_7_-children",
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
-          "target": [
-            "#_r_7_-children"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "duplicate-id-aria",
-              "data": "_r_7_-label",
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span id=\"_r_7_-label\" hidden=\"\">Analyst Digest</span>",
-          "target": [
-            "#_r_7_-label"
           ]
         }
       ]
@@ -6980,35 +6563,9 @@
             }
           ],
           "impact": null,
-          "html": "<a class=\"x78zum5 x6s0dn4 x1txdalj x98rzlu xeuugli x1heor9g x1hl2dhg x1717udv x1ghz6dp xc342km xng3xce xjbqb8w xjb2p0i x1qlqyl8 x1pd3egz x15bjb6t x1yc453h x1ypdohk\" href=\"/digest\">",
+          "html": "<a class=\"astryx-side-nav-item md x78zum5 x6s0dn4 x1txdalj xh8yej3 xt970qd xh6dtrn xc342km xng3xce xjbqb8w x1tgivj0 x1hl2dhg x1ypdohk xjb2p0i xcr08ib x1sodnla x1kq96og x1yc453h x9f619 xe9uy6x xyxi2l3 x1ueg155 xf314gf\" data-size=\"md\" href=\"/digest\">",
           "target": [
             "a[href$=\"digest\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a class=\"astryx-side-nav-item md x78zum5 x6s0dn4 x1txdalj xh8yej3 xt970qd xh6dtrn xc342km xng3xce xjbqb8w x1tgivj0 x1hl2dhg x1ypdohk xjb2p0i xcr08ib x1sodnla x1kq96og x1yc453h x9f619 xe9uy6x xyxi2l3 x1ueg155 xf314gf\" data-size=\"md\" href=\"/digest/sven-carlin\">",
-          "target": [
-            "a[href$=\"sven-carlin\"]"
           ]
         },
         {
@@ -7354,24 +6911,6 @@
       "help": "Interactive controls must not be nested",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/nested-interactive?application=playwright",
       "nodes": [
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
-          "target": [
-            "button[aria-label=\"Collapse Analyst Digest\"]"
-          ]
-        },
         {
           "any": [
             {
