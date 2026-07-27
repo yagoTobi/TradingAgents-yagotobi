@@ -210,6 +210,15 @@
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
         "testCount": 4,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 7,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/pages/__tests__/SetupPage.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 2,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       }
     ],
     "fileCount": 11,
@@ -321,10 +330,10 @@
       "originalFileCount": 11
     },
     "postAdditionTotals": {
-      "fileCount": 18,
-      "totalExpectCount": 232,
+      "fileCount": 19,
+      "totalExpectCount": 239,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 92
+      "totalTestCount": 94
     },
     "totalExpectCount": 182,
     "totalSkippedTodoCount": 0,

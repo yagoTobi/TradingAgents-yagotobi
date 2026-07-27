@@ -246,3 +246,62 @@
 ### Grep gate confirmed zero
 - `grep -rn "text-positive\|text-negative\|text-info\|text-warning" src/components/common/` → exit 1 (zero matches)
 - Colours now sourced exclusively from semanticColors.ts → astryx token → StatusDot/Badge variant
+
+## 2026-07-27 - Task 24 SetupPage redesign on astryx form primitives
+
+### Module split (sets the W4 pattern for todos 25–28)
+- `src/pages/SetupPage.tsx`: 62 LOC — API submission handler only; passes `submitError` prop down to SetupForm
+- `src/components/setup/SetupForm.tsx`: 215 LOC — orchestrator: wizard state, two-column Grid layout, ProgressBar, navigation buttons, delegates step content
+- `src/components/setup/SetupFields.tsx`: 115 LOC — ticker/date/language/analysts steps (owns LANGUAGES + ANALYST_OPTIONS constants)
+- `src/components/setup/SetupProviderModels.tsx`: 183 LOC — depth/provider/models steps (owns PROVIDERS_ALL, model catalog types)
+- `src/components/setup/RecentReports.tsx`: 123 LOC — converted to `List [A:List]` + `ListItem [A:ListItem]` + `Timestamp [A:Timestamp]` + `Badge [A:Badge]`
+- All files under 250 pure LOC — split duty satisfied.
+
+### Astryx components used per DESIGN.md section 8 row group
+- Ticker step: `TextInput [A:TextInput]` with `status={{ type: 'error', message: ... }}` → renders `aria-invalid="true"` + `aria-describedby` automatically (satisfies FieldStatus a11y contract)
+- Date step: `DateInput [A:DateInput]` with `max` prop (ISODateString type — must cast `form.analysis_date as ISODateString`)
+- Language step: `Selector [A:Selector]`
+- Analysts step: `MultiSelector [A:MultiSelector]`
+- Depth step: `SegmentedControl [A:SegmentedControl]` + `SegmentedControlItem [A:SegmentedControlItem]` (value is string, depth number requires String()/Number() casts)
+- Provider step: `Selector [A:Selector]` (disabled options for unconfigured providers)
+- Models step: `Selector [A:Selector]` (when catalog has options) or `TextInput [A:TextInput]` (when empty); `Badge [A:Badge]` for single-provider summary
+- Navigation: `Button [A:Button]` with `type="submit"` inside `<form onSubmit>` — preserves Enter-key advancement without onKeyDown hacks
+- Progress: `ProgressBar [A:ProgressBar]` with `isLabelHidden`
+- Errors: `Banner [A:Banner]` for catalog error + submit error
+- Loading: `Skeleton [A:Skeleton]` during catalog fetch
+- Layout: `Grid [A:Grid]` two-column (`columns={{ minWidth: 420 }}`) + `Card [A:Card]` + `Section [A:Section]` + `VStack [A:VStack]` + `HStack [A:HStack]` + `FormLayout [A:FormLayout]`
+- Recent reports: `List [A:List]` + `ListItem [A:ListItem]` with rich `label`/`endContent`/`description` ReactNode props + `Timestamp [A:Timestamp]` + `Badge [A:Badge]`
+
+### Key import findings (confirmed from package.json exports)
+- `MultiSelector` is at `@astryxdesign/core/MultiSelector` (NOT re-exported from `./Selector`)
+- `ISODateString` is at `@astryxdesign/core/Calendar` (NOT exported from `./DateInput`)
+- `VStack`, `HStack` have separate export paths `./VStack`, `./HStack` (also available from `./Stack`)
+- `SegmentedControl` + `SegmentedControlItem` both from `@astryxdesign/core/SegmentedControl`
+- `List` + `ListItem` both from `@astryxdesign/core/List` (confirmed in `dist/List/ListItem.d.ts`)
+
+### FieldStatus a11y mechanism
+- `TextInput [A:TextInput]` `status={{ type: 'error', message: '...' }}` automatically sets `aria-invalid="true"` and `aria-describedby` on the underlying `<input>` — no manual FieldStatus wiring needed
+- Verified in Vitest unit test + Playwright QA FAILURE scenario
+- Pattern: track `isStepTouched` bool; set true when user tries to advance with invalid step; pass `showErrors={isStepTouched}` to SetupFields/SetupProviderModels
+
+### SetupPagePrefill.test.tsx mock caveat
+- Existing mock returns `{ providers: ... }` for ALL fetch URLs (both `/api/config/models` and `/api/config/defaults`)
+- `PoweredByBadge` calls `/api/config/defaults` in its own useEffect; getting wrong-shaped data causes `prettyModel(undefined)` crash
+- The crash happens AFTER the test assertions complete (async microtask), so the test still passes
+- New `SetupPage.test.tsx` uses a URL-discriminated mock to return proper defaults to `/api/config/defaults` — prevents the crash during `waitFor` waits
+
+### Playwright QA outcomes (all 4 passed)
+- SCREENSHOTS: light + dark mode screenshots captured at `.omo/evidence/task-24-astryx-web-rebuild/`
+- QA HAPPY: Navigated NVDA through 6 steps, clicked Run Analysis; `/api/analysis` POST mocked (no LLM keys), backend /api/config/* endpoints responded; navigated to `/tradingagents/dashboard/qa-test-job`
+- QA FAILURE: Empty ticker + Next click → `aria-invalid="true"` + `aria-describedby` confirmed on ticker input; error message element linked via describedby ID
+- QA PREFILL CONTRACT: `?ticker=VWCE.DE` → input value 'VWCE.DE' + warning Banner visible
+
+### MultiSelectorOptionData lacks description field (design gap)
+- `MultiSelectorOptionData` is `SelectorOptionData = { value, label?, disabled?, icon? }` — no native description
+- DESIGN.md row says "descriptions visible" — resolved by combining label+desc: `'Market Analyst — Technical analysis & price action'`
+- Noted in issues.md for todo 18 follow-up
+
+### Test counts after task 24
+- Vitest: 19 files / 94 tests / 239 static expect() calls (added SetupPage.test.tsx: 2 tests / 7 expects)
+- Playwright: 3 files / 7 tests (unchanged)
+- Baseline updated: `.omo/evidence/test-baseline-astryx-web-rebuild.json`

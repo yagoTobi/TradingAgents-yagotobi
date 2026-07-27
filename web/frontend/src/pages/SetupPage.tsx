@@ -10,11 +10,11 @@ export default function SetupPage() {
   const [searchParams] = useSearchParams()
   const initialTicker = searchParams.get('ticker') ?? ''
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   async function handleSubmit(data: AnalysisFormData) {
     setLoading(true)
-    setError(null)
+    setSubmitError(null)
     try {
       const res = await fetch(`${API_BASE}/api/analysis`, {
         method: 'POST',
@@ -46,20 +46,17 @@ export default function SetupPage() {
         },
       })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error')
+      setSubmitError(e instanceof Error ? e.message : 'Unknown error')
       setLoading(false)
     }
   }
 
   return (
-    <>
-      {error && (
-        <div className="fixed top-4 right-4 bg-negative/10 border border-negative/40 text-negative backdrop-blur text-sm px-4 py-2 rounded-md shadow-lg font-mono z-50 animate-slide-up-fade motion-reduce:animate-none">
-          {error}
-        </div>
-      )}
-      <SetupForm onSubmit={handleSubmit} loading={loading} initialTicker={initialTicker} />
-    </>
+    <SetupForm
+      onSubmit={handleSubmit}
+      loading={loading}
+      initialTicker={initialTicker}
+      submitError={submitError}
+    />
   )
 }
-

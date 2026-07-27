@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { History } from 'lucide-react'
-import { ratingStyle } from '../../lib/ratings'
+import { Badge } from '@astryxdesign/core/Badge'
+import { HStack } from '@astryxdesign/core/HStack'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Section } from '@astryxdesign/core/Section'
+import { Text } from '@astryxdesign/core/Text'
+import { Timestamp } from '@astryxdesign/core/Timestamp'
+import { VStack } from '@astryxdesign/core/VStack'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -27,12 +32,12 @@ function fmtCost(n?: number | null): string | null {
   return `$${n.toFixed(4)}`
 }
 
-function formatRelative(ts: number): string {
-  const diff = Date.now() / 1000 - ts
-  if (diff < 60) return 'just now'
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-  return `${Math.floor(diff / 86400)}d ago`
+function decisionVariant(bucket?: string | null): 'success' | 'warning' | 'error' | 'info' | 'neutral' {
+  if (!bucket) return 'neutral'
+  if (bucket === 'buy') return 'success'
+  if (bucket === 'sell') return 'error'
+  if (bucket === 'hold') return 'warning'
+  return 'neutral'
 }
 
 export default function RecentReports() {
@@ -48,68 +53,71 @@ export default function RecentReports() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return null
-  if (reports.length === 0) return null
+  if (loading || reports.length === 0) return null
 
   return (
-    <div className="mt-6 bg-surface border border-border-neutral rounded-lg p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-muted uppercase tracking-wider">
-          <History size={14} className="shrink-0" />
-          Recent Analyses
-        </div>
-        <div className="text-xs text-muted font-mono">{reports.length} on disk</div>
-      </div>
-      <div className="max-h-64 overflow-y-auto">
-        {reports.slice(0, 20).map((r) => {
-          const decision = r.decision ?? null
-          const isRunning = r.status === 'running'
-          const returnPct = r.return_pct
-          return (
-            <button
-              key={r.run_id ?? `${r.ticker}-${r.trade_date}`}
-              onClick={() => navigate(`/tradingagents/report/${r.ticker}/${r.trade_date}`)}
-              className="w-full flex items-center justify-between py-2 px-2 rounded hover:bg-fg/5 text-left transition-colors border-b border-border-neutral/60 last:border-0"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-fg font-bold text-sm w-16">{r.ticker}</span>
-                <span className="font-mono text-muted text-xs">{r.trade_date}</span>
+    <Section variant="section" padding={4}>
+      <VStack gap={3}>
+        <HStack gap={2}>
+          <Text type="label" color="secondary" weight="bold">Recent Analyses</Text>
+          <Text type="supporting" color="secondary">{reports.length} on disk</Text>
+        </HStack>
+        <List hasDividers density="compact">
+          {reports.slice(0, 20).map((r) => {
+            const isRunning = r.status === 'running'
+            const returnPct = r.return_pct
+            const cost = fmtCost(r.cost_usd)
+
+            const labelContent = (
+              <HStack gap={2}>
+                <Text type="code" weight="bold">{r.ticker}</Text>
+                <Text type="supporting" color="secondary">{r.trade_date}</Text>
                 {isRunning ? (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded font-mono bg-info/15 text-info border border-info/30 animate-pulse motion-reduce:animate-none">
-                    RUNNING
-                  </span>
-                ) : decision ? (
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded font-mono ${ratingStyle(decision)}`}>
-                    {decision.toUpperCase()}
-                  </span>
+                  <Badge variant="info" label="RUNNING" />
+                ) : r.decision ? (
+                  <Badge
+                    variant={decisionVariant(r.decision_bucket)}
+                    label={r.decision.toUpperCase()}
+                  />
                 ) : null}
+              </HStack>
+            )
+
+            const descContent = r.llm_provider ? (
+              <Text type="supporting" color="secondary">
+                {r.llm_provider}{r.deep_think_llm ? ` · ${r.deep_think_llm}` : ''}
+              </Text>
+            ) : undefined
+
+            const endContent = (
+              <VStack gap={1}>
+                <Timestamp value={String(r.modified_at)} format="relative" />
                 {returnPct != null && (
-                  <span
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                      returnPct >= 0 ? 'text-positive' : 'text-negative'
-                    }`}
-                    title={`Realized return ${r.was_correct === 1 ? '✓' : r.was_correct === 0 ? '✗' : ''}`}
+                  <Text
+                    type="supporting"
+                    color={returnPct >= 0 ? 'accent' : 'primary'}
                   >
                     {returnPct >= 0 ? '+' : ''}{returnPct.toFixed(1)}%
-                  </span>
+                  </Text>
                 )}
-                {fmtCost(r.cost_usd) && (
-                  <span className="text-[10px] font-mono text-positive" title="Session LLM cost">
-                    {fmtCost(r.cost_usd)}
-                  </span>
+                {cost && (
+                  <Text type="supporting" color="accent">{cost}</Text>
                 )}
-                {r.llm_provider && (
-                  <span className="text-[10px] text-muted font-mono truncate">
-                    {r.llm_provider}
-                    {r.deep_think_llm ? ` · ${r.deep_think_llm}` : ''}
-                  </span>
-                )}
-              </div>
-              <span className="text-xs text-muted font-mono shrink-0">{formatRelative(r.modified_at)}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
+              </VStack>
+            )
+
+            return (
+              <ListItem
+                key={r.run_id ?? `${r.ticker}-${r.trade_date}`}
+                label={labelContent}
+                description={descContent}
+                endContent={endContent}
+                onClick={() => navigate(`/tradingagents/report/${r.ticker}/${r.trade_date}`)}
+              />
+            )
+          })}
+        </List>
+      </VStack>
+    </Section>
   )
 }
