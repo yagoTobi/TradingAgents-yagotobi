@@ -6,7 +6,8 @@ import CockpitLayout from '../CockpitLayout'
 
 beforeEach(() => {
   localStorage.clear()
-  document.documentElement.classList.remove('dark')
+  delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.astryxTheme
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({

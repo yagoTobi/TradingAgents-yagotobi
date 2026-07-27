@@ -31,10 +31,10 @@
    during bundle resolution).
 
    @custom-variant: transitional dark-mode shim matching v3 darkMode:'class'.
-     Targets descendants of .dark. Retargeted in todo 16, deleted in todo 29.
+     Targets descendants of [data-theme="dark"]. Deleted in todo 29.
    @plugin: typography — replaces v3 plugins:[require('@tailwindcss/typography')].
    No change from todo 2 in substance; only repositioned after imports.         */
-@custom-variant dark (&:where(.dark *));
+@custom-variant dark (&:where([data-theme="dark"] *));
 @plugin "@tailwindcss/typography";
 
 /* ── Tailwind @theme tokens ────────────────────────────────────────────────
@@ -90,14 +90,14 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    App runtime CSS variables — DELIBERATELY UNLAYERED.
 
-   :root and .dark are kept OUTSIDE any @layer block for two reasons:
+   :root and [data-theme="dark"] are kept OUTSIDE any @layer block for two reasons:
 
    1. JSDOM COMPATIBILITY: jsdom (the test environment) does not implement CSS
       cascade layers. Any CSS custom property declared inside @layer { :root { } }
       is invisible to jsdom's getComputedStyle(), which would break the
        ThemeContext.test.tsx regression (it asserts the legacy accent var is non-empty).
       The task constraint "do NOT weaken tests" takes precedence; the plan
-      explicitly offers "decide deliberately whether the :root/.dark blocks stay
+      explicitly offers "decide deliberately whether the runtime theme blocks stay
       unlayered" as a valid choice.
 
    2. CASCADE INTENT FROM TODO 2/3: The @theme block above is emitted by
@@ -151,7 +151,7 @@
 }
 
 /* CSS variable definitions — dark mode */
-.dark {
+[data-theme="dark"] {
   --legacy-color-bg: #030712;
   --legacy-color-surface: #111827;
   --legacy-color-border: #1f2937;

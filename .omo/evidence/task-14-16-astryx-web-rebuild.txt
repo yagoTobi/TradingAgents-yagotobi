@@ -1,0 +1,526 @@
+# Task 14 + 16 Evidence — astryx Theme owns dark mode
+
+## Pre-edit `npx astryx docs theme --dense`
+
+Command: `cd web/frontend && npx astryx docs theme --dense`
+
+```text
+# Theme System
+
+Theme provider, custom themes, light/dark, component overrides
+
+## Quick Start
+
+```bash
+// Install a theme package
+npm install @astryxdesign/theme-neutral
+```
+
+```tsx
+// Basic theme setup (runtime injection)
+import {Theme} from '@astryxdesign/core';
+import {neutralTheme} from '@astryxdesign/theme-neutral';
+
+function App() {
+  return (
+    <Theme theme={neutralTheme}>
+      <YourApp />
+    </Theme>
+  );
+}
+```
+
+```tsx
+// Optimized setup (pre-built CSS)
+import {Theme} from '@astryxdesign/core';
+import {neutralTheme} from '@astryxdesign/theme-neutral/built';
+import '@astryxdesign/theme-neutral/theme.css';
+
+function App() {
+  return (
+    <Theme theme={neutralTheme}>
+      <YourApp />
+    </Theme>
+  );
+}
+```
+
+Each theme ships as its own npm package. Install the one you want, then wrap your app in `<Theme>`. The same pattern works for every theme; just swap the package and import name.
+
+default import = runtime injection. /built import = pre-compiled CSS (pair with theme.css).
+
+## Themes
+
+Install the theme package you want with `npm install @astryxdesign/theme-{name}`, then import its theme object as shown below.
+
+Theme     | Import                                                       | Description                                                                   
+--------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------
+Neutral   | import {neutralTheme} from '@astryxdesign/theme-neutral'     | Muted, minimal aesthetic with system fonts. A good starting point.            
+Butter    | import {butterTheme} from '@astryxdesign/theme-butter'       | Golden, buttery surfaces with blue accents; Sarina + Outfit type.             
+Chocolate | import {chocolateTheme} from '@astryxdesign/theme-chocolate' | Warm brown tones and cozy beige; Fraunces + Albert Sans type.                 
+Gothic    | import {gothicTheme} from '@astryxdesign/theme-gothic'       | Dark-only atmospheric theme; deep blue-gray surfaces, distressed display type.
+Matcha    | import {matchaTheme} from '@astryxdesign/theme-matcha'       | Earthy green theme with Figtree typography.                                   
+Stone     | import {stoneTheme} from '@astryxdesign/theme-stone'         | Warm stone and slate tones; Montserrat + Figtree type.                        
+Y2K       | import {y2kTheme} from '@astryxdesign/theme-y2k'             | Playful Y2K pop; periwinkle body, holographic accents, Poppins + Crimson Text.
+
+published: neutral (start here), butter, chocolate, gothic (dark-only), matcha, stone, y2k. @astryxdesign/theme-{name} = source (runtime). @astryxdesign/theme-{name}/built = optimized (+ theme.css).
+
+## Props
+
+Prop     | Type                        | Default  | Description                              
+-------- | --------------------------- | -------- | -----------------------------------------
+theme    | DefinedTheme                | -        | Theme object (required)                  
+mode     | 'system' | 'light' | 'dark' | 'system' | Color mode. system follows OS preference.
+children | ReactNode                   | -        | App content                              
+
+## Custom Theme
+
+CLI wizard or manual defineTheme. only override tokens that differ.
+
+```bash
+// Scaffold with CLI
+astryx theme
+```
+
+## defineTheme
+
+scale configs (color, typography, radius, motion) + explicit token overrides + component overrides. color derives full palette from accent hex via HCT.
+
+```tsx
+// defineTheme with scale configs
+import {defineTheme} from '@astryxdesign/core/theme';
+
+const myTheme = defineTheme({
+  name: 'my-theme',
+  color: { accent: '#7B61FF', neutralStyle: 'cool' },
+  typography: {
+    scale: { base: 14, ratio: 1.2 },
+    body: { family: 'Inter', fallbacks: '-apple-system, sans-serif' },
+  },
+  radius: { base: 4, multiplier: 1 },
+  motion: { fast: 175, medium: 410, ratio: 0.75 },
+  tokens: {
+    // Explicit overrides take precedence over scale-generated values
+    '--color-accent': ['#7B61FF', '#9B85FF'],
+  },
+  components: {
+    button: { 'variant:primary': { color: 'white' } },
+  },
+});
+```
+
+Config                       | Generates                                                                          | Parameters                                                                
+---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------
+color                        | --color-accent, --color-background-*, --color-text-*, --color-border, etc.         | accent (hex), neutralStyle? (warm|cool|neutral), contrast? (standard|high)
+typography.scale             | --text-heading-*-size/weight/leading, --text-body-size/weight/leading              | base (px), ratio                                                          
+typography.body/heading/code | --font-family-body, --font-family-heading, --font-family-code                      | family, fallbacks?, url?, weight?                                        
+radius                       | --radius-inner, --radius-element, --radius-container, --radius-page, --radius-chat | base (px), multiplier (0–2)                                               
+motion                       | --duration-fast-min/fast/fast-max, --duration-medium-min/medium/medium-max         | fast (ms), medium (ms), ratio, easing?                                    
+
+## Extending a Theme
+
+`extends` lets you derive a new theme from an existing one, inheriting its tokens, component overrides, icons, and fonts. Only specify what you want to change; everything else carries over from the base theme.
+
+```tsx
+// Extending the neutral theme
+import {defineTheme} from '@astryxdesign/core/theme';
+import {neutralTheme} from '@astryxdesign/theme-neutral';
+import {myIcons} from './icons';
+
+const brandTheme = defineTheme({
+  name: 'brand',
+  extends: neutralTheme,
+  icons: myIcons,
+  tokens: {
+    '--color-accent': ['#7B61FF', '#9B85FF'],
+  },
+});
+```
+
+Field                             | Merge behavior                                                             
+--------------------------------- | ---------------------------------------------------------------------------
+tokens                            | Base tokens are copied first, then child tokens override on top.          
+components                        | Deep-merged: child component rules override matching keys from the base.  
+icons                             | Shallow-merged: child icons override matching names.                      
+fonts                             | Base fonts included first, then child fonts appended.                     
+typography, motion, radius, color | Child config replaces base entirely (these are scale inputs, not additive).
+
+## Component Overrides
+
+components field uses semantic component keys + style keys (base, variant:value, stateName), not raw selectors. for external CSS, prefer data-* selectors from `astryx docs styling`. write standard CSS (borderRadius, padding) — pipeline expands to internal vars. public vars (--button-press-scale etc) set directly. private vars (--_*) cannot be set — use CSS properties. run `astryx component <Name>` for details.
+
+```tsx
+// Component overrides with standard CSS
+components: {
+  // Standard CSS properties are expanded automatically.
+  // borderRadius also sets the internal radius var for concentric math.
+  // padding on container components (card, section, dialog) expands to layout tokens.
+  card: {
+    base: { borderRadius: '20px', padding: '24px' },
+  },
+  button: {
+    base: { borderRadius: '9999px', textTransform: 'uppercase' },
+    'variant:ghost': { borderWidth: '2px', borderStyle: 'solid' },
+  },
+  // Some components have public CSS vars for properties that don't map
+  // to standard CSS. Set these directly.
+  button: {
+    base: { '--button-press-scale': 'scale(0.95)' },
+  },
+}
+```
+
+Run `astryx component <Name>` to see a component's theming targets, public CSS variables, and which standard CSS properties are supported.
+
+✓ Write standard CSS properties (borderRadius, padding); the pipeline expands them into internal vars.
+✓ Set public CSS vars directly when no standard property equivalent exists.
+
+❌ Set private CSS vars (prefixed --_) directly. Use standard CSS properties instead. `astryx theme build` will error.
+
+## Custom Variants
+
+any unknown prop:value in components becomes a new variant. astryx theme build generates TS augmentations. works on any extensible prop axis (variant, status, etc).
+
+```tsx
+// Adding custom variants
+components: {
+  button: {
+    // Override an existing variant
+    'variant:secondary': { backgroundColor: 'rgba(0,0,0,0.06)' },
+    // Add a new variant — generates type augmentation on build
+    'variant:primary-muted': {
+      backgroundColor: 'light-dark(#F2F4F6, #28292C)',
+      color: 'var(--color-text-primary)',
+    },
+  },
+  banner: {
+    // Any extensible prop axis works — not just variant
+    'status:neutral': {
+      backgroundColor: 'var(--color-muted)',
+      color: 'var(--color-text-secondary)',
+    },
+  },
+}
+```
+
+After building, the new values are type-safe in JSX:
+
+```tsx
+// Using custom variants
+// TypeScript knows about 'primary-muted' after astryx theme build
+<Button variant="primary-muted" label="Save draft" />
+<Banner status="neutral" title="Note" />
+```
+
+Custom variants only work when the theme that defines them is active. The component's variant map is extended via module augmentation, with no changes to the component source needed.
+
+## Build for Production
+
+astryx theme build compiles defineTheme to static CSS. outputs .css + .js (__built:true) + .d.ts.
+
+```bash
+// Build a theme
+astryx theme build ./src/themes/ocean.ts
+```
+
+This generates the following files alongside the source:
+
+File                | Description                                                                                                                                                 
+------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------
+ocean.css           | Pre-compiled CSS with token overrides, component overrides, and prose element styles in @scope rules                                                        
+ocean.js            | ES module exporting the theme object with `__built: true` and pre-resolved token values. Also re-exports the icon registry if the source theme declares one.
+ocean.d.ts          | TypeScript declarations for the theme and icon registry exports                                                                                             
+ocean.variants.d.ts | (Optional) Module augmentations for custom component prop values found in the theme's component overrides                                                   
+
+The `__built: true` flag tells Theme to skip runtime `<style>` injection; the CSS file handles it.
+
+```tsx
+// Using a custom built theme
+import {oceanTheme} from './themes/ocean';
+import './themes/ocean.css';
+
+<Theme theme={oceanTheme}>
+  <App />
+</Theme>
+```
+
+## Runtime vs Built
+
+runtime: useInsertionEffect injects styles client-side. built: static CSS on first paint. USE /built + theme.css FOR SSR.
+
+                         | Runtime                                  | Built                                       
+------------------------ | ---------------------------------------- | --------------------------------------------
+Import (published theme) | @astryxdesign/theme-{name}               | @astryxdesign/theme-{name}/built + theme.css
+Import (custom theme)    | defineTheme() directly                   | Built .js + .css from `astryx theme build`  
+How it works             | useInsertionEffect injects <style> at hydration | Pre-compiled .css file loaded with the page 
+Component overrides      | Injected client-only                     | In static CSS: present during SSR           
+SSR safe                 | Tokens yes, component overrides flash on hydration | Fully SSR safe: no flash                    
+Best for                 | Dev, prototyping, client-only SPAs       | Production, SSR apps (Next.js, Remix)       
+
+✓ Use the /built subpath + theme.css for production SSR apps.
+✓ Use runtime themes during development for fast iteration.
+✓ Run `astryx theme build` for custom themes to get the built artifacts.
+
+❌ Use runtime themes in production SSR apps; component overrides will flash on hydration.
+❌ Import /built without the CSS file; component overrides won't apply.
+
+## Light/Dark
+
+light-dark() in token values via [light, dark] tuples. mode=system follows OS.
+
+```tsx
+// Light/dark tuple
+'--color-accent': ['#0064E0', '#2694FE'],
+//                   ^light     ^dark
+```
+
+```tsx
+// Toggle with a button
+const [mode, setMode] = useState<'light' | 'dark'>('light');
+
+<Theme theme={myTheme} mode={mode}>
+  <Button
+    label={mode === 'light' ? 'Switch to Dark' : 'Switch to Light'}
+    onClick={() => setMode(m => (m === 'light' ? 'dark' : 'light'))}
+  />
+</Theme>;
+```
+
+## Nesting
+
+wrap sections in separate <Theme> providers
+
+```tsx
+// Dark sidebar with light content
+<Theme theme={lightTheme} mode="light">
+  <Layout
+    header={<LayoutHeader>...</LayoutHeader>}
+    start={
+      <Theme theme={darkTheme} mode="dark">
+        <LayoutPanel>{/* Dark sidebar */}</LayoutPanel>
+      </Theme>
+    }
+    content={<LayoutContent>{/* Light content */}</LayoutContent>}
+  />
+</Theme>
+```
+
+## Token Utilities
+
+Use `tokenVar()` when a non-StyleX styling library wants a CSS variable reference, and `resolveThemeTokens()` when JavaScript needs token values for a specific theme and mode without React context.
+
+```ts
+// CSS var references for styling-library configs
+import {tokenVar, tokenVars} from '@astryxdesign/core/theme/tokens';
+
+const pandaOrEmotionTheme = {
+  colors: {
+    text: tokenVar('--color-text-primary'),
+    surface: tokenVars['--color-background-surface'],
+  },
+  spacing: {
+    4: tokenVars['--spacing-4'],
+  },
+};
+```
+
+```ts
+// Resolve token values without a hook
+import {resolveThemeTokens} from '@astryxdesign/core/theme/tokens';
+import {neutralTheme} from '@astryxdesign/theme-neutral';
+
+const lightTokens = resolveThemeTokens(neutralTheme, {mode: 'light'});
+const chartTheme = {
+  textColor: lightTokens['--color-text-primary'],
+  seriesColor: lightTokens['--color-data-categorical-blue'],
+};
+```
+
+The `@astryxdesign/core/theme/tokens` subpath is server-safe and does not require React. The main `@astryxdesign/core/theme` barrel also re-exports these helpers for client code that already imports theme APIs.
+
+## useTheme
+
+`useTheme()` uses the same token resolution as `resolveThemeTokens()`, but reads the nearest Theme and effective color mode from React context and media query state. Use it inside client components for SVG, canvas, charts, maps, and third-party configuration objects that need token values in JavaScript instead of `var(...)` references.
+
+```tsx
+// Access resolved token values in React
+import {useMemo} from 'react';
+import {useTheme} from '@astryxdesign/core/theme';
+
+function ChartConfig() {
+  const {mode, tokens} = useTheme();
+
+  const options = useMemo(
+    () => ({
+      mode,
+      textColor: tokens['--color-text-primary'],
+      gridColor: tokens['--color-border'],
+      seriesColor: tokens['--color-data-categorical-blue'],
+    }),
+    [mode, tokens],
+  );
+
+  return <Chart options={options} />;
+}
+```
+
+Prefer CSS variables, StyleX token imports, xstyle, or className for ordinary styling. To change the theme or mode, manage state at the app level and pass it to <Theme>.
+
+See `astryx docs styling-libraries` for styling-library interop and `astryx docs tokens` for the full token reference.
+```
+
+Findings from docs:
+- `Theme` accepts `mode: 'system' | 'light' | 'dark'` and docs show app-owned state passed to `<Theme theme={myTheme} mode={mode}>`.
+- `mode='system'` follows OS preference; task-9 verified implementation omits `data-theme` for system, so this task must pass resolved `effectiveTheme` only.
+
+## Pre-edit dark utility baseline
+
+Command: `cd web/frontend && grep -rn "dark:" src/ | wc -l`
+
+```text
+      53
+```
+
+## Files and consumer updates
+
+- `web/frontend/src/main.tsx`: final component tree is `ThemeProvider` (site preference owner) → `AstryxThemedApp` bridge using site `useTheme().effectiveTheme` → `<Theme theme={neutralTheme} mode={effectiveTheme}>` → `<React.StrictMode>` → `<App />` → `<BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>`.
+- `web/frontend/src/context/ThemeContext.tsx`: removed all `document.documentElement.classList.add/remove/toggle('dark')` writer logic. The provider still owns `localStorage['theme']`, `matchMedia`, `theme`, `setTheme`, and `effectiveTheme`; system preference changes now update internal `systemTheme` state only.
+- Consumer (a) `web/frontend/src/context/__tests__/ThemeContext.test.tsx`: retargeted helper `expectDarkModeActive(expected: boolean)` from `.dark` class to `document.documentElement.dataset.theme` (`'dark'`/`'light'`) and changed `beforeEach` to delete `dataset.theme`/`dataset.astryxTheme`.
+- Consumer (b) `web/frontend/e2e/digest.spec.ts`: kept the user interaction as `page.getByRole('button', { name: 'Toggle theme' })`, replaced class assertions with `data-theme` assertions, and added a computed-background wait on `[class*="dark:bg-neutral-800"]` to prove `dark:` utilities change visually.
+- Consumer (c) `web/frontend/src/pages/PortfolioPage.tsx`: imported the SITE hook `useTheme` from `../context/ThemeContext` and replaced both chart class reads with `effectiveTheme`: `AllocationPie` donut stroke (`PIE_STROKE_COLORS[effectiveTheme]`) and `Sparkline` line colour (`SNAPSHOT_COLORS[effectiveTheme]`). This cross-check covers the todo-12 pie stroke interaction and the approx line-347 sparkline consumer.
+- Consumer (d) `web/frontend/src/index.css`: changed `@custom-variant dark` to `[data-theme="dark"]`, moved legacy dark CSS variables from `.dark` to `[data-theme="dark"]`, and removed `.dark` mentions from comments so the grep is clean.
+- Additional exhaustive-audit cleanup: `web/frontend/src/components/layout/__tests__/CockpitLayout.test.tsx` had a stale `document.documentElement.classList.remove('dark')` in `beforeEach`; changed it to clear `dataset.theme`/`dataset.astryxTheme` so the acceptance grep is truly zero across all `src/`.
+
+## Grep and targeted sanity evidence
+
+Command: `cd web/frontend && grep -rn "classList.add('dark')\|classList.remove('dark')\|classList.toggle('dark')" src/ || true`
+
+```text
+(zero matches)
+```
+
+Command: `cd web/frontend && grep -rn "classList.*dark\|dark.*classList" src/ || true`
+
+```text
+(zero matches)
+```
+
+Command: `cd web/frontend && grep -c 'custom-variant dark' src/index.css && grep -n 'custom-variant dark' src/index.css`
+
+```text
+1
+37:@custom-variant dark (&:where([data-theme="dark"] *));
+```
+
+Command: `cd web/frontend && grep -rn "\.dark\b" src/index.css || true`
+
+```text
+(zero matches)
+```
+
+Command: `cd web/frontend && npm run test -- ThemeContext CockpitLayout`
+
+```text
+Test Files  2 passed (2)
+Tests       8 passed (8)
+```
+
+## Playwright happy QA
+
+Temporary spec: `web/frontend/e2e/theme-qa.temp.spec.ts` (deleted before final gates). It seeded `/digest`, toggled the existing accessible button `Toggle theme`, asserted html `data-theme`, waited for a real `dark:bg-*` element's computed background to change, and captured screenshots.
+
+Command: `cd web/frontend && npx playwright test e2e/theme-qa.temp.spec.ts`
+
+```text
+Running 2 tests using 1 worker
+✓ theme toggle flips data-theme and dark utility background
+✓ dark localStorage before first paint never records a light data-theme
+2 passed
+```
+
+Screenshots:
+- `.omo/evidence/task-14-16-astryx-web-rebuild/screenshots/theme-toggle-light.png`
+- `.omo/evidence/task-14-16-astryx-web-rebuild/screenshots/theme-toggle-dark.png`
+- `.omo/evidence/task-14-16-astryx-web-rebuild/screenshots/first-paint-dark.png`
+
+First-paint flash proof: before navigation, the spec ran `localStorage.setItem('theme', 'dark')` via `page.addInitScript`, recorded `data-theme` mutations, asserted `html[data-theme="dark"]`, and asserted no recorded state had `dataTheme === 'light'`.
+
+## QA failure proof — todo 14 resolved-mode wiring is load-bearing
+
+Temporary break: changed both astryx bridges to `mode="system"` instead of `mode={effectiveTheme}`.
+
+Command: `cd web/frontend && npm run test -- ThemeContext`
+
+```text
+Test Files  1 failed (1)
+Tests       2 failed | 3 passed (5)
+FAIL setTheme("dark") sets data-theme="dark" on documentElement
+AssertionError: expected undefined to be 'dark'
+FAIL setTheme("light") sets data-theme="light" on documentElement
+AssertionError: expected undefined to be 'light'
+ThemeContext exit: 1
+```
+
+Command: `cd web/frontend && npx playwright test e2e/theme-qa.temp.spec.ts -g "theme toggle flips"`
+
+```text
+TimeoutError: page.waitForFunction: Timeout 5000ms exceeded.
+Playwright dark utility exit: 1
+```
+
+Restore proof: reverted to `mode={effectiveTheme}` and reran both checks.
+
+```text
+ThemeContext restored exit: 0
+Playwright restored exit: 0
+```
+
+## QA failure proof — todo 16 variant retarget is load-bearing
+
+Temporary break: changed `@custom-variant dark` back to `&:where(.dark *)`.
+
+Command: `cd web/frontend && npx playwright test e2e/theme-qa.temp.spec.ts -g "theme toggle flips"`
+
+```text
+TimeoutError: page.waitForFunction: Timeout 5000ms exceeded.
+Playwright variant negative exit: 1
+```
+
+Restore proof: changed the variant back to `[data-theme="dark"]` and reran the same check.
+
+```text
+Playwright variant restored exit: 0
+```
+
+## Final gates
+
+Command: `cd web/frontend && npm run build; npm run test; npm run test:e2e; npm run lint:test-integrity; npx tsc --noEmit`
+
+```text
+FINAL GATE EXIT CODES
+build=0
+test=0
+test:e2e=0
+lint:test-integrity=0
+tsc=0
+```
+
+Gate details:
+- `npm run build`: exit 0; known astryx CSS minifier warning only.
+- `npm run test`: 14 files / 75 tests passed.
+- `npm run test:e2e`: 6 Playwright tests passed, including `theme toggle switches between light and dark`.
+- `npm run lint:test-integrity`: `test-integrity: PASS`; `legacy-css-vars: PASS`.
+- `npx tsc --noEmit`: exit 0, used as LSP fallback per notepad caveat.
+
+## Post-write size check
+
+```text
+web/frontend/src/context/ThemeContext.tsx       52 pure LOC
+web/frontend/src/main.tsx                       22 pure LOC
+web/frontend/src/pages/PortfolioPage.tsx       961 pure LOC
+web/frontend/src/context/__tests__/ThemeContext.test.tsx       90 pure LOC
+web/frontend/src/components/layout/__tests__/CockpitLayout.test.tsx       49 pure LOC
+web/frontend/e2e/digest.spec.ts                197 pure LOC
+```
+
+PortfolioPage remains above the 250 LOC guideline from earlier todos; this task was constrained to replacing the two theme reads and not refactoring the page.

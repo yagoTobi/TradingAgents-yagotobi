@@ -29,29 +29,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
     return 'system'
   })
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(() => getSystemPreference())
 
-  const effectiveTheme = resolveEffectiveTheme(theme)
-
-  useEffect(() => {
-    const root = document.documentElement
-    if (effectiveTheme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
-  }, [effectiveTheme])
+  const effectiveTheme = theme === 'system' ? systemTheme : resolveEffectiveTheme(theme)
 
   // Also listen for system preference changes when theme === 'system'
   useEffect(() => {
     if (theme !== 'system') return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    setSystemTheme(mq.matches ? 'dark' : 'light')
     const handler = (e: MediaQueryListEvent) => {
-      const root = document.documentElement
-      if (e.matches) {
-        root.classList.add('dark')
-      } else {
-        root.classList.remove('dark')
-      }
+      setSystemTheme(e.matches ? 'dark' : 'light')
     }
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)

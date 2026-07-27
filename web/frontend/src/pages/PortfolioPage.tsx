@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTheme } from '../context/ThemeContext'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
   ChevronRight, ChevronDown, ArrowUpRight, Settings,
@@ -103,11 +104,12 @@ const PIE_STROKE_COLORS = { light: '#ffffff', dark: '#030712' } as const
 
 // T5: AllocationPie now reads color_hex from each slice; falls back to PIE_COLORS cycle
 function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
+  const { effectiveTheme } = useTheme()
   if (!data || data.length === 0) return null
   const total = data.reduce((sum, d) => sum + d.value, 0)
   const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0)
   const sorted = [...data].sort((a, b) => b.value - a.value)
-  const pieStrokeColor = PIE_STROKE_COLORS[document.documentElement.classList.contains('dark') ? 'dark' : 'light']
+  const pieStrokeColor = PIE_STROKE_COLORS[effectiveTheme]
   const totalLabel =
     total >= 1e6 ? `€${(total / 1e6).toFixed(1)}M`
     : total >= 1e3 ? `€${(total / 1e3).toFixed(0)}k`
@@ -292,6 +294,7 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
   isin?: string | null
   buyPrices: number[]
 }) {
+  const { effectiveTheme } = useTheme()
   const [points, setPoints] = useState<HistPoint[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -347,8 +350,7 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
   const last = points[points.length - 1].close
   const changePct = first > 0 ? ((last - first) / first) * 100 : 0
   const up = last >= first
-  const isDark = document.documentElement.classList.contains('dark')
-  const lineColor = SNAPSHOT_COLORS[isDark ? 'dark' : 'light'][up ? 'up' : 'down']
+  const lineColor = SNAPSHOT_COLORS[effectiveTheme][up ? 'up' : 'down']
   const axisTick = { fill: '#9ca3af', fontSize: 10 }
   const levels = Array.from(new Set(buyPrices.filter((n) => Number.isFinite(n) && n > 0))).slice(0, 4)
   const fmtDate = (d: string) => d?.slice(2, 7)

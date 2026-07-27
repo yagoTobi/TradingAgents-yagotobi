@@ -1,4 +1,6 @@
 import { render, act } from '@testing-library/react'
+import { Theme as AstryxTheme } from '@astryxdesign/core/theme'
+import { neutralTheme } from '@astryxdesign/theme-neutral/built'
 import { ThemeProvider, useTheme } from '../ThemeContext'
 import '../../index.css'
 
@@ -6,7 +8,7 @@ import '../../index.css'
 function ThemeConsumer({ onRender }: { onRender: (val: ReturnType<typeof useTheme>) => void }) {
   const ctx = useTheme()
   onRender(ctx)
-  return null
+  return <AstryxTheme theme={neutralTheme} mode={ctx.effectiveTheme}><span data-testid="theme-mounted" /></AstryxTheme>
 }
 
 function mockMatchMedia(prefersDark: boolean) {
@@ -26,22 +28,23 @@ function mockMatchMedia(prefersDark: boolean) {
 }
 
 function expectDarkModeActive(expected: boolean) {
-  const isActive = document.documentElement.classList.contains('dark')
+  const activeTheme = document.documentElement.dataset.theme
   if (expected) {
-    expect(isActive).toBe(true)
+    expect(activeTheme).toBe('dark')
     return
   }
-  expect(isActive).toBe(false)
+  expect(activeTheme).toBe('light')
 }
 
 beforeEach(() => {
   localStorage.clear()
-  document.documentElement.classList.remove('dark')
+  delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.astryxTheme
   mockMatchMedia(false)
 })
 
 describe('ThemeProvider', () => {
-  it('setTheme("dark") adds .dark class to documentElement', () => {
+  it('setTheme("dark") sets data-theme="dark" on documentElement', () => {
     let ctx!: ReturnType<typeof useTheme>
     render(
       <ThemeProvider>
@@ -52,8 +55,8 @@ describe('ThemeProvider', () => {
     expectDarkModeActive(true)
   })
 
-  it('setTheme("light") removes .dark class', () => {
-    document.documentElement.classList.add('dark')
+  it('setTheme("light") sets data-theme="light" on documentElement', () => {
+    document.documentElement.dataset.theme = 'dark'
     let ctx!: ReturnType<typeof useTheme>
     render(
       <ThemeProvider>

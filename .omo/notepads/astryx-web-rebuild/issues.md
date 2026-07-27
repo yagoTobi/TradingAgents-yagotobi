@@ -26,3 +26,8 @@
 ## 2026-07-27 - Task 13 dark-mode assertion helper
 
 - No blockers. Caveat: `lint:test-integrity` enforces static `expect(` counts, so centralizing a duplicated assertion behind a helper must preserve the file's static count; the final helper uses two branch-local expects for that reason.
+
+## 2026-07-27 - Task 14+16 astryx Theme single dark-mode owner
+
+- No blockers. Known caveats remain: `PortfolioPage.tsx` is still oversized (961 pure LOC measured after this task), but this delegation explicitly forbade broad refactors; Vite still prints the pre-existing astryx `:where(){}` CSS minifier warning and the chunk-size warning, while all required gates exit 0.
+- Temporary failure-proof spec `web/frontend/e2e/theme-qa.temp.spec.ts` and `web/frontend/test-results/` were removed after proof runs; durable screenshots and logs are recorded under `.omo/evidence/task-14-16-astryx-web-rebuild*`.
