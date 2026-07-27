@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useTheme } from '../context/ThemeContext'
+import { useThemePreference } from '../context/ThemeContext'
 import {
   BarChart2, RefreshCw, AlertTriangle, ArrowRight, ArrowUp, ArrowDown, LoaderCircle,
   ChevronRight, ChevronDown, ArrowUpRight, Settings,
@@ -104,7 +104,7 @@ const PIE_STROKE_COLORS = { light: '#ffffff', dark: '#030712' } as const
 
 // T5: AllocationPie now reads color_hex from each slice; falls back to PIE_COLORS cycle
 function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
-  const { effectiveTheme } = useTheme()
+  const { effectiveTheme } = useThemePreference()
   if (!data || data.length === 0) return null
   const total = data.reduce((sum, d) => sum + d.value, 0)
   const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0)
@@ -294,7 +294,7 @@ function Sparkline({ analystTicker, from, isin, buyPrices }: {
   isin?: string | null
   buyPrices: number[]
 }) {
-  const { effectiveTheme } = useTheme()
+  const { effectiveTheme } = useThemePreference()
   const [points, setPoints] = useState<HistPoint[] | null>(null)
   const [failed, setFailed] = useState(false)
 

@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { Sun, Moon, BarChart2, Bot, BookOpen, TrendingUp } from 'lucide-react'
-import { useTheme } from '../../context/ThemeContext'
+import { useThemePreference } from '../../context/ThemeContext'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -11,7 +11,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   ].join(' ')
 
 export default function CockpitLayout() {
-  const { effectiveTheme, setTheme } = useTheme()
+  const { effectiveTheme, setTheme } = useThemePreference()
 
   return (
     <div className="flex h-screen">

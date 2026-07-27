@@ -6,7 +6,7 @@
  * 2. `data-theme` is ABSENT in system mode (Theme.js:189 removes it when mode='system')
  * 3. Smoke: an astryx Button renders inside Theme
  *
- * KNOWN: astryx exports `useTheme` and `ThemeContext` — do NOT import them
+ * KNOWN: astryx exports its own theme hook and context — do NOT import them
  * by bare name here; name collision with site's context/ThemeContext.tsx is
  * resolved in a later todo (15). Theme is imported from the narrow subpath.
  */

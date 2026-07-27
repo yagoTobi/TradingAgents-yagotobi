@@ -1,12 +1,12 @@
 import { render, act } from '@testing-library/react'
 import { Theme as AstryxTheme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '@astryxdesign/theme-neutral/built'
-import { ThemeProvider, useTheme } from '../ThemeContext'
+import { ThemeProvider, useThemePreference } from '../ThemeContext'
 import '../../index.css'
 
 // Helper component to expose hook values
-function ThemeConsumer({ onRender }: { onRender: (val: ReturnType<typeof useTheme>) => void }) {
-  const ctx = useTheme()
+function ThemeConsumer({ onRender }: { onRender: (val: ReturnType<typeof useThemePreference>) => void }) {
+  const ctx = useThemePreference()
   onRender(ctx)
   return <AstryxTheme theme={neutralTheme} mode={ctx.effectiveTheme}><span data-testid="theme-mounted" /></AstryxTheme>
 }
@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('ThemeProvider', () => {
   it('setTheme("dark") sets data-theme="dark" on documentElement', () => {
-    let ctx!: ReturnType<typeof useTheme>
+    let ctx!: ReturnType<typeof useThemePreference>
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={(c) => { ctx = c }} />
@@ -57,7 +57,7 @@ describe('ThemeProvider', () => {
 
   it('setTheme("light") sets data-theme="light" on documentElement', () => {
     document.documentElement.dataset.theme = 'dark'
-    let ctx!: ReturnType<typeof useTheme>
+    let ctx!: ReturnType<typeof useThemePreference>
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={(c) => { ctx = c }} />
@@ -68,7 +68,7 @@ describe('ThemeProvider', () => {
   })
 
   it('setTheme("dark") persists to localStorage', () => {
-    let ctx!: ReturnType<typeof useTheme>
+    let ctx!: ReturnType<typeof useThemePreference>
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={(c) => { ctx = c }} />
@@ -80,7 +80,7 @@ describe('ThemeProvider', () => {
 
   it('system preference dark → effectiveTheme is dark', () => {
     mockMatchMedia(true)
-    let ctx!: ReturnType<typeof useTheme>
+    let ctx!: ReturnType<typeof useThemePreference>
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={(c) => { ctx = c }} />

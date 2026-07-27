@@ -31,3 +31,7 @@
 
 - No blockers. Known caveats remain: `PortfolioPage.tsx` is still oversized (961 pure LOC measured after this task), but this delegation explicitly forbade broad refactors; Vite still prints the pre-existing astryx `:where(){}` CSS minifier warning and the chunk-size warning, while all required gates exit 0.
 - Temporary failure-proof spec `web/frontend/e2e/theme-qa.temp.spec.ts` and `web/frontend/test-results/` were removed after proof runs; durable screenshots and logs are recorded under `.omo/evidence/task-14-16-astryx-web-rebuild*`.
+
+## 2026-07-27 - Task 15 site theme hook disambiguation
+
+- No blockers. `CockpitLayout.tsx` was an additional pre-edit `useTheme` consumer not called out in the prompt's known list, and it was included in the rename. The pre-existing oversized `PortfolioPage.tsx` caveat remains out of scope for this targeted symbol rename.

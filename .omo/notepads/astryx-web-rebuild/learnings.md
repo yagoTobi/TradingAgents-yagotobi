@@ -146,3 +146,10 @@
 - Exhaustive `classList.*dark` audit found one extra stale cleanup beyond the plan list: `src/components/layout/__tests__/CockpitLayout.test.tsx` removed `.dark` in `beforeEach`. It now clears `dataset.theme`/`dataset.astryxTheme`, making the acceptance grep zero across all `src/`.
 - Portfolio chart cross-check: both known class-based colour consumers were updated to the site context's `effectiveTheme` — `AllocationPie` donut stroke (`PIE_STROKE_COLORS[effectiveTheme]`) and `Sparkline` line colour (`SNAPSHOT_COLORS[effectiveTheme]`). This preserves the todo-12 concrete SVG colour fix while removing `.dark` coupling.
 - Playwright dark utility proof uses a real `[class*="dark:bg-neutral-800"]` element on `/digest`; with `[data-theme="dark"]` variant it changes computed background after toggling, with `mode="system"` or the old `.dark` variant it times out. Screenshots live under `.omo/evidence/task-14-16-astryx-web-rebuild/screenshots/`.
+
+## 2026-07-27 - Task 15 site theme hook disambiguation
+
+- Pre-edit exhaustive `grep -rn "useTheme" src/` found the site hook definition plus consumers in `src/main.tsx`, `src/context/__tests__/ThemeContext.test.tsx`, `src/components/layout/CockpitLayout.tsx`, and two call sites in `src/pages/PortfolioPage.tsx`; `CockpitLayout.tsx` was an extra consumer beyond the plan's known list.
+- `src/pages/DigestPage.tsx` and `src/pages/__tests__/DigestPage.test.tsx` had no `useTheme` matches, so the dirty DigestPage user work stayed untouched.
+- The deliberate collision proof is exactly the plan's risk: temporarily importing bare `useTheme` from `@astryxdesign/core/theme` in `main.tsx` while the site hook was still imported produced `TS2300: Duplicate identifier 'useTheme'` on both imports. The temporary conflict was removed immediately before the real rename.
+- Final site naming: `ThemeProvider` remains unchanged; the site hook is `useThemePreference`; the internal React context variable is `ThemePreferenceContext`; astryx's own theme hook/context are no longer named in source comments under `src/`, so `grep -rn "useTheme\\b" src/` returns no bare matches.

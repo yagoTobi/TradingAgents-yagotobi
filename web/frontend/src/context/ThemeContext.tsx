@@ -8,7 +8,7 @@ interface ThemeContextValue {
   effectiveTheme: 'light' | 'dark'
 }
 
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
+const ThemePreferenceContext = createContext<ThemeContextValue | undefined>(undefined)
 
 function getSystemPreference(): 'light' | 'dark' {
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -51,14 +51,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme }}>
+    <ThemePreferenceContext.Provider value={{ theme, setTheme, effectiveTheme }}>
       {children}
-    </ThemeContext.Provider>
+    </ThemePreferenceContext.Provider>
   )
 }
 
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext)
-  if (!ctx) throw new Error('useTheme must be used within a ThemeProvider')
+export function useThemePreference(): ThemeContextValue {
+  const ctx = useContext(ThemePreferenceContext)
+  if (!ctx) throw new Error('useThemePreference must be used within a ThemeProvider')
   return ctx
 }

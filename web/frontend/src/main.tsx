@@ -2,12 +2,12 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
-import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { ThemeProvider, useThemePreference } from './context/ThemeContext'
 import { Theme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '@astryxdesign/theme-neutral/built'
 
 function AstryxThemedApp() {
-  const { effectiveTheme } = useTheme()
+  const { effectiveTheme } = useThemePreference()
 
   return (
     <Theme theme={neutralTheme} mode={effectiveTheme}>
