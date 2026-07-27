@@ -4,20 +4,32 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
+type ChartChildrenProps = { readonly children?: React.ReactNode }
+type PieProps = ChartChildrenProps & { readonly stroke?: string }
+type CellProps = { readonly fill?: string }
+type LineProps = { readonly stroke?: string }
+type ReferenceLineProps = { readonly stroke?: string }
+
+const SVG_PAINT_ATTRIBUTES = ['fill', 'stroke'] as const
+
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   PieChart: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="pie-chart">{children}</div>
   ),
-  Pie: () => null,
-  Cell: () => null,
+  Pie: ({ children, stroke }: PieProps) => (
+    <svg data-testid="allocation-svg">
+      <g data-testid="allocation-pie" stroke={stroke}>{children}</g>
+    </svg>
+  ),
+  Cell: ({ fill }: CellProps) => <path data-testid="allocation-cell" fill={fill} />,
   Tooltip: () => null,
   Legend: () => null,
-  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Line: () => null,
+  LineChart: ({ children }: { children: React.ReactNode }) => <svg data-testid="sparkline-svg">{children}</svg>,
+  Line: ({ stroke }: LineProps) => <path data-testid="sparkline-line" stroke={stroke} />,
   XAxis: () => null,
   YAxis: () => null,
-  ReferenceLine: () => null,
+  ReferenceLine: ({ stroke }: ReferenceLineProps) => <line data-testid="reference-line" stroke={stroke} />,
 }))
 
 beforeEach(() => {
@@ -35,6 +47,20 @@ beforeEach(() => {
 
 function Wrapper({ children }: { children: React.ReactNode }) {
   return <ThemeProvider><MemoryRouter>{children}</MemoryRouter></ThemeProvider>
+}
+
+function svgPaintAttributeValues(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('svg *')).flatMap((element) =>
+    SVG_PAINT_ATTRIBUTES.flatMap((attribute) => {
+      const value = element.getAttribute(attribute)
+      return value === null ? [] : [value]
+    }),
+  )
+}
+
+function expectNoUnresolvedSvgPaintVariables(container: HTMLElement) {
+  const unresolvedValues = svgPaintAttributeValues(container).filter((value) => /^var\(/.test(value))
+  expect(unresolvedValues).toEqual([])
 }
 
 const CHART_PORTFOLIO = {
@@ -135,6 +161,17 @@ describe('PortfolioChart', () => {
     fireEvent.click(screen.getByRole('button', { name: /toggle msft details/i }))
 
     await waitFor(() => expect(screen.getByTestId('sparkline')).toBeInTheDocument())
+  })
+
+  it('renders chart SVG paint attributes as concrete colour values', async () => {
+    stubFetch()
+    const { container } = render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /toggle msft details/i }))
+
+    await waitFor(() => expect(screen.getByTestId('sparkline')).toBeInTheDocument())
+    expectNoUnresolvedSvgPaintVariables(container)
   })
 
   it('sparkline empty state for unmapped exchange with no history', async () => {

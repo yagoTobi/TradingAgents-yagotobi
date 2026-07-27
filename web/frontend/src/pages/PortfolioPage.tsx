@@ -99,12 +99,15 @@ const PIE_COLORS = [
   '#64748b', '#0ea5e9',
 ]
 
+const PIE_STROKE_COLORS = { light: '#ffffff', dark: '#030712' } as const
+
 // T5: AllocationPie now reads color_hex from each slice; falls back to PIE_COLORS cycle
 function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string }) {
   if (!data || data.length === 0) return null
   const total = data.reduce((sum, d) => sum + d.value, 0)
   const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0)
   const sorted = [...data].sort((a, b) => b.value - a.value)
+  const pieStrokeColor = PIE_STROKE_COLORS[document.documentElement.classList.contains('dark') ? 'dark' : 'light']
   const totalLabel =
     total >= 1e6 ? `€${(total / 1e6).toFixed(1)}M`
     : total >= 1e3 ? `€${(total / 1e3).toFixed(0)}k`
@@ -147,7 +150,7 @@ function AllocationPie({ data, heading }: { data: PieSlice[]; heading: string })
                 outerRadius={100}
                 dataKey="value"
                 paddingAngle={0}
-                stroke="var(--legacy-color-bg)"
+                stroke={pieStrokeColor}
                 strokeWidth={1.5}
                 isAnimationActive={false}
               >

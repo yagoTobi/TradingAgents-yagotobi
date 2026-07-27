@@ -106,7 +106,7 @@
   },
   "schemaVersion": 1,
   "scope": "React 19 task 1 baseline before dependency or source edits",
-  "updatedAt": "2026-07-26T22:20:00+00:00",
+  "updatedAt": "2026-07-26T23:18:00+00:00",
   "vitest": {
     "addedFiles": [
       {
@@ -177,12 +177,12 @@
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
-        "expectCount": 18,
+        "expectCount": 21,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/PortfolioChart.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 5,
+        "testCount": 6,
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
@@ -247,12 +247,12 @@
     },
     "postAdditionTotals": {
       "fileCount": 14,
-      "totalExpectCount": 189,
+      "totalExpectCount": 192,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 74
+      "totalTestCount": 75
     },
-    "totalExpectCount": 178,
+    "totalExpectCount": 181,
     "totalSkippedTodoCount": 0,
-    "totalTestCount": 70
+    "totalTestCount": 71
   }
 }
