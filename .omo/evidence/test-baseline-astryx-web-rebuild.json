@@ -119,12 +119,12 @@
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
-        "expectCount": 4,
+        "expectCount": 10,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/components/common/__tests__/MarkdownRenderer.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 1,
+        "testCount": 2,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
@@ -265,9 +265,9 @@
     },
     "postAdditionTotals": {
       "fileCount": 16,
-      "totalExpectCount": 211,
+      "totalExpectCount": 217,
       "totalSkippedTodoCount": 0,
-      "totalTestCount": 81
+      "totalTestCount": 82
     },
     "totalExpectCount": 181,
     "totalSkippedTodoCount": 0,

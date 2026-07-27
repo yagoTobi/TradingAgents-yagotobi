@@ -50,8 +50,27 @@ Status colouring in migrated code must flow through the later `semanticColors.ts
 
 - Layout spacing: use `Stack [A:Stack]`, `Grid [A:Grid]`, `Section [A:Section]`, `Card [A:Card]`, `Table [A:Table]`, and component spacing props. If a utility is unavoidable during migration, it must be backed by Astryx spacing tokens from `npx astryx docs spacing --dense` / `npx astryx docs tokens --dense`; no raw pixel utilities or arbitrary values.
 - Typography: visible text uses `Heading [A:Heading]` and `Text [A:Text]`. Do not use raw `text-xs`, `text-[10px]`, `font-mono`, or font-size utilities in migrated Wave 4 code.
-- Allowed exceptions: Recharts internals that require numeric SVG props; backend-provided `color_hex` values and fixtures carrying them; user-entered colour values in the bucket-management colour input; temporary third-party markdown internals until todo 21 decides the final `Markdown [A:Markdown]` renderer path.
+- Allowed exceptions: Recharts internals that require numeric SVG props; backend-provided `color_hex` values and fixtures carrying them; user-entered colour values in the bucket-management colour input; `MarkdownRenderer`'s third-party parser/highlighter internals, retained by the todo 21 decision below until an Astryx markdown path can satisfy the existing GFM + highlight regression contract.
 - Dense data: rows are `Table [A:Table]` or `List [A:List]`/`Item [A:Item]`, edge-to-edge. `Card [A:Card]` is only for dashboard widgets, form groups, recommendation summaries, and media cards.
+
+### Todo 21 markdown renderer decision
+
+Decision: **B — KEEP** the current `ReactMarkdown` + `remark-gfm` + `rehype-highlight` + `highlight.js` renderer for report markdown. This is a functional compatibility exception, not a style preference: `ReportViewerPage`, `DebateView`, and `ReportSection` render agent reports that rely on GFM tables and syntax-highlighted fenced code, while `DigestPage` remains plain list/card content and has no markdown renderer consumer.
+
+Captured Astryx prop evidence from `npx astryx component Markdown --json`:
+
+- Required prop: `children: string`.
+- Rendering/shape props: `display: 'block' | 'inline'`, `density: 'default' | 'compact'`, `headingLevelStart: 1 | 2 | 3 | 4 | 5 | 6`, `contentWidth: number | string`, `contentAlign: 'start' | 'center'`, `className`, `style`, `xstyle`, and `data-testid`.
+- Feature props: `isStreaming`, `onLinkClick`, `sources`, `citationStyle`, `inlinePlugins`, and `autolink: 'gfm'` for opt-in bare URL/email autolinks.
+- The CLI usage text says Markdown handles headings, lists, tables, code blocks, and citations; the actual `dist/Markdown/parser.d.ts` also exposes `strikethrough`, `ListItemNode.checked`, `TableCellNode`, and `TableAlignment`, so the model includes strikethrough, task lists, and tables.
+
+Captured Astryx prop evidence from `npx astryx component CodeBlock --json`:
+
+- Required prop: `code: string`.
+- Highlight/config props: `language: string` (default `'plaintext'`), `tokenizer`, `syntaxTheme`, `highlightLines`, `highlightMode` from the actual `dist/CodeBlock/CodeBlock.d.ts`, plus `title`, `hasLanguageLabel`, `hasLineNumbers`, `hasCopyButton`, `onCopy`, `isWrapped`, `maxHeight`, `size`, `width`, `container`, `isCollapsible`, and `collapsibleThreshold`.
+- The actual tokenizer API supports `tokenize`, `tokenizeAsync`, `tokenizeStreaming`, `flatTokensToLines`, and `TOKEN_TYPES`, but DOM highlighting is emitted as CSS Highlight API ranges or fallback `astryx-token-*`/`xds-token-*` spans, not highlight.js `hljs` classes.
+
+Evidence outcome: the existing todo-4 regression (`<table>`, `<th>`, `[class*="hljs"]`, and `.prose` ancestor) passes unchanged with the current renderer. The same assertions re-pointed at Astryx `Markdown [A:Markdown]` fail: first on the missing jsdom `window.matchMedia` dependency; with a minimal matchMedia shim, the GFM table and prose wrapper survive but `[class*="hljs"]` is `null` because `CodeBlock [A:CodeBlock]` does not emit highlight.js classes. Since option A was allowed only if that regression passed unchanged, Wave 4 ReportViewerPage redesign must keep `MarkdownRenderer` as the markdown boundary unless it deliberately updates the regression to a new semantic highlight contract.
 
 ## 5. Canonical reusable patterns
 
@@ -72,7 +91,7 @@ Derived from a live scan of `src/components/**/*.tsx` excluding `__tests__`; evi
 
 | Existing component | Disposition | Replacement / styling contract | Source reason |
 |---|---|---|---|
-| `src/components/common/MarkdownRenderer.tsx` | RESTYLE-WITH-TOKENS | Temporary wrapper until todo 21; later prefer `Markdown [A:Markdown]` if it preserves GFM/highlight behavior. | Current `ReactMarkdown` + GFM + highlight at lines 10-18. |
+| `src/components/common/MarkdownRenderer.tsx` | KEEP-FUNCTIONAL-BOUNDARY | Todo 21 chose option B: keep `ReactMarkdown` + `remark-gfm` + `rehype-highlight` + `highlight.js` for ReportViewerPage/DebateView/ReportSection because Astryx `Markdown [A:Markdown]` does not satisfy the unchanged highlight.js-token regression. Restyle only the wrapper later; do not remove these deps while this renderer remains. | Current `ReactMarkdown` + GFM + highlight at lines 10-18; task 21 evidence records the Astryx prop gap and fixture tests. |
 | `src/components/common/PoweredByBadge.tsx` | REPLACE-WITH-`Badge [A:Badge]` | Provider/model chip becomes `Badge [A:Badge]` plus `Tooltip [A:Tooltip]` for full model IDs. | Fetches defaults and renders hero/chip variants at lines 35-74. |
 | `src/components/common/StatusBadge.tsx` | REPLACE-WITH-`StatusDot [A:StatusDot]` | Agent status maps to `StatusDot [A:StatusDot]` + `Text [A:Text]` when label visible. | Only renders status icon with `role="status"` at lines 15-19. |
 | `src/components/layout/CockpitLayout.tsx` | REPLACE-WITH-`AppShell [A:AppShell]` | Global shell becomes `AppShell [A:AppShell]` + `SideNav [A:SideNav]`; preserve routes/theme toggle. | Bespoke sidebar/nav at lines 13-62. |

@@ -52,3 +52,7 @@
 ## 2026-07-27 - Task 20 chart colour resolver hook
 
 - No blockers. Caveats unchanged: Vite still emits the pre-existing Astryx `:where(){}` CSS minifier warning and chunk-size warning; Vitest still emits known jsdom CSS parser warnings during full tests. The temporary Playwright proof initially wrote screenshots under `web/.omo` because the throwaway config resolved `process.cwd()` from `web/frontend`; artifacts were moved to root `.omo/evidence/task-20-astryx-web-rebuild/screenshots/` and the stray `web/.omo` directory was removed before commit.
+
+## 2026-07-27 - Task 21 markdown renderer decision
+
+- No blockers. Decision was B/KEEP because Astryx `Markdown` does not satisfy the unchanged highlight.js-token regression: the candidate needs jsdom `matchMedia` setup and then emits no `[class*="hljs"]` token classes. The pre-existing Vite React-plugin deprecation warnings remain benign.

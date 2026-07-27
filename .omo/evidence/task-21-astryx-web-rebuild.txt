@@ -1,0 +1,296 @@
+Task 21 — Decide markdown renderer: Astryx Markdown/CodeBlock vs current react-markdown
+Date: 2026-07-27
+
+Authoritative plan lines read first:
+- .omo/plans/astryx-web-rebuild.md:348-355.
+- Scope confirmed from plan: functional ReportViewerPage risk only; DigestPage is not affected.
+
+Decision
+========
+
+Decision: B / KEEP the current renderer.
+
+Reason: option A was allowed only if the todo-4 regression test passed unchanged when re-pointed at Astryx Markdown. A temporary Astryx candidate test using the exact todo-4 assertions failed. Without extra setup it failed on missing `window.matchMedia`. With a minimal matchMedia shim it rendered the GFM table and prose wrapper, but failed `container.querySelector('[class*="hljs"]')` because Astryx CodeBlock emits CSS Highlight API ranges or fallback `astryx-token-*`/`xds-token-*` spans, not highlight.js `hljs` classes.
+
+Consumer scope verified
+=======================
+
+- `web/frontend/src/pages/ReportViewerPage.tsx:4` imports `MarkdownRenderer`; `:470` renders `<MarkdownRenderer content={activeContent} />`.
+- `web/frontend/src/components/report/DebateView.tsx:3` imports `MarkdownRenderer`; `:111` renders speaker content; `:204` renders judge/manager content.
+- `web/frontend/src/components/report/ReportSection.tsx:2` imports `MarkdownRenderer`; `:11` renders section content.
+- `web/frontend/src/pages/DigestPage.tsx:1-2` imports only React hooks and lucide icons; no markdown renderer import; digest bullets render as plain `<li><span>{b}</span></li>`.
+- DESIGN.md section 8 digest inventory contains no digest markdown row; DigestPage was not edited.
+
+Current renderer baseline
+=========================
+
+File: `web/frontend/src/components/common/MarkdownRenderer.tsx`
+
+Current implementation remains functionally unchanged:
+
+```tsx
+<ReactMarkdown
+  remarkPlugins={[remarkGfm]}
+  rehypePlugins={[rehypeHighlight]}
+  className="prose prose-sm max-w-none dark:prose-invert"
+>
+  {content}
+</ReactMarkdown>
+```
+
+Baseline command:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer
+Test Files  1 passed (1)
+Tests       1 passed (1)
+```
+
+After adding the full task-21 fixture test:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer
+Test Files  1 passed (1)
+Tests       2 passed (2)
+```
+
+Astryx CLI prop evidence
+========================
+
+Command: `cd web/frontend && npx astryx component Markdown --json`
+
+Captured component detail:
+
+```json
+{
+  "apiVersion": 1,
+  "type": "component.detail",
+  "data": {
+    "name": "Markdown",
+    "displayName": "Markdown",
+    "category": "Content",
+    "props": [
+      { "name": "children", "type": "string", "description": "The markdown string to render.", "required": true },
+      { "name": "display", "type": "'block' | 'inline'", "description": "Display type. Markdown defaults to block. Use 'inline' for markdown spans embedded inside surrounding text.", "default": "'block'" },
+      { "name": "density", "type": "'default' | 'compact'", "description": "Controls spacing between block-level elements.", "default": "'default'" },
+      { "name": "headingLevelStart", "type": "1 | 2 | 3 | 4 | 5 | 6", "description": "The HTML heading level that markdown # maps to. Shifts all heading levels down to fit the surrounding page hierarchy. Levels exceeding h6 are clamped to h6.", "default": "1" },
+      { "name": "isStreaming", "type": "boolean", "description": "Enables streaming mode; it uses incremental parsing and a smooth fade-in animation for chunk-by-chunk text delivery.", "default": "false" },
+      { "name": "onLinkClick", "type": "(href: string, event: MouseEvent) => void | false", "description": "Handler for link clicks. Return false to prevent the default navigation behavior." },
+      { "name": "sources", "type": "Record<string, MarkdownSource>", "description": "Citation sources keyed by ID. When provided, [id] and 【id】 markers in the markdown that match a key are rendered as citation chips." },
+      { "name": "citationStyle", "type": "'label' | 'number'", "description": "How citations are displayed inline. 'label' shows a chip with source title, icon, and border. 'number' shows a compact numbered badge.", "default": "'label'" },
+      { "name": "contentWidth", "type": "number | string", "description": "Max width for prose content (paragraphs, headings, lists, blockquotes). Tables and code blocks are unconstrained and can expand to the full container width. Use for readable line lengths in wide layouts.", "default": "680" },
+      { "name": "contentAlign", "type": "'start' | 'center'", "description": "Alignment of prose content within the container when contentWidth is narrower than the available space.", "default": "'start'" },
+      { "name": "inlinePlugins", "type": "MarkdownInlinePlugin[]", "description": "Transforms regex matches in parsed text nodes into custom inline React elements. Use for issue refs, diff refs, and mentions instead of preprocessing the markdown string." },
+      { "name": "autolink", "type": "'gfm'", "description": "Opt-in autolinking of bare URLs and emails. 'gfm' applies GitHub-Flavored Markdown autolink-literal rules." },
+      { "name": "xstyle", "type": "StyleXStyles", "description": "StyleX styles for layout customization." },
+      { "name": "className", "type": "string", "description": "CSS class name for the root element." },
+      { "name": "style", "type": "CSSProperties", "description": "Inline styles for the root element." },
+      { "name": "data-testid", "type": "string", "description": "Test selector for automated testing frameworks." }
+    ],
+    "usage": {
+      "description": "Renders a markdown string as Astryx-styled components. Use Markdown for user-generated content, AI responses, and documentation; it handles headings, lists, tables, code blocks, and citations with consistent styling."
+    },
+    "package": "@astryxdesign/core",
+    "import": "@astryxdesign/core/Markdown",
+    "sourceAvailable": true
+  }
+}
+```
+
+Command: `cd web/frontend && npx astryx component CodeBlock --json`
+
+Captured component detail:
+
+```json
+{
+  "apiVersion": 1,
+  "type": "component.detail",
+  "data": {
+    "name": "CodeBlock",
+    "displayName": "Code Block",
+    "category": "Content",
+    "description": "Fenced code block with syntax highlighting. Use for multi-line code snippets.",
+    "props": [
+      { "name": "code", "type": "string", "description": "The code string to display.", "required": true },
+      { "name": "language", "type": "string", "description": "Language for syntax highlighting. Use \"plaintext\" to disable.", "default": "'plaintext'" },
+      { "name": "title", "type": "string", "description": "Filename or label shown in the header bar." },
+      { "name": "hasLanguageLabel", "type": "boolean", "description": "Show the language name in the header bar. Hidden when language is \"plaintext\".", "default": "true" },
+      { "name": "hasLineNumbers", "type": "boolean", "description": "Show a line number gutter.", "default": "false" },
+      { "name": "highlightLines", "type": "number[]", "description": "1-indexed line numbers to highlight." },
+      { "name": "hasCopyButton", "type": "boolean", "description": "Show a copy-to-clipboard button.", "default": "true" },
+      { "name": "onCopy", "type": "() => void", "description": "Callback after the code is copied." },
+      { "name": "isWrapped", "type": "boolean", "description": "Wrap long lines instead of enabling horizontal scroll.", "default": "false" },
+      { "name": "maxHeight", "type": "number | string", "description": "Max height before the block scrolls vertically." },
+      { "name": "size", "type": "'sm' | 'md'", "description": "Text size variant.", "default": "'md'" },
+      { "name": "width", "type": "string", "description": "Width of the code block. Any CSS width value. 'fit-content' (default) shrinks to longest line. '100%' fills parent width.", "default": "'fit-content'" },
+      { "name": "container", "type": "'card' | 'section'", "description": "Container presentation style.", "default": "'card'" },
+      { "name": "tokenizer", "type": "(code: string, language: string) => Array<{type: string; start: number; end: number}>", "description": "Custom tokenizer override for unsupported languages." },
+      { "name": "syntaxTheme", "type": "SyntaxThemeDefinition", "description": "Per-instance syntax theme override." },
+      { "name": "isCollapsible", "type": "boolean", "description": "Allow collapsing the code body into just the header bar.", "default": "false" },
+      { "name": "collapsibleThreshold", "type": "number", "description": "Minimum number of lines before the collapse toggle appears.", "default": "10" },
+      { "name": "xstyle", "type": "StyleXStyles", "description": "StyleX styles for layout customization. Must be a stylex.create() value." },
+      { "name": "className", "type": "string", "description": "CSS class name for the root element. Prefer xstyle for styling." },
+      { "name": "style", "type": "CSSProperties", "description": "Inline styles. Prefer xstyle for StyleX-optimized styling." },
+      { "name": "data-testid", "type": "string", "description": "Test selector for automated testing frameworks." }
+    ],
+    "components": [{ "name": "Code" }],
+    "package": "@astryxdesign/core",
+    "import": "@astryxdesign/core/CodeBlock",
+    "sourceAvailable": true
+  }
+}
+```
+
+Actual `.d.ts` parity evidence
+===============================
+
+- `node_modules/@astryxdesign/core/dist/Markdown/index.d.ts` exports `Markdown`, `MarkdownProps`, `MarkdownSource`, `MarkdownComponents`, `MarkdownInlinePlugin`, parser entry points, and node types including `TableCellNode` and `TableAlignment`.
+- `node_modules/@astryxdesign/core/dist/Markdown/Markdown.d.ts` exposes `components.code?: ComponentType<{ code: string; language?: string }>` and `autolink?: 'gfm'`.
+- `node_modules/@astryxdesign/core/dist/Markdown/parser.d.ts` models `InlineNode.type: 'strikethrough'`, `ListItemNode.checked?: boolean`, `BlockNode.type: 'table'`, `TableCellNode`, and `TableAlignment`.
+- `node_modules/@astryxdesign/core/dist/CodeBlock/index.d.ts` exports `CodeBlock`, `Code`, `tokenize`, `tokenizeAsync`, `tokenizeStreaming`, `flatTokensToLines`, `applyHighlightRanges*`, `ensureHighlightStyles`, and `TOKEN_TYPES`.
+- `node_modules/@astryxdesign/core/dist/CodeBlock/CodeBlock.d.ts` exposes `highlightMode?: 'auto' | 'ranges' | 'spans'`, but the CLI JSON omits `highlightMode`; implementation shows fallback spans use `astryx-token-${type}` and `xds-token-${type}`.
+
+Astryx candidate result
+=======================
+
+Temporary file: `web/frontend/src/components/common/__tests__/MarkdownRenderer.astryx-temp.test.tsx` (deleted after proof).
+
+Candidate wrapper:
+
+```tsx
+<Markdown className="prose prose-sm max-w-none dark:prose-invert">
+  {content}
+</Markdown>
+```
+
+First command:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer.astryx-temp
+FAIL TypeError: window.matchMedia is not a function
+```
+
+Second command after adding a minimal matchMedia shim to the temporary test:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer.astryx-temp
+FAIL src/components/common/__tests__/MarkdownRenderer.astryx-temp.test.tsx > Astryx Markdown candidate > preserves the todo-4 GFM/highlight contract unchanged
+expect(container.querySelector('[class*="hljs"]')).toBeInTheDocument()
+Received has value: null
+```
+
+Conclusion: Astryx tables are modelled and rendered, but the exact current highlight.js token-class contract is not preserved. Option A rejected.
+
+Task-21 full fixture test
+=========================
+
+Permanent test added to `web/frontend/src/components/common/__tests__/MarkdownRenderer.test.tsx`:
+
+- GFM table: asserts `table` exists.
+- Task list: asserts `input[type="checkbox"]` exists.
+- Strikethrough: asserts `del` exists.
+- Autolink: asserts `a[href="https://example.com/reports"]` exists.
+- Python fenced code highlight: asserts `[class*="hljs"]` exists.
+- Prose wrapper: asserts `table?.closest('.prose')` exists.
+
+Happy command:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer
+Test Files  1 passed (1)
+Tests       2 passed (2)
+```
+
+Browser QA command:
+
+```text
+cd web/frontend && npx playwright test --config .capture-tmp/markdown-qa.config.ts
+1 passed (3.5s)
+```
+
+Screenshot retained:
+
+```text
+.omo/evidence/task-21-astryx-web-rebuild/markdown-fixture-happy.png
+```
+
+Failure proof
+=============
+
+Temporary change:
+
+```diff
+- remarkPlugins={[remarkGfm]}
++ remarkPlugins={[]}
+```
+
+Command:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer
+FAIL src/components/common/__tests__/MarkdownRenderer.test.tsx (2 tests | 2 failed)
+× renders GFM tables, syntax-highlighted code, and the prose wrapper
+× preserves the full GFM fixture required by task 21
+
+Both failures were at expect(table).toBeInTheDocument(), with Received value: null.
+```
+
+Restored `remarkPlugins={[remarkGfm]}` and reran:
+
+```text
+cd web/frontend && npm run test -- MarkdownRenderer
+Test Files  1 passed (1)
+Tests       2 passed (2)
+```
+
+Dependency disposition
+======================
+
+Because decision is B, dependencies intentionally remain present:
+
+```text
+cd web/frontend && npm ls react-markdown remark-gfm rehype-highlight highlight.js
+tradingagents-web@0.1.0 .../web/frontend
+├── highlight.js@11.11.1
+├── react-markdown@9.1.0
+├─┬ rehype-highlight@7.0.2
+│ └─┬ lowlight@3.3.0
+│   └── highlight.js@11.11.1 deduped
+└── remark-gfm@4.0.1
+```
+
+Final gates
+===========
+
+```text
+cd web/frontend && npx tsc --noEmit
+exit 0
+
+cd web/frontend && npm run build
+exit 0
+Known warnings only: Astryx :where() CSS minifier warning and >500 kB chunk warning.
+
+cd web/frontend && npm run test
+Test Files  16 passed (16)
+Tests       82 passed (82)
+Known jsdom CSS parser warnings only.
+
+cd web/frontend && npm run test:e2e
+6 passed (10.8s)
+
+cd web/frontend && npm run lint:test-integrity
+test-integrity: PASS
+legacy-css-vars: PASS
+```
+
+Files deliberately not touched
+==============================
+
+- `web/frontend/src/pages/DigestPage.tsx`
+- `web/frontend/src/pages/__tests__/DigestPage.test.tsx`
+
+Temporary artifacts removed
+===========================
+
+- `web/frontend/src/components/common/__tests__/MarkdownRenderer.astryx-temp.test.tsx`
+- `web/frontend/.capture-tmp/`
