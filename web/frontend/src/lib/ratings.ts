@@ -9,7 +9,7 @@ export const RATING_STYLES: Record<string, string> = {
 }
 
 export const RATING_FALLBACK_STYLE =
-  'bg-surface text-muted border border-border-neutral'
+  'bg-surface text-muted border border-border'
 
 export function ratingStyle(rating?: string | null): string {
   if (!rating) return RATING_FALLBACK_STYLE

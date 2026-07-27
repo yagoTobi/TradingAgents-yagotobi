@@ -39,7 +39,7 @@ export function PortfolioAllocation({ data, heading }: Props) {
             </thead>
             <tbody>
               {sorted.map((d, i) => (
-                <tr key={d.name} className="border-b border-border-neutral/40">
+                <tr key={d.name} className="border-b border-border/40">
                   <td className="py-1 pr-2">
                     <span className="inline-flex items-center gap-2 min-w-0">
                       {/* Decorative colour swatch — hidden from AT */}

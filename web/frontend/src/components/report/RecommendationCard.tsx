@@ -96,7 +96,7 @@ function fmtWeight(w?: PortfolioWeight | null): string {
 
 function Metric({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="bg-bg border border-border-neutral rounded p-2">
+    <div className="bg-bg border border-border rounded p-2">
       <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
       <div className={`text-base font-bold ${accent ?? 'text-fg'}`}>{value}</div>
     </div>
@@ -118,7 +118,7 @@ export default function RecommendationCard({ card }: Props) {
   const hasHedging = card.hedging && card.hedging.length > 0
 
   return (
-    <div className="bg-surface border border-border-neutral rounded-lg p-5 mb-4 font-mono">
+    <div className="bg-surface border border-border rounded-lg p-5 mb-4 font-mono">
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
         <span className="text-xl font-bold text-fg">{card.ticker}</span>
@@ -126,7 +126,7 @@ export default function RecommendationCard({ card }: Props) {
           {card.rating.toUpperCase()}
         </span>
         {card.position_action && (
-          <span className="text-xs uppercase tracking-wider text-muted border border-border-neutral px-2 py-0.5 rounded">
+          <span className="text-xs uppercase tracking-wider text-muted border border-border px-2 py-0.5 rounded">
             {card.position_action}
           </span>
         )}
@@ -167,7 +167,7 @@ export default function RecommendationCard({ card }: Props) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {card.tranches!.map((t) => (
-              <div key={t.tranche_n} className="bg-bg border border-border-neutral rounded p-3">
+              <div key={t.tranche_n} className="bg-bg border border-border rounded p-3">
                 <div className="text-xs text-muted mb-1">Tranche {t.tranche_n}</div>
                 <div className="text-sm text-fg font-bold">{fmtZone(t.price_zone_low, t.price_zone_high)}</div>
                 <div className="text-xs text-positive mt-0.5">{t.size_pct}% of position</div>
@@ -182,7 +182,7 @@ export default function RecommendationCard({ card }: Props) {
       {(hasCatalysts || hasRisks) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           {hasCatalysts && (
-            <div className="bg-bg border border-border-neutral rounded p-3">
+            <div className="bg-bg border border-border rounded p-3">
               <div className="text-xs uppercase tracking-widest text-positive mb-2">Catalysts</div>
               <ul className="space-y-1.5 text-xs">
                 {card.catalysts!.map((c, i) => (
@@ -198,7 +198,7 @@ export default function RecommendationCard({ card }: Props) {
             </div>
           )}
           {hasRisks && (
-            <div className="bg-bg border border-border-neutral rounded p-3">
+            <div className="bg-bg border border-border rounded p-3">
               <div className="text-xs uppercase tracking-widest text-negative mb-2">Risks</div>
               <ul className="space-y-1.5 text-xs">
                 {card.risks!.map((r, i) => (
@@ -217,7 +217,7 @@ export default function RecommendationCard({ card }: Props) {
       {(card.stop_loss || hasHedging) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {card.stop_loss && (
-            <div className="bg-bg border border-border-neutral rounded p-3">
+            <div className="bg-bg border border-border rounded p-3">
               <div className="text-xs uppercase tracking-widest text-negative mb-1">Stop loss</div>
               <div className="text-sm text-fg font-bold">{fmtPrice(card.stop_loss.level)}</div>
               <div className="text-xs text-muted mt-1">
@@ -228,7 +228,7 @@ export default function RecommendationCard({ card }: Props) {
             </div>
           )}
           {hasHedging && (
-            <div className="bg-bg border border-border-neutral rounded p-3">
+            <div className="bg-bg border border-border rounded p-3">
               <div className="text-xs uppercase tracking-widest text-warning mb-1">Hedging</div>
               <ul className="text-xs text-fg/80 space-y-1">
                 {card.hedging!.map((h, i) => (

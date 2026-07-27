@@ -94,7 +94,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
           <div className="flex items-center gap-2 flex-wrap mt-1">
             <label className="text-muted">Subcategory:</label>
             <select
-              className="text-xs bg-surface border border-border-neutral rounded px-1.5 py-0.5 text-fg"
+              className="text-xs bg-surface border border-border rounded px-1.5 py-0.5 text-fg"
               value={p.subcategory?.id ?? 0}
               disabled={assigning}
               onChange={handleLocalAssign}
@@ -121,7 +121,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
           return (
             <table className="w-full border-collapse">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wider text-muted border-b border-border-neutral">
+                <tr className="text-left text-xs uppercase tracking-wider text-muted border-b border-border">
                   <th className="py-1 pr-3 font-medium">Date</th>
                   <th className="py-1 pr-3 font-medium text-right">Qty</th>
                   <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
@@ -130,7 +130,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
               </thead>
               <tbody>
                 {lotGroups.map((g) => (
-                  <tr key={g.date} className="border-b border-border-neutral/40">
+                  <tr key={g.date} className="border-b border-border/40">
                     <td className="py-1 pr-3 text-fg">{g.date}</td>
                     <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
                     <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>

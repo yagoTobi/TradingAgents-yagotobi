@@ -74,7 +74,7 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
   }
 
   return (
-    <div className="mx-6 mt-2 mb-3 p-4 rounded-lg border border-border-neutral bg-surface text-sm">
+    <div className="mx-6 mt-2 mb-3 p-4 rounded-lg border border-border bg-surface text-sm">
       <div className="font-medium text-fg mb-3">Subcategory buckets</div>
       <div className="space-y-2 mb-4">
         {taxonomy.map((b) => (
@@ -83,7 +83,7 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
             {editingBucket?.id === b.id ? (
               <>
                 <input
-                  className="flex-1 text-xs bg-bg border border-border-neutral rounded px-2 py-0.5 text-fg"
+                  className="flex-1 text-xs bg-bg border border-border rounded px-2 py-0.5 text-fg"
                   value={editingBucket.label}
                   onChange={(e) => setEditingBucket((prev) => prev ? { ...prev, label: e.target.value } : prev)}
                 />
@@ -129,10 +129,10 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
       </div>
 
       {/* Add new bucket */}
-      <div className="flex items-center gap-2 pt-3 border-t border-border-neutral">
+      <div className="flex items-center gap-2 pt-3 border-t border-border">
         <input
           placeholder="New bucket name"
-          className="flex-1 text-xs bg-bg border border-border-neutral rounded px-2 py-1 text-fg"
+          className="flex-1 text-xs bg-bg border border-border rounded px-2 py-1 text-fg"
           value={newBucketLabel}
           onChange={(e) => setNewBucketLabel(e.target.value)}
         />

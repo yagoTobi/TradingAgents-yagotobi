@@ -164,7 +164,7 @@ export default function PortfolioPage() {
 
   return (
     <div data-testid="portfolio-page" className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border-neutral">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div className="flex items-center gap-3">
           <BarChart2 className="w-5 h-5 text-accent" />
           <h1 className="text-lg font-semibold text-fg">Portfolio</h1>
@@ -172,13 +172,13 @@ export default function PortfolioPage() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setShowManage((v) => !v)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent transition-colors">
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors">
             <Settings size={14} />
             {showManage ? 'Done' : 'Manage buckets'}
           </button>
           <button onClick={handleRefresh} disabled={!refreshAvailable || refreshing}
             title={!refreshAvailable ? refreshReason || 'IBKR Flex not configured' : undefined}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border-neutral text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Refreshing…' : 'Refresh from IBKR'}
           </button>
@@ -188,7 +188,7 @@ export default function PortfolioPage() {
       {showManage && <PortfolioBucketManager taxonomy={taxonomy} onRefresh={handleBucketRefresh} />}
 
       {portfolio && positions.length > 0 && (
-        <div className="flex items-center gap-4 px-6 py-3 border-b border-border-neutral text-sm">
+        <div className="flex items-center gap-4 px-6 py-3 border-b border-border text-sm">
           <span className="text-fg font-semibold">
             €{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </span>

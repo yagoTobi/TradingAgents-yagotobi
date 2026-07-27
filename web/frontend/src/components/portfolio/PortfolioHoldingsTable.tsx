@@ -66,7 +66,7 @@ export function PortfolioHoldingsTable({
   return (
     <table className="w-full text-sm border-separate border-spacing-0" aria-label="Portfolio holdings">
       <thead ref={theadRef}>
-        <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border-neutral text-left text-xs text-muted">
+        <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border text-left text-xs text-muted">
           {/* Decorative expand-toggle column — hidden from AT */}
           <th scope="col" aria-hidden="true" className="sticky top-0 z-30 py-2 w-6 bg-bg" />
           <SortableTh label="Instrument" sortKey="instrument" sort={sort} onSort={onSort} cls="pr-4" />
@@ -96,7 +96,7 @@ export function PortfolioHoldingsTable({
               >
                 <td
                   colSpan={10}
-                  className="sticky z-20 py-0 px-0 bg-surface border-y border-border-neutral"
+                  className="sticky z-20 py-0 px-0 bg-surface border-y border-border"
                   style={{ top: headerH || 48 }}
                 >
                   <button
@@ -128,7 +128,7 @@ export function PortfolioHoldingsTable({
                 const isExpanded = expanded.has(rowKey)
                 return (
                   <Fragment key={rowKey}>
-                    <tr className="[&>td]:border-b [&>td]:border-border-neutral/60 hover:bg-fg/5">
+                    <tr className="[&>td]:border-b [&>td]:border-border/60 hover:bg-fg/5">
                       <td className="py-2 w-6">
                         <button
                           onClick={() => onToggleExpand(rowKey)}
@@ -168,7 +168,7 @@ export function PortfolioHoldingsTable({
                           onClick={() => navigate(`/tradingagents?ticker=${encodeURIComponent(p.analyst_ticker)}`)}
                           title={p.ticker_unverified ? `Unverified ticker: ${p.analyst_ticker}` : undefined}
                           aria-label={`Analyse ${p.symbol}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border-neutral text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border text-muted hover:border-accent hover:text-accent transition-colors whitespace-nowrap"
                         >
                           Analyse <ArrowRight size={12} />
                         </button>
@@ -176,7 +176,7 @@ export function PortfolioHoldingsTable({
                     </tr>
 
                     {isExpanded && (
-                      <tr className="[&>td]:border-b [&>td]:border-border-neutral/60">
+                      <tr className="[&>td]:border-b [&>td]:border-border/60">
                         <td colSpan={10} className="py-3 px-4 bg-surface/60">
                           <PortfolioHoldingDetail
                             position={p}

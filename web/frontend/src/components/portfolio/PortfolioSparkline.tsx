@@ -60,7 +60,7 @@ export function PortfolioSparkline({ analystTicker, from, isin, buyPrices }: Pro
   if (points === null) {
     return (
       <div
-        className="flex h-[150px] items-center justify-center gap-2 rounded-md border border-border-neutral bg-surface text-xs text-muted"
+        className="flex h-[150px] items-center justify-center gap-2 rounded-md border border-border bg-surface text-xs text-muted"
         data-testid="sparkline-loading"
       >
         Loading chart…
@@ -71,7 +71,7 @@ export function PortfolioSparkline({ analystTicker, from, isin, buyPrices }: Pro
   if (failed || points.length === 0) {
     return (
       <div
-        className="flex items-center justify-between rounded-md border border-border-neutral bg-surface px-3 py-2 text-xs text-muted"
+        className="flex items-center justify-between rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted"
         data-testid="sparkline-empty"
       >
         <span>No chart data available.</span>
@@ -90,7 +90,7 @@ export function PortfolioSparkline({ analystTicker, from, isin, buyPrices }: Pro
   const fmtDate = (d: string) => d?.slice(2, 7)
 
   return (
-    <div data-testid="sparkline" className="rounded-md border border-border-neutral bg-surface px-3 pt-2 pb-1">
+    <div data-testid="sparkline" className="rounded-md border border-border bg-surface px-3 pt-2 pb-1">
       <div className="flex items-center justify-between text-xs mb-1">
         <div className="flex items-center gap-2">
           <span className="text-muted uppercase tracking-wider">6M snapshot</span>

@@ -44,26 +44,12 @@
    @keyframes always ship together — a missing @keyframes block fails SILENTLY
    (the utility class renders but the animation does nothing). */
 @theme {
-  /* ── App colour aliases for Tailwind utility generation ─────────────────
-     These generate bg-*, text-*, border-* utility classes backed by astryx
-     tokens that auto-adapt to [data-theme] via light-dark().               */
-
-  /* bg-bg (body background alias) */
-  --color-bg: var(--color-background-body);
-
-  /* text-fg, text-fg/80, text-fg/90, hover:bg-fg/5 */
-  --color-fg: var(--color-text-primary);
-
-  /* text-muted, text-muted/60, bg-muted — secondary/muted labels and
-     low-severity dots. Maps to text-secondary rather than background-muted
-     because component code uses text-muted for readable muted text labels.
-     astryx tailwind-theme.css maps --color-muted to background-muted (@theme
-     inline, no CSS declaration emitted); this @theme entry wins the cascade
-     and redirects text-muted to the correct text-secondary token.          */
-  --color-muted: var(--color-text-secondary);
-
-  /* border-border-neutral, /40, /60 */
-  --color-border-neutral: var(--color-border);
+  /* ── App semantic colour aliases for Tailwind utility generation ─────────
+     Generate text-positive/negative/info, bg-positive/negative/info, and
+     border-positive/negative/info utilities backed by astryx status tokens.
+     Legacy bg-bg / text-fg / text-muted / border-border-neutral aliases are
+     defined as explicit hand-written utilities in @layer utilities below,
+     backed by astryx token names directly (no forbidden shim variable).    */
 
   /* text-positive, bg-positive, bg-positive/10, border-positive/30 */
   --color-positive: var(--color-success);
@@ -169,11 +155,11 @@
   .bg-surface\/60 { background-color: color-mix(in srgb, var(--color-background-surface) 60%, transparent); }
   .bg-surface\/90 { background-color: color-mix(in srgb, var(--color-background-surface) 90%, transparent); }
   .bg-muted { background-color: var(--color-text-secondary); }
-  .bg-accent { background-color: var(--color-accent); }
-  .bg-accent\/5 { background-color: color-mix(in srgb, var(--color-accent) 5%, transparent); }
-  .bg-accent\/10 { background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-  .bg-accent\/15 { background-color: color-mix(in srgb, var(--color-accent) 15%, transparent); }
-  .bg-accent\/20 { background-color: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+  .bg-accent { background-color: var(--color-text-accent); }
+  .bg-accent\/5 { background-color: color-mix(in srgb, var(--color-text-accent) 5%, transparent); }
+  .bg-accent\/10 { background-color: color-mix(in srgb, var(--color-text-accent) 10%, transparent); }
+  .bg-accent\/15 { background-color: color-mix(in srgb, var(--color-text-accent) 15%, transparent); }
+  .bg-accent\/20 { background-color: color-mix(in srgb, var(--color-text-accent) 20%, transparent); }
   .text-fg { color: var(--color-text-primary); }
   .text-fg\/80 { color: color-mix(in srgb, var(--color-text-primary) 80%, transparent); }
   .text-fg\/90 { color: color-mix(in srgb, var(--color-text-primary) 90%, transparent); }
@@ -181,20 +167,18 @@
   .text-muted\/50 { color: color-mix(in srgb, var(--color-text-secondary) 50%, transparent); }
   .text-muted\/60 { color: color-mix(in srgb, var(--color-text-secondary) 60%, transparent); }
   .text-accent { color: var(--color-text-accent); }
-  .border-border-neutral { border-color: var(--color-border); }
-  .border-border-neutral\/40 { border-color: color-mix(in srgb, var(--color-border) 40%, transparent); }
-  .border-accent { border-color: var(--color-accent); }
-  .border-accent\/30 { border-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }
-  .border-accent\/50 { border-color: color-mix(in srgb, var(--color-accent) 50%, transparent); }
-  .hover\:bg-accent\/10:hover { background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+  .border-accent { border-color: var(--color-text-accent); }
+  .border-accent\/30 { border-color: color-mix(in srgb, var(--color-text-accent) 30%, transparent); }
+  .border-accent\/50 { border-color: color-mix(in srgb, var(--color-text-accent) 50%, transparent); }
+  .hover\:bg-accent\/10:hover { background-color: color-mix(in srgb, var(--color-text-accent) 10%, transparent); }
   .hover\:bg-fg\/5:hover { background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent); }
   .hover\:text-fg:hover { color: var(--color-text-primary); }
   .hover\:text-accent:hover { color: var(--color-text-accent); }
-  .hover\:border-accent:hover { border-color: var(--color-accent); }
-  .hover\:border-accent\/50:hover { border-color: color-mix(in srgb, var(--color-accent) 50%, transparent); }
-  .focus\:border-accent:focus { border-color: var(--color-accent); }
-  .focus\:ring-accent\/20:focus { --tw-ring-color: color-mix(in srgb, var(--color-accent) 20%, transparent); }
-  .focus-visible\:ring-accent:focus-visible { --tw-ring-color: var(--color-accent); }
+  .hover\:border-accent:hover { border-color: var(--color-text-accent); }
+  .hover\:border-accent\/50:hover { border-color: color-mix(in srgb, var(--color-text-accent) 50%, transparent); }
+  .focus\:border-accent:focus { border-color: var(--color-text-accent); }
+  .focus\:ring-accent\/20:focus { --tw-ring-color: color-mix(in srgb, var(--color-text-accent) 20%, transparent); }
+  .focus-visible\:ring-accent:focus-visible { --tw-ring-color: var(--color-text-accent); }
    /* Typography CSS variable overrides — these win over astryx-theme and
      astryx-base normal declarations per the declared layer priority
      (utilities > astryx-theme > astryx-base). Setting --tw-prose-body and
@@ -209,9 +193,9 @@
     --tw-prose-links: var(--color-text-accent);
     --tw-prose-counters: var(--color-text-secondary);
     --tw-prose-bullets: var(--color-border-emphasized);
-    --tw-prose-hr: var(--color-border);
-    --tw-prose-th-borders: var(--color-border);
-    --tw-prose-td-borders: var(--color-border);
+    --tw-prose-hr: var(--color-border-emphasized);
+    --tw-prose-th-borders: var(--color-border-emphasized);
+    --tw-prose-td-borders: var(--color-border-emphasized);
   }
   /* Direct colour rule — belt-and-suspenders: guarantees WCAG AA contrast even
      if the typography plugin's generated selector has higher specificity than

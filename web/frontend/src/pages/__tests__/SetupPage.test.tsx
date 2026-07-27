@@ -112,8 +112,8 @@ describe('SetupPage — POST payload shape', () => {
         (c: unknown[]) => typeof c[0] === 'string' && (c[0] as string).includes('/api/analysis'),
       )
       expect(postCall).toBeDefined()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const body = JSON.parse((postCall as any)[1].body as string)
+      const [, init] = postCall as [string, RequestInit]
+      const body = JSON.parse(init.body as string)
       expect(body).toEqual({
         ticker: 'AAPL',
         analysis_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
