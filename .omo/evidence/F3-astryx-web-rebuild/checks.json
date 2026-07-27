@@ -1,0 +1,127 @@
+{
+  "base": "http://localhost:4188",
+  "evidence": "/Users/yagotobi/Documents/Code/GitHub/Projects/TradingAgents-yagotobi/.omo/evidence/F3-astryx-web-rebuild",
+  "steps": [
+    "STEP 1: land on / (portfolio, light)",
+    "STEP 2: toggle dark mode — confirm <html> flips + colours change",
+    "STEP 3: open /tradingagents (setup page — real backend config)",
+    "STEP 4: dashboard — SSE mid-stream (page.route event-stream mock)",
+    "STEP 6: open report (page.route report mock) — report loads",
+    "STEP 7: confirm GFM table renders in report",
+    "STEP 8: confirm syntax-highlighted (hljs) code block renders in report",
+    "STEP 9: open /digest (real backend digest data)",
+    "STEP 11: FOUC check — throttled reload, capture early vs loaded"
+  ],
+  "error": null,
+  "portfolioLight": {
+    "attributes": {
+      "lang": "en",
+      "data-theme": "light",
+      "data-astryx-theme": "neutral"
+    },
+    "dataTheme": "light",
+    "dataAstryxTheme": "neutral",
+    "className": "",
+    "colorScheme": "light",
+    "bodyBg": "rgb(241, 241, 241)",
+    "bodyColor": "rgb(23, 23, 23)"
+  },
+  "portfolioDark": {
+    "attributes": {
+      "lang": "en",
+      "data-theme": "dark",
+      "data-astryx-theme": "neutral"
+    },
+    "dataTheme": "dark",
+    "dataAstryxTheme": "neutral",
+    "className": "",
+    "colorScheme": "dark",
+    "bodyBg": "rgb(27, 27, 27)",
+    "bodyColor": "rgb(250, 250, 250)"
+  },
+  "themeToggle": {
+    "dataThemeLight": "light",
+    "dataThemeDark": "dark",
+    "dataThemeFlipped": true,
+    "bodyBgLight": "rgb(241, 241, 241)",
+    "bodyBgDark": "rgb(27, 27, 27)",
+    "bodyBgChanged": true,
+    "colorSchemeLight": "light",
+    "colorSchemeDark": "dark",
+    "classLight": "",
+    "classDark": "",
+    "htmlAttrsFlipped": {
+      "data-theme": {
+        "light": "light",
+        "dark": "dark"
+      }
+    }
+  },
+  "tableCount": 1,
+  "tableProof": "Symbol\tPrice\tChange\nAAPL\t185.5\t+1.2%\nSPY\t475.0\t+0.3%",
+  "hljsCount": 5,
+  "hljsTokenCount": 4,
+  "foucEarly": {
+    "stylesheetLinksInHead": 1,
+    "bodyBg": "rgb(241, 244, 247)",
+    "rootChildCount": 0
+  },
+  "foucLoaded": {
+    "bodyBg": "rgb(241, 241, 241)",
+    "rootChildCount": 1
+  },
+  "cssStrategy": {
+    "renderBlockingStylesheetInHead": true,
+    "inlineThemeScriptBeforeBody": true,
+    "headLinkLine": "<link rel=\"stylesheet\" crossorigin href=\"/assets/index-Cd5IUSl4.css\">"
+  },
+  "consoleErrorCount": 1,
+  "pageErrorCount": 0,
+  "requestFailures": [],
+  "consoleErrors": [
+    "[main][error] Failed to load resource: the server responded with a status of 404 (Not Found) @http://localhost:8077/api/reports/test-run-f3/card:0"
+  ],
+  "pageErrors": [],
+  "shots": [
+    {
+      "name": "01-portfolio-light.png",
+      "bytes": 125160
+    },
+    {
+      "name": "02-portfolio-dark.png",
+      "bytes": 127362
+    },
+    {
+      "name": "03-setup-tradingagents.png",
+      "bytes": 149372
+    },
+    {
+      "name": "04-dashboard-midstream.png",
+      "bytes": 94254
+    },
+    {
+      "name": "05-report-loaded.png",
+      "bytes": 73916
+    },
+    {
+      "name": "06-report-gfm-table.png",
+      "bytes": 77294
+    },
+    {
+      "name": "07-report-code-highlight.png",
+      "bytes": 4121
+    },
+    {
+      "name": "08-digest.png",
+      "bytes": 774800
+    },
+    {
+      "name": "09-fouc-throttled-early.png",
+      "bytes": 6236
+    },
+    {
+      "name": "10-fouc-throttled-loaded.png",
+      "bytes": 23999
+    }
+  ]
+}
