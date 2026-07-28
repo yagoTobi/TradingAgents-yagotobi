@@ -109,6 +109,24 @@ def load_channels(path: Path | None = None) -> list[dict]:
     return channels
 
 
+def channel_name_map(path: Path | None = None) -> dict[str, str]:
+    """Return a ``{channel_id: name}`` lookup from the committed channel config.
+
+    Read-side fallback for callers (e.g. the digest API) that need a
+    human-readable channel name but only have a ``videos``/``analyst_views``
+    row whose ``channel_name`` column is ``NULL`` — which happens for any row
+    ingested before a ``name`` was added to ``youtube_channels.yaml``, since
+    :func:`poll_channel` never rewrites an already-ingested video's metadata.
+    Returns ``{}`` (never raises) if the config is missing or empty, so a
+    lookup miss degrades to the caller's own ``channel_id`` fallback.
+    """
+    try:
+        channels = load_channels(path)
+    except (FileNotFoundError, ValueError):
+        return {}
+    return {c["channel_id"]: c["name"] for c in channels if c.get("name")}
+
+
 # ---------- feed polling ----------
 
 

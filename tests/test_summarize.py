@@ -293,8 +293,67 @@ def test_rolling_view_is_bounded_to_latest_ten_videos(db_path: Path):
 
         view = news_store.get_analyst_view(conn, "UCrolling")
 
-    payload = json.loads(view["rolling_summary"])
-    video_ids = [item["video_id"] for item in payload["videos"]]
+    rolling_summary = view["rolling_summary"]
+    expected_ids = [f"vid{i:02d}" for i in range(11, 1, -1)]
     assert view["window_n"] == 10
-    assert len(video_ids) == 10
-    assert video_ids == [f"vid{i:02d}" for i in range(11, 1, -1)]
+    titles_in_order = [
+        line for line in rolling_summary.splitlines() if line.startswith("- **")
+    ]
+    assert len(titles_in_order) == 10
+    for video_id, line in zip(expected_ids, titles_in_order, strict=True):
+        assert f"Video {video_id}" in line
+    assert "Stance mix (last 10 videos)" in rolling_summary
+
+
+@pytest.mark.unit
+def test_summarize_pending_refreshes_rolling_view_even_with_nothing_pending(db_path: Path):
+    def factory(provider: str, model: str):
+        return _StubClient(_StubLLM([]))
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_seen", channel_id="UCstale")
+        news_store.upsert_video_report(
+            conn,
+            video_id="vid_seen",
+            summary="Already summarized",
+            bullets={"status": "ok", "partial": False, "bullets": ["Already summarized"]},
+            overall_stance="neutral",
+        )
+        news_store.upsert_analyst_view(
+            conn,
+            channel_id="UCstale",
+            rolling_summary='{"videos": [{"stale": "json blob"}]}',
+            window_n=10,
+        )
+        summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+
+        view = news_store.get_analyst_view(conn, "UCstale")
+
+    assert "json blob" not in view["rolling_summary"]
+    assert "Already summarized" in view["rolling_summary"]
+
+
+@pytest.mark.unit
+def test_refresh_analyst_views_backfills_stale_rolling_summary_without_an_llm(db_path: Path):
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_seen", channel_id="UCstale")
+        news_store.upsert_video_report(
+            conn,
+            video_id="vid_seen",
+            summary="Already summarized",
+            bullets={"status": "ok", "partial": False, "bullets": ["Already summarized"]},
+            overall_stance="neutral",
+        )
+        news_store.upsert_analyst_view(
+            conn,
+            channel_id="UCstale",
+            rolling_summary='{"videos": [{"stale": "json blob"}]}',
+            window_n=10,
+        )
+        refreshed = summarize.refresh_analyst_views(conn)
+
+        view = news_store.get_analyst_view(conn, "UCstale")
+
+    assert refreshed == 1
+    assert "json blob" not in view["rolling_summary"]
+    assert "Already summarized" in view["rolling_summary"]

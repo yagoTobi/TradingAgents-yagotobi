@@ -19,7 +19,6 @@ set and cost falls back to the cheap-tier rates baked into this module.
 from __future__ import annotations
 
 import datetime as dt
-import json
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -389,7 +388,6 @@ def _record_startup_error(
     error: str,
 ) -> SummaryRunStats:
     stats = _empty_stats()
-    touched_channels: set[str] = set()
     for video in videos:
         stats["total"] += 1
         skip_reason = _is_existing_or_empty(conn, video, force=force)
@@ -409,11 +407,8 @@ def _record_startup_error(
             now_iso=now().isoformat(),
             error=error,
         )
-        channel_id = video.get("channel_id")
-        if channel_id:
-            touched_channels.add(channel_id)
         stats["errors"] += 1
-    _update_analyst_views(conn, touched_channels, now=now)
+    _update_analyst_views(conn, _all_report_channel_ids(conn), now=now)
     return stats
 
 
@@ -425,6 +420,62 @@ def _empty_stats() -> SummaryRunStats:
         "skipped_empty": 0,
         "errors": 0,
     }
+
+
+def _video_entry_date(published_at: str | None) -> str:
+    if not published_at:
+        return "undated"
+    try:
+        return dt.datetime.fromisoformat(published_at).strftime("%Y-%m-%d")
+    except ValueError:
+        return published_at[:10]
+
+
+def _render_video_entry(row: Mapping[str, str | None]) -> str:
+    date = _video_entry_date(row["published_at"])
+    title = row["title"] or row["video_id"]
+    stance = row["overall_stance"] or "unknown"
+    header = f"- **{date}** — {title} _({stance})_"
+    if stance == "error":
+        return f"{header}\n  - _summary unavailable_"
+    bullets = [line.strip() for line in (row["summary"] or "").splitlines() if line.strip()]
+    if not bullets:
+        return header
+    return header + "\n" + "\n".join(f"  - {bullet}" for bullet in bullets)
+
+
+def _render_rolling_commentary(rows: list[Mapping[str, str | None]]) -> str:
+    if not rows:
+        return "_No summarized videos yet._"
+    tally = Counter(row["overall_stance"] or "unknown" for row in rows)
+    tally_line = " · ".join(f"{count} {stance}" for stance, count in tally.most_common())
+    header = f"**Stance mix (last {len(rows)} videos):** {tally_line}"
+    entries = "\n".join(_render_video_entry(row) for row in rows)
+    return f"{header}\n\n{entries}"
+
+
+def _all_report_channel_ids(conn) -> set[str]:
+    rows = conn.execute(
+        "SELECT DISTINCT v.channel_id FROM videos v "
+        "JOIN video_reports r ON r.video_id = v.video_id "
+        "WHERE v.channel_id IS NOT NULL"
+    ).fetchall()
+    return {row["channel_id"] for row in rows}
+
+
+def refresh_analyst_views(conn, *, now: Callable[[], dt.datetime] = _utcnow) -> int:
+    """Re-render every channel's rolling commentary from its current reports.
+
+    ``summarize_pending`` already calls this unconditionally on every run, so
+    the view self-heals as new videos land. This standalone entry point exists
+    for backfilling channels whose ``rolling_summary`` predates a renderer
+    change (e.g. the old JSON-dump format) without needing a working LLM
+    provider — it only reads already-persisted ``video_reports`` rows.
+    Returns the number of channels refreshed.
+    """
+    channel_ids = _all_report_channel_ids(conn)
+    _update_analyst_views(conn, channel_ids, now=now)
+    return len(channel_ids)
 
 
 def _update_analyst_views(
@@ -445,22 +496,10 @@ def _update_analyst_views(
             """,
             (channel_id, _ROLLING_WINDOW),
         ).fetchall()
-        payload = {
-            "videos": [
-                {
-                    "video_id": row["video_id"],
-                    "title": row["title"],
-                    "published_at": row["published_at"],
-                    "summary": row["summary"],
-                    "overall_stance": row["overall_stance"],
-                }
-                for row in rows
-            ],
-        }
         news_store.upsert_analyst_view(
             conn,
             channel_id=channel_id,
-            rolling_summary=json.dumps(payload),
+            rolling_summary=_render_rolling_commentary(rows),
             window_n=_ROLLING_WINDOW,
             updated_at=now().isoformat(),
         )
@@ -493,7 +532,6 @@ def summarize_pending(
             error=str(exc),
         )
     stats = _empty_stats()
-    touched_channels: set[str] = set()
     for video in videos:
         stats["total"] += 1
         skip_reason = _is_existing_or_empty(conn, video, force=force)
@@ -533,9 +571,6 @@ def summarize_pending(
                 error=error,
             )
             stats["errors"] += 1
-            channel_id = video.get("channel_id")
-            if channel_id:
-                touched_channels.add(channel_id)
             continue
         report = _reduce_reports(reports, partial=chunk_plan.partial)
         _persist_report(
@@ -548,9 +583,6 @@ def summarize_pending(
             cost_estimated=cost_estimated,
             now_iso=now().isoformat(),
         )
-        channel_id = video.get("channel_id")
-        if channel_id:
-            touched_channels.add(channel_id)
         stats["summarized"] += 1
-    _update_analyst_views(conn, touched_channels, now=now)
+    _update_analyst_views(conn, _all_report_channel_ids(conn), now=now)
     return stats
