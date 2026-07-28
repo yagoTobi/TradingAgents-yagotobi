@@ -1,0 +1,101 @@
+{
+  "ticker": "1024.HK",
+  "name": "Kuaishou Technology",
+  "exchange": "HKEX",
+  "country": "China",
+  "sector": "Social media / AI",
+  "currency": "HKD",
+  "lynchType": "Bet",
+  "story": {
+    "what": "China's second-biggest short-video and livestreaming app - a homegrown TikTok where 416 million people scroll two hours a day, buy products live and tip creators. It also sells an AI video-maker, Kling.",
+    "why": "It looks cheap - about 15 times earnings for roughly 10% growth - and about half its value is just cash. The Kling AI tool is a near-free bonus that could grow tenfold.",
+    "catch": "China's economy is shaky, rivals like ByteDance and OpenAI are fierce, and AI spending could eat profits. Sven calls it a fine bet, just 'not my kind of bet.'"
+  },
+  "ratingCurrent": "Not for me (pass)",
+  "ratingHistory": [
+    {
+      "date": "2026-02-25",
+      "rating": "Social media AI bet - not for Sven",
+      "source": "Emails 2026 (25 Feb)"
+    },
+    {
+      "date": "2026-02",
+      "rating": "Not for me - 'just not my kind of bet'",
+      "source": "Kuaishou Technology Analysis.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 68.5,
+    "date": "2026-02"
+  },
+  "keyStats": {
+    "pe": 15,
+    "divYieldPct": 0.69,
+    "marketCap": "HK$300B (~$38.3B USD)",
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": "EPS",
+    "startValue": null,
+    "discountRatePct": null,
+    "scenarios": [
+      {
+        "label": "best",
+        "probability": 0.15,
+        "growthY1_5Pct": null,
+        "growthY6_10Pct": null,
+        "terminalMultiple": null,
+        "presentValue": 140.0,
+        "narrative": "Kling AI boom plus e-commerce growth: the stock re-rates toward 140 HKD by end of 2027."
+      },
+      {
+        "label": "base",
+        "probability": 0.6,
+        "growthY1_5Pct": null,
+        "growthY6_10Pct": null,
+        "terminalMultiple": null,
+        "presentValue": 95.0,
+        "narrative": "Fair e-commerce valuation at a P/E of 15 on 10-15% bottom-line growth: 90 to 100 HKD (95 used as midpoint)."
+      },
+      {
+        "label": "worst",
+        "probability": 0.25,
+        "growthY1_5Pct": null,
+        "growthY6_10Pct": null,
+        "terminalMultiple": null,
+        "presentValue": 45.0,
+        "narrative": "The ugly side of China shows up (consumer weakness, tariffs, capex fears): back to the low 40s (45 used as midpoint)."
+      }
+    ],
+    "intrinsicValue": 89.0,
+    "ratio": 1.3,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Fierce AI competition",
+      "plain": "ByteDance's Seedance, OpenAI's Sora and Google's Veo all chase the same AI-video market Kling leads today."
+    },
+    {
+      "title": "China consumer weakness",
+      "plain": "Its users are in poorer lower-tier cities, very exposed to China's slowdown, property slump and weak wages."
+    },
+    {
+      "title": "AI capex",
+      "plain": "Heavy spending on AI computing could erode the margins the company only recently fought to expand."
+    },
+    {
+      "title": "Regulation",
+      "plain": "As a dominant Chinese content and AI platform, it faces shifting rules on data, content and censorship."
+    }
+  ],
+  "verdictQuote": "I cannot know where will this be in 5 years, how will KlingAi perform against the competition and whether e-commerce is here to stay and keep on growing. There is so much competition in China... Just not my kind of bet.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Kuaishou Technology Analysis.pdf",
+      "date": "2026-02",
+      "kind": "analysis"
+    }
+  ]
+}

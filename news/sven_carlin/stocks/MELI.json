@@ -1,0 +1,109 @@
+{
+  "ticker": "MELI",
+  "name": "MercadoLibre, Inc.",
+  "exchange": "NASDAQ",
+  "country": "LatAm",
+  "sector": "E-commerce & Fintech",
+  "currency": "USD",
+  "lynchType": "Good",
+  "story": {
+    "what": "MercadoLibre is Latin America's leading e-commerce and fintech ecosystem — the region's #1 online marketplace plus Mercado Pago, a fast-growing payments, credit and digital-banking business across Brazil, Mexico, Argentina and more.",
+    "why": "It has compounded revenue ~46% a year for a decade in a huge, under-penetrated market (500M+ people, $5.5tn GDP). Sven sees an Amazon-like ecosystem reinvesting for many more years of growth.",
+    "catch": "It is a growth stock: margins are squeezed by heavy investment, the credit book adds risk, and the shares are very volatile (60%+ drops happen). The value depends entirely on future growth."
+  },
+  "ratingCurrent": "Buy on growth (watching)",
+  "ratingHistory": [
+    {
+      "date": "2026-06-04",
+      "rating": "Buy on growth (watching)",
+      "source": "3-analyses/Mercadolibre Analysis.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "Good buy on growth",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 1638.54,
+    "date": "2026-06-04"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 0,
+    "marketCap": null,
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": "EPS",
+    "startValue": 31.36,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.6,
+        "growthY1_5Pct": 25,
+        "growthY6_10Pct": 15,
+        "terminalMultiple": 15,
+        "presentValue": 968.01,
+        "narrative": "Normal case: 25% EPS growth for 5 years then 15%, 15x terminal P/E."
+      },
+      {
+        "label": "best",
+        "probability": 0.2,
+        "growthY1_5Pct": 30,
+        "growthY6_10Pct": 20,
+        "terminalMultiple": 20,
+        "presentValue": 1861.75,
+        "narrative": "Best case: 30% then 20% growth, 20x terminal P/E."
+      },
+      {
+        "label": "worst",
+        "probability": 0.2,
+        "growthY1_5Pct": 15,
+        "growthY6_10Pct": 8,
+        "terminalMultiple": 12,
+        "presentValue": 397.02,
+        "narrative": "Worst case / margin of safety: 15% then 8% growth, 12x terminal P/E."
+      }
+    ],
+    "intrinsicValue": 1032.56,
+    "ratio": 0.63,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Latin America macro & politics",
+      "plain": "The region is booming on commodities and inflation now, but that can reverse, and political trouble is a constant risk across MELI's markets."
+    },
+    {
+      "title": "Extreme volatility",
+      "plain": "The stock is very volatile — 60%+ drops have happened before and will again; you must be able to stomach big swings."
+    },
+    {
+      "title": "Margin compression",
+      "plain": "Heavy investment keeps margins low; if they stay permanently depressed it could quickly wipe out about half the valuation."
+    },
+    {
+      "title": "Competition",
+      "plain": "TEMU, Alibaba and Amazon are pushing into fast-growing Latin American e-commerce, threatening MELI's lead."
+    },
+    {
+      "title": "Credit portfolio & FX",
+      "plain": "The fast-growing loan book can turn ugly quickly in a downturn, and Latin American currencies add constant foreign-exchange risk."
+    },
+    {
+      "title": "A global crash",
+      "plain": "A broad market crash would hit this high-multiple growth stock especially hard."
+    }
+  ],
+  "verdictQuote": "I am going to put it on my YouTube Educational Quadrant at a likely 12% to 15% long-term return and follow it.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Mercadolibre Analysis.pdf",
+      "date": "2026-06-04",
+      "kind": "analysis"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "ticker": "AKRBP",
+  "name": "Aker BP ASA",
+  "exchange": "OSE",
+  "country": "Norway",
+  "sector": "Oil & Gas (Upstream E&P)",
+  "currency": "NOK",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Aker BP is a low-cost Norwegian oil producer, pumping oil and gas from the Norwegian shelf with best-in-class ~$8/barrel operating costs.",
+    "why": "It was a safety oil play: a ~10% dividend paid you to wait through a heavy-spending 'capex valley' until the giant Yggdrasil field lifts production ~30% and free cash flow surges from 2028.",
+    "catch": "Cash flow swings with the oil price, the dividend is partly debt-funded during the bridge years, and big projects (Valhall) have already run over budget."
+  },
+  "ratingCurrent": "Sold from the model portfolio (+50% plus dividends); would only re-buy well below 200 NOK",
+  "ratingHistory": [
+    {
+      "date": "2026-02-15",
+      "rating": "Hold / accumulate on weakness — a 'show me' story; add below 200 NOK or on bad headlines if the Yggdrasil timeline holds (thesis intact)",
+      "source": "3-analyses/Aker BP Analysis.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "SELL / EXITING — sold from model portfolio after ~+50%; oil premium priced in, yield compressed from ~10% to <7% (thesis intact but valuation full)",
+      "source": "4-updates/AKER BP Q1 UPDATE.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "0% Diversified, 0% Model (money made) — 'Aker is up 50% as oil prices are up… I don't like the risk and reward for the model portfolio anymore.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "NOT YET",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 283,
+    "date": "2026-02-15"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 10,
+    "marketCap": "173bn NOK (~$18.1bn)",
+    "fcfYieldPct": 15
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": 1.6,
+    "discountRatePct": null,
+    "scenarios": [
+      {
+        "label": "worst",
+        "probability": 0.34,
+        "growthY1_5Pct": -5,
+        "growthY6_10Pct": 5,
+        "terminalMultiple": 8,
+        "presentValue": 16.71,
+        "narrative": "Normal/low-oil case (~$50 Brent): dividend growth stalls then recovers; 8x terminal. Labeled 'normal case' in the PDF at 34% weight."
+      },
+      {
+        "label": "base",
+        "probability": 0.33,
+        "growthY1_5Pct": 5,
+        "growthY6_10Pct": 8,
+        "terminalMultiple": 13,
+        "presentValue": 33.27,
+        "narrative": "Base/best case (~$65 Brent): 75% payout, dividend covered by FCF with surplus; 13x terminal is the highest-value scenario."
+      },
+      {
+        "label": "best",
+        "probability": 0.2,
+        "growthY1_5Pct": 8,
+        "growthY6_10Pct": 10,
+        "terminalMultiple": 8,
+        "presentValue": 13.49,
+        "narrative": "High-oil upside (~$75+) with special dividends, but the terminal multiple compresses on tax normalization, limiting the PV."
+      }
+    ],
+    "intrinsicValue": 21.11,
+    "ratio": 0.74,
+    "buyBelowPrice": 20
+  },
+  "risks": [
+    {
+      "title": "Oil price",
+      "plain": "Cash flow and the dividend are highly sensitive to oil; sustained Brent below $65 during the capex bridge strains the payout."
+    },
+    {
+      "title": "Execution / cost overruns",
+      "plain": "The Valhall PWP-Fenris project is already ~$1.1bn over budget; delays would push out the 2028 free-cash-flow surge."
+    },
+    {
+      "title": "Debt-funded dividend",
+      "plain": "During 2026-27 the ~10% dividend is partly funded from the balance sheet, not surplus cash flow."
+    },
+    {
+      "title": "Yggdrasil timeline",
+      "plain": "A 6-12 month slip on the late-2027 startup delays the whole harvest phase and tightens dividend coverage."
+    },
+    {
+      "title": "Optical losses",
+      "plain": "GAAP net income can be negative on technical goodwill impairments, scaring away screen-based investors even when cash flow is fine."
+    }
+  ],
+  "verdictQuote": "The dividend yield is not 10% minus Norway taxes now, but below 7%, minus Norway taxes, which brings it down to 5 for me. I will not buy Aker now for my diversified portfolio so I might just sell it for the Model portfolio too. As Buffett said, it is important to be smart at spots. I know to start buying oil when prices are closer to production costs and sell when those are higher, that is the cycle I know how to play. So, 50% made, plus dividends, thanks and till next time.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": null,
+      "status": "sold"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/Aker BP Analysis.pdf",
+      "date": "2026-02-15",
+      "kind": "analysis"
+    },
+    {
+      "file": "4-updates/AKER BP Q1 UPDATE.pdf",
+      "date": "2026-05-11",
+      "kind": "update"
+    }
+  ]
+}

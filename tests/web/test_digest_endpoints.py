@@ -147,11 +147,42 @@ def test_digest_analysts_returns_rolling_views(digest_client, tmp_path):
     assert payload["total"] == 1
     assert payload["items"][0] == {
         "channel_id": "channel-a",
+        "channel_name": None,
         "rolling_summary": "Mostly bullish on semis",
         "window_n": 10,
         "updated_at": "2026-01-04T00:00:00+00:00",
     }
     assert payload["generated_at"] is not None
+
+
+def test_digest_analysts_resolves_channel_name_from_latest_video(digest_client, tmp_path):
+    with news_store.open_db(tmp_path / "news.db") as conn:
+        news_store.upsert_video(
+            conn,
+            video_id="vid-1",
+            channel_id="channel-a",
+            channel_name="Old Channel Name",
+            published_at="2026-01-01T00:00:00+00:00",
+        )
+        news_store.upsert_video(
+            conn,
+            video_id="vid-2",
+            channel_id="channel-a",
+            channel_name="Sven Carlin Research",
+            published_at="2026-01-03T00:00:00+00:00",
+        )
+        news_store.upsert_analyst_view(
+            conn,
+            channel_id="channel-a",
+            rolling_summary="Mostly bullish on semis",
+            window_n=10,
+            updated_at="2026-01-04T00:00:00+00:00",
+        )
+
+    response = digest_client.get("/api/digest/analysts")
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["channel_name"] == "Sven Carlin Research"
 
 
 def test_digest_dataroma_returns_lag_note_and_citations(digest_client, tmp_path):

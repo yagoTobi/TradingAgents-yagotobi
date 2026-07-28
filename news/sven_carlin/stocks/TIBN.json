@@ -1,0 +1,116 @@
+{
+  "ticker": "TIBN.SW",
+  "name": "Bergbahnen Engelberg-Trübsee-Titlis AG",
+  "exchange": "SIX",
+  "country": "Switzerland",
+  "sector": "Tourism / Ski resort",
+  "currency": "CHF",
+  "lynchType": "Asset",
+  "story": {
+    "what": "Titlis (Bergbahnen Engelberg-Trübsee-Titlis) is a Swiss mountain resort near Zurich — cable cars, restaurants, hotels and glacier skiing at 3,000m, plus the world's first rotating cable car, the Rotair.",
+    "why": "A unique, snow-guaranteed Swiss asset moving upmarket: a new luxury tower (world's highest Rolex shop), fine dining and a rebuilt peak station should lift revenue toward CHF 100-120m and grow the dividend, all in resilient CHF.",
+    "catch": "After a 63% run the easy upside is gone — the stock now sits near fair value (~10% expected return). It is a small, capital-heavy resort still mid-construction and exposed to tourism cycles."
+  },
+  "ratingCurrent": "Hold (quality, trimmed to 5%)",
+  "ratingHistory": [
+    {
+      "date": "2026-01-26",
+      "rating": "Hold (quality, trimmed to 5%)",
+      "source": "3-analyses/Titlis 2026.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'The stock has been retracting from January when there was some increased buying. So, it remains the Swiss asset to own if you wish to own it. To see how the numbers turn out in 2030.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "Good buy",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 61.2,
+    "date": "2026-01-26"
+  },
+  "keyStats": {
+    "pe": 26.67,
+    "divYieldPct": 1.31,
+    "marketCap": "CHF 205.63M",
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": 0.8,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 5,
+        "terminalMultiple": 20,
+        "presentValue": 62.12,
+        "narrative": "Normal case: dividend steps up to CHF 2.50 (2028) then 4.50 (2030), growing 5%, 20x terminal multiple, 10% discount."
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 5,
+        "terminalMultiple": 25,
+        "presentValue": 80.91,
+        "narrative": "Best case: dividend steps to CHF 3.00 then 5.00, 5% growth, 25x terminal multiple."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 3,
+        "terminalMultiple": 17,
+        "presentValue": 46.49,
+        "narrative": "Worst case / margin of safety: dividend steps to CHF 2.00 then 4.00, 3% growth, 17x terminal multiple."
+      }
+    ],
+    "intrinsicValue": 63.16,
+    "ratio": 1.03,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Snow dependency / climate",
+      "plain": "Ski resorts depend on snow and weather; Titlis's 3,023m glacier gives a 'snow guarantee', but a warming climate is still a long-term risk."
+    },
+    {
+      "title": "Heavy construction / execution",
+      "plain": "A ~CHF 150m+ building programme (with ~60m more to come) is underway; delays or cost overruns during 'the most challenging construction year' could hurt near-term profits."
+    },
+    {
+      "title": "Debt & rising rates",
+      "plain": "Long-term debt jumped to ~CHF 71m (heading toward ~120m) at floating SARON-linked rates; higher Swiss rates would raise interest costs."
+    },
+    {
+      "title": "Tourism cyclicality",
+      "plain": "Revenue leans on international group tourism (India, Southeast Asia); a downturn in travel or fewer visitors would dent results."
+    },
+    {
+      "title": "Limited upside after the rally",
+      "plain": "After a 63% run the stock trades near intrinsic value (~10% expected return), so much of the easy upside is already priced in."
+    }
+  ],
+  "verdictQuote": "5% exposure, good quality asset, good valuation, future growing dividends, CHF, Switzerland, plus I think there should be some free ski tickets for shareholders, 5% should be ok.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 5,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/Titlis 2026.pdf",
+      "date": "2026-01-26",
+      "kind": "analysis"
+    }
+  ]
+}

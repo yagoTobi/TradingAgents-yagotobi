@@ -1,0 +1,65 @@
+{
+  "ticker": "PDD",
+  "name": "PDD Holdings (Pinduoduo)",
+  "exchange": "NASDAQ",
+  "country": "China",
+  "sector": "E-commerce",
+  "currency": "USD",
+  "lynchType": "Bet",
+  "story": {
+    "what": "One of China's largest online marketplaces, connecting factories straight to bargain-hunting shoppers, plus Temu - its cheap-goods app that ships worldwide. It earns fees on every sale.",
+    "why": "Astonishingly cheap: about 9 times earnings while growing ~10%, with roughly $60bn of cash - about half the company's value. Peter Lynch would call that a bargain.",
+    "catch": "China's e-commerce is a brutal knife-fight; Alibaba and JD copy any winning idea. No dividend, no buybacks and - Sven warns - 'too many uncertainties' to own for the long run."
+  },
+  "ratingCurrent": "Not for me (too many uncertainties; trade only)",
+  "ratingHistory": [
+    {
+      "date": "2026-06-01",
+      "rating": "Not a long-term compounder - trade only, no durable moat",
+      "source": "Pinduoduo PDD June 2026.pdf"
+    },
+    {
+      "date": "2026-06-04",
+      "rating": "P/E 8, growing 10%, poor disclosure",
+      "source": "Emails 2026 (4 Jun)"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": null,
+    "date": "2026-06-01"
+  },
+  "keyStats": {
+    "pe": 8.85,
+    "divYieldPct": null,
+    "marketCap": "$120B",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "No durable moat",
+      "plain": "Whenever PDD finds a profitable niche, Alibaba and JD pile in; success rarely lasts in China's e-commerce."
+    },
+    {
+      "title": "Falling margins",
+      "plain": "Gross margins and net income have declined as PDD spends heavily on logistics, branding and a new private-label arm."
+    },
+    {
+      "title": "Temu regulation",
+      "plain": "Global pushback - the US 'de minimis' rule and EU scrutiny - threatens Temu's cheap cross-border model."
+    },
+    {
+      "title": "No returns / poor disclosure",
+      "plain": "No dividends or buybacks, and Sven's June note flagged poor disclosure - hard to trust the long-term plan."
+    }
+  ],
+  "verdictQuote": "This business is not interesting to me because of the too many uncertainties, even if the cash, the growth and the P/E are extremely attractive and likely make it a positive long-term bet, but expect volatility.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Pinduoduo PDD June 2026.pdf",
+      "date": "2026-06-01",
+      "kind": "analysis"
+    }
+  ]
+}

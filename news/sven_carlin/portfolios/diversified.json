@@ -1,0 +1,164 @@
+{
+  "id": "diversified",
+  "name": "New Diversified Portfolio (€100k)",
+  "startDate": "2026-04-20",
+  "startingCapital": "€100,000 (€50,000 first tranche deployed; second €50k added when needed)",
+  "contributionRule": "Lump-sum tranches; second €50,000 to be added when opportunities require",
+  "strategy": "A real-money, skin-in-the-game diversified portfolio (replacing the old €2k educational demo). Aims for 15–20 value businesses each offering ~10%+ owner's-earnings returns. Note: Sven quotes per-position weights against the full €100k mandate (8% FLOW, 7% Liberty, etc.), so with only ~€47k in the account the undeployed cash reads as '67% cash'; the snapshot below uses actual-account weights.",
+  "rules": [
+    "Maximum 10% per position; winners may run above 10% but no adding above it",
+    "Be at least 90% invested at all times (target, reached over 12–24 months)",
+    "Any stock covered by the research platform must be held with at least 1%",
+    "Never buy something you would not be happy to buy more of if it fell further",
+    "To know it, you got to own it — the owning has to mean something (skin in the game)"
+  ],
+  "performanceNote": "Initiated 20 April 2026 with €50k of a €100k mandate; ~67% still in cash awaiting opportunities as of 7 July 2026.",
+  "snapshots": [
+    {
+      "date": "2026-07-07",
+      "totalValueEUR": 47238.26,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 282,
+          "localPrice": 25.87,
+          "valueEUR": 7294.78,
+          "weightPct": 15.44
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 665,
+          "localPrice": 10.6,
+          "valueEUR": 6168.24,
+          "weightPct": 13.06
+        },
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 265,
+          "localPrice": 22.65,
+          "valueEUR": 6001.58,
+          "weightPct": 12.7
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 73,
+          "localPrice": 50.28,
+          "valueEUR": 3983.03,
+          "weightPct": 8.43
+        },
+        {
+          "ticker": "FISV",
+          "name": "Fiserv",
+          "qty": 58,
+          "localPrice": 55.66,
+          "valueEUR": 2824.91,
+          "weightPct": 5.98
+        },
+        {
+          "ticker": "JD",
+          "name": "JD.com",
+          "qty": 100,
+          "localPrice": 26.79,
+          "valueEUR": 2344.26,
+          "weightPct": 4.96
+        },
+        {
+          "ticker": "1999",
+          "name": "Man Wah Holdings",
+          "qty": 6000,
+          "localPrice": 2.98,
+          "valueEUR": 1997.84,
+          "weightPct": 4.23
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 159,
+          "localPrice": 5.99,
+          "valueEUR": 953.05,
+          "weightPct": 2.02
+        }
+      ],
+      "cashEUR": 15670.57,
+      "cashWeightPct": 33.17
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-04-20",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 265,
+      "price": "€26.35",
+      "note": "Invested ~€6,983"
+    },
+    {
+      "date": "2026-04-20",
+      "action": "buy",
+      "ticker": "GLEN",
+      "name": "Glencore",
+      "qty": 159,
+      "price": "€6.28",
+      "note": "Frankfurt (BGC); ~€998.52; placeholder at cycle highs"
+    },
+    {
+      "date": "2026-04-20",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 282,
+      "price": "€28.34",
+      "note": "Invested ~€7,992"
+    },
+    {
+      "date": "2026-04-20",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 665,
+      "price": "$12.325",
+      "note": "In tranches: 400@$12.32, 100@$12.325, 165@$12.33 (~€7,000)"
+    },
+    {
+      "date": "2026-05-13",
+      "action": "buy",
+      "ticker": "JD",
+      "name": "JD.com",
+      "qty": 100,
+      "price": "$33.70",
+      "note": "3% position; ~$3,370.50"
+    },
+    {
+      "date": "2026-05-18",
+      "action": "buy",
+      "ticker": "TIBN",
+      "name": "Titlis Bergbahnen",
+      "qty": 73,
+      "price": "CHF 50.00",
+      "note": "4% position; CHF 3,650"
+    },
+    {
+      "date": "2026-05-22",
+      "action": "buy",
+      "ticker": "FISV",
+      "name": "Fiserv",
+      "qty": 58,
+      "price": "$56.72",
+      "note": "Limit order; 3% position; ~$3,290"
+    },
+    {
+      "date": "2026-07-07",
+      "action": "buy",
+      "ticker": "1999",
+      "name": "Man Wah Holdings",
+      "qty": 6000,
+      "price": "HKD 2.98",
+      "note": "~2% position; ~17,880 HKD"
+    }
+  ]
+}

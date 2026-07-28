@@ -2,6 +2,7 @@ import { Badge } from '@astryxdesign/core/Badge'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Link } from '@astryxdesign/core/Link'
+import MarkdownRenderer from '../common/MarkdownRenderer'
 import type { AnalystItem, DataromaItem } from './digestTypes'
 
 function relativeTime(iso: string): string {
@@ -35,13 +36,18 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
               <Card key={i} padding={4} data-testid="analyst-card">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-primary" data-testid="analyst-name">
-                    {a.channel_id}
+                    {a.channel_name ?? a.channel_id}
+                    {a.channel_name && (
+                      <span className="text-xs text-secondary"> · {a.channel_id}</span>
+                    )}
                   </span>
                   <span className="text-xs text-secondary">
                     {a.window_n} videos · {relativeTime(a.updated_at)}
                   </span>
                 </div>
-                <p className="text-xs text-primary leading-relaxed">{a.rolling_summary}</p>
+                <div className="text-xs text-primary" data-testid="rolling-summary">
+                  <MarkdownRenderer content={a.rolling_summary} />
+                </div>
               </Card>
             ))}
           </div>

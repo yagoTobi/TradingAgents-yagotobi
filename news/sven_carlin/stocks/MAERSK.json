@@ -1,0 +1,65 @@
+{
+  "ticker": "MAERSK-B.CO",
+  "name": "A.P. Moller - Maersk",
+  "exchange": "CPH",
+  "country": "Denmark",
+  "sector": "Shipping",
+  "currency": "DKK",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "The world's biggest container-shipping and logistics group - 721 ships and 53 ports moving goods across the globe. Its profits swing wildly with shipping-freight prices.",
+    "why": "A fortress balance sheet ($56bn equity, $21bn cash, little debt) means it can survive downturns, and at the bottom of a recession the shares could double or triple.",
+    "catch": "It is a low-margin, boom-and-bust business at the mercy of the global economy; 2026 cash flow is guided negative. Sven's verdict: 'I need to find better.'"
+  },
+  "ratingCurrent": "Pass - not on covered list, need to find better",
+  "ratingHistory": [
+    {
+      "date": "2026-02-12",
+      "rating": "Ok but not good enough",
+      "source": "Emails 2026 (12 Feb)"
+    },
+    {
+      "date": "2026-02",
+      "rating": "Pass - not to go on the covered stocks list, need to find better",
+      "source": "Maersk CPH.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": null,
+    "date": "2026-02"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 5,
+    "marketCap": "239B DKK (~$38B USD)",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Global recession",
+      "plain": "A downturn crushes shipping volumes and freight rates - exactly when this cyclical business bleeds the most."
+    },
+    {
+      "title": "Vessel oversupply",
+      "plain": "Too many new ships and rates fall; if the Red Sea reopens, extra capacity floods back into the market."
+    },
+    {
+      "title": "Cash burn in a long slump",
+      "plain": "Five bad years could burn through the accumulated cash, dragging book value down with it."
+    },
+    {
+      "title": "Low margins, no asset sales",
+      "plain": "A thin-margin business unlikely to unlock value by selling its ports or logistics arms in good times."
+    }
+  ],
+  "verdictQuote": "I have to find better, Buffett never invested in shipping, for a good reason... NOT TO GO ON THE COVERED STOCKS LIST, I NEED TO FIND BETTER....",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Maersk CPH.pdf",
+      "date": "2026-02",
+      "kind": "analysis"
+    }
+  ]
+}

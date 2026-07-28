@@ -1,0 +1,1233 @@
+{
+  "id": "model",
+  "name": "Model Portfolio",
+  "startDate": "2018-05-15",
+  "startingCapital": "€5,000",
+  "contributionRule": "€250 added every month since May 2018",
+  "strategy": "The portfolio Sven sees as representative of the research platform since inception (May 2018). Buy good businesses that offer a likely ≥10% annual return from an owner's-earnings perspective; give exposure in relation to price/fundamental risk versus potential reward; manage for risk first, then performance. Stays bulk-invested with a smaller balancing cash sleeve.",
+  "rules": [
+    "Enter only when a business offers a likely ≥10% annual return from the owner's-earnings perspective (not price appreciation)",
+    "Manage for risk first, then performance",
+    "Stay bulk-invested at all times; hold a smaller balancing cash portion, less invested in expensive times",
+    "Run fewer positions when the risk environment is high",
+    "Sell cyclicals when things look good, buy them when they look ugly",
+    "Target ~12.5%/year (≈€1M in 24 years)"
+  ],
+  "performanceNote": "≈16%/yr over 8 years (15.6% quoted 5 May, 16.4% quoted 18 May 2026). 13.36% IRR to end-2025; portfolio value €51,268 at end-2025.",
+  "snapshots": [
+    {
+      "date": "2026-01-05",
+      "totalValueEUR": 51518.2,
+      "positions": [
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 59.05,
+          "valueEUR": 503.76,
+          "weightPct": 0.98
+        },
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 147,
+          "localPrice": 25.2,
+          "valueEUR": 3704.4,
+          "weightPct": 7.19
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 259.9,
+          "valueEUR": 1100.68,
+          "weightPct": 2.14
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 106,
+          "localPrice": 55.4,
+          "valueEUR": 6323.4,
+          "weightPct": 12.27
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 9.0,
+          "valueEUR": 4500.0,
+          "weightPct": 8.73
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 54.0,
+          "valueEUR": 2956.5,
+          "weightPct": 5.74
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 837,
+          "localPrice": 25.3,
+          "valueEUR": 21176.1,
+          "weightPct": 41.1
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 744,
+          "localPrice": 408.8,
+          "valueEUR": 3491.61,
+          "weightPct": 6.78
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.9,
+          "valueEUR": 4779.58,
+          "weightPct": 9.28
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.05,
+          "valueEUR": 606.55,
+          "weightPct": 1.18
+        }
+      ],
+      "cashEUR": 2375.63,
+      "cashWeightPct": 4.61
+    },
+    {
+      "date": "2026-01-09",
+      "totalValueEUR": 52512.24,
+      "positions": [
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 61.19,
+          "valueEUR": 524.83,
+          "weightPct": 1.0
+        },
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 147,
+          "localPrice": 24.5,
+          "valueEUR": 3601.5,
+          "weightPct": 6.86
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 253.6,
+          "valueEUR": 1077.8,
+          "weightPct": 2.05
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 106,
+          "localPrice": 60.4,
+          "valueEUR": 6874.26,
+          "weightPct": 13.09
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 9.0,
+          "valueEUR": 4500.0,
+          "weightPct": 8.57
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 55.1,
+          "valueEUR": 3033.26,
+          "weightPct": 5.78
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 837,
+          "localPrice": 25.66,
+          "valueEUR": 21477.42,
+          "weightPct": 40.9
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 372,
+          "localPrice": 413.0,
+          "valueEUR": 1770.81,
+          "weightPct": 3.37
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.78,
+          "valueEUR": 4752.45,
+          "weightPct": 9.05
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.1,
+          "valueEUR": 620.78,
+          "weightPct": 1.18
+        }
+      ],
+      "cashEUR": 4279.15,
+      "cashWeightPct": 8.15
+    },
+    {
+      "date": "2026-01-26",
+      "totalValueEUR": 54766.5,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 147,
+          "localPrice": 25.4,
+          "valueEUR": 3733.8,
+          "weightPct": 6.82
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 279.5,
+          "valueEUR": 1210.24,
+          "weightPct": 2.21
+        },
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 67.51,
+          "valueEUR": 570.8,
+          "weightPct": 1.04
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 61.4,
+          "valueEUR": 2660.83,
+          "weightPct": 4.86
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.29
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 65.0,
+          "valueEUR": 3523.0,
+          "weightPct": 6.43
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 837,
+          "localPrice": 27.32,
+          "valueEUR": 22866.84,
+          "weightPct": 41.75
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 372,
+          "localPrice": 501.0,
+          "valueEUR": 2151.11,
+          "weightPct": 3.93
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.89,
+          "valueEUR": 4732.65,
+          "weightPct": 8.64
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.35,
+          "valueEUR": 667.42,
+          "weightPct": 1.22
+        }
+      ],
+      "cashEUR": 8659.82,
+      "cashWeightPct": 15.81
+    },
+    {
+      "date": "2026-02-02",
+      "totalValueEUR": 55266.91,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 24.85,
+          "valueEUR": 4274.2,
+          "weightPct": 7.73
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 281.4,
+          "valueEUR": 1232.53,
+          "weightPct": 2.23
+        },
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 67.31,
+          "valueEUR": 567.96,
+          "weightPct": 1.03
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 61.0,
+          "valueEUR": 2663.5,
+          "weightPct": 4.82
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 8.43,
+          "valueEUR": 4215.0,
+          "weightPct": 7.63
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 63.25,
+          "valueEUR": 3415.5,
+          "weightPct": 6.18
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 837,
+          "localPrice": 27.46,
+          "valueEUR": 22984.02,
+          "weightPct": 41.59
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 372,
+          "localPrice": 499.25,
+          "valueEUR": 2144.71,
+          "weightPct": 3.88
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 11.09,
+          "valueEUR": 4809.88,
+          "weightPct": 8.7
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.39,
+          "valueEUR": 675.29,
+          "weightPct": 1.22
+        }
+      ],
+      "cashEUR": 8284.32,
+      "cashWeightPct": 14.99
+    },
+    {
+      "date": "2026-02-12",
+      "totalValueEUR": 53991.17,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 26.1,
+          "valueEUR": 4489.2,
+          "weightPct": 8.31
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 275.0,
+          "valueEUR": 1221.0,
+          "weightPct": 2.26
+        },
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 69.3,
+          "valueEUR": 583.78,
+          "weightPct": 1.08
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 60.4,
+          "valueEUR": 2637.06,
+          "weightPct": 4.88
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.39
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 64.05,
+          "valueEUR": 3449.09,
+          "weightPct": 6.39
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 25.8,
+          "valueEUR": 25722.6,
+          "weightPct": 47.64
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 372,
+          "localPrice": 502.9,
+          "valueEUR": 2147.48,
+          "weightPct": 3.98
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 11.28,
+          "valueEUR": 4884.17,
+          "weightPct": 9.05
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.5,
+          "valueEUR": 700.67,
+          "weightPct": 1.3
+        }
+      ],
+      "cashEUR": 4166.12,
+      "cashWeightPct": 7.72
+    },
+    {
+      "date": "2026-03-02",
+      "totalValueEUR": 55713.99,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 27.0,
+          "valueEUR": 4644.0,
+          "weightPct": 8.34
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 286.2,
+          "valueEUR": 1279.31,
+          "weightPct": 2.3
+        },
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 69.04,
+          "valueEUR": 586.98,
+          "weightPct": 1.05
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 56.6,
+          "valueEUR": 2506.93,
+          "weightPct": 4.5
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.16
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 62.65,
+          "valueEUR": 3405.03,
+          "weightPct": 6.11
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 26.42,
+          "valueEUR": 26340.74,
+          "weightPct": 47.28
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 372,
+          "localPrice": 534.0,
+          "valueEUR": 2264.98,
+          "weightPct": 4.07
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.74,
+          "valueEUR": 5567.42,
+          "weightPct": 9.99
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 50,
+          "localPrice": 12.3,
+          "valueEUR": 522.87,
+          "weightPct": 0.94
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.54,
+          "valueEUR": 711.65,
+          "weightPct": 1.28
+        }
+      ],
+      "cashEUR": 3894.08,
+      "cashWeightPct": 6.99
+    },
+    {
+      "date": "2026-03-05",
+      "totalValueEUR": 56293.65,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 26.75,
+          "valueEUR": 4601.0,
+          "weightPct": 8.17
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 300.0,
+          "valueEUR": 1338.0,
+          "weightPct": 2.38
+        },
+        {
+          "ticker": "ADM",
+          "name": "Archer-Daniels-Midland",
+          "qty": 10,
+          "localPrice": 67.22,
+          "valueEUR": 577.82,
+          "weightPct": 1.03
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 54.0,
+          "valueEUR": 2382.7,
+          "weightPct": 4.23
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.09
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 59.85,
+          "valueEUR": 3291.75,
+          "weightPct": 5.85
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 27.16,
+          "valueEUR": 27078.52,
+          "weightPct": 48.1
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.77,
+          "valueEUR": 5642.23,
+          "weightPct": 10.02
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 50,
+          "localPrice": 12.47,
+          "valueEUR": 535.96,
+          "weightPct": 0.95
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.37,
+          "valueEUR": 681.41,
+          "weightPct": 1.21
+        }
+      ],
+      "cashEUR": 6174.26,
+      "cashWeightPct": 10.97
+    },
+    {
+      "date": "2026-03-25",
+      "totalValueEUR": 56435.89,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 25.75,
+          "valueEUR": 4429.0,
+          "weightPct": 7.85
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 342.2,
+          "valueEUR": 1519.37,
+          "weightPct": 2.69
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 52.0,
+          "valueEUR": 2273.65,
+          "weightPct": 4.03
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.07
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 60.3,
+          "valueEUR": 3319.52,
+          "weightPct": 5.88
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 27.56,
+          "valueEUR": 27477.32,
+          "weightPct": 48.69
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.17,
+          "valueEUR": 5389.01,
+          "weightPct": 9.55
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 50,
+          "localPrice": 11.95,
+          "valueEUR": 514.75,
+          "weightPct": 0.91
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 300,
+          "localPrice": 3.64,
+          "valueEUR": 736.12,
+          "weightPct": 1.3
+        }
+      ],
+      "cashEUR": 6787.16,
+      "cashWeightPct": 12.03
+    },
+    {
+      "date": "2026-04-01",
+      "totalValueEUR": 56971.11,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 26.6,
+          "valueEUR": 4575.2,
+          "weightPct": 8.03
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 361.1,
+          "valueEUR": 1612.31,
+          "weightPct": 2.83
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 49.0,
+          "valueEUR": 2122.29,
+          "weightPct": 3.73
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 7.0
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 60.95,
+          "valueEUR": 3364.44,
+          "weightPct": 5.91
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 27.7,
+          "valueEUR": 27616.9,
+          "weightPct": 48.48
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.09,
+          "valueEUR": 5379.06,
+          "weightPct": 9.44
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 100,
+          "localPrice": 11.73,
+          "valueEUR": 1015.35,
+          "weightPct": 1.78
+        }
+      ],
+      "cashEUR": 7295.56,
+      "cashWeightPct": 12.81
+    },
+    {
+      "date": "2026-05-05",
+      "totalValueEUR": 58124.01,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 25.9,
+          "valueEUR": 4454.8,
+          "weightPct": 7.66
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 50,
+          "localPrice": 364.3,
+          "valueEUR": 1679.42,
+          "weightPct": 2.89
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 52.8,
+          "valueEUR": 2304.4,
+          "weightPct": 3.96
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 6.86
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 68.0,
+          "valueEUR": 3712.8,
+          "weightPct": 6.39
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 28.38,
+          "valueEUR": 28294.86,
+          "weightPct": 48.68
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 11.81,
+          "valueEUR": 5191.96,
+          "weightPct": 8.93
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 350,
+          "localPrice": 11.51,
+          "valueEUR": 3445.58,
+          "weightPct": 5.93
+        }
+      ],
+      "cashEUR": 5050.18,
+      "cashWeightPct": 8.69
+    },
+    {
+      "date": "2026-05-11",
+      "totalValueEUR": 58766.21,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 26.0,
+          "valueEUR": 4472.0,
+          "weightPct": 7.61
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 52.4,
+          "valueEUR": 2291.98,
+          "weightPct": 3.9
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.98,
+          "valueEUR": 3990.0,
+          "weightPct": 6.79
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 500,
+          "localPrice": 72.65,
+          "valueEUR": 3948.53,
+          "weightPct": 6.72
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 28.56,
+          "valueEUR": 28474.32,
+          "weightPct": 48.45
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.15,
+          "valueEUR": 5312.71,
+          "weightPct": 9.04
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 350,
+          "localPrice": 11.82,
+          "valueEUR": 3519.35,
+          "weightPct": 5.99
+        }
+      ],
+      "cashEUR": 6757.33,
+      "cashWeightPct": 11.5
+    },
+    {
+      "date": "2026-05-18",
+      "totalValueEUR": 60256.13,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 172,
+          "localPrice": 25.9,
+          "valueEUR": 4454.8,
+          "weightPct": 7.39
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 50.8,
+          "valueEUR": 2221.59,
+          "weightPct": 3.69
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 9.45,
+          "valueEUR": 4725.0,
+          "weightPct": 7.84
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 997,
+          "localPrice": 29.7,
+          "valueEUR": 29610.9,
+          "weightPct": 49.14
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 11.51,
+          "valueEUR": 5089.06,
+          "weightPct": 8.45
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 350,
+          "localPrice": 11.34,
+          "valueEUR": 3414.13,
+          "weightPct": 5.67
+        }
+      ],
+      "cashEUR": 10740.65,
+      "cashWeightPct": 17.82
+    },
+    {
+      "date": "2026-06-01",
+      "totalValueEUR": 55905.47,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 344,
+          "localPrice": 23.75,
+          "valueEUR": 8170.0,
+          "weightPct": 14.61
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 50.2,
+          "valueEUR": 2204.98,
+          "weightPct": 3.94
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 9.31,
+          "valueEUR": 4655.0,
+          "weightPct": 8.33
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 1117,
+          "localPrice": 24.8,
+          "valueEUR": 27701.6,
+          "weightPct": 49.55
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 12.51,
+          "valueEUR": 5516.42,
+          "weightPct": 9.87
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 350,
+          "localPrice": 12.16,
+          "valueEUR": 3651.22,
+          "weightPct": 6.53
+        }
+      ],
+      "cashEUR": 4006.24,
+      "cashWeightPct": 7.17
+    },
+    {
+      "date": "2026-07-10",
+      "totalValueEUR": 54974.15,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 359,
+          "localPrice": 22.85,
+          "valueEUR": 8203.15,
+          "weightPct": 14.92
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 49.8,
+          "valueEUR": 2159.73,
+          "weightPct": 3.93
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.7,
+          "valueEUR": 3850.0,
+          "weightPct": 7.0
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 1117,
+          "localPrice": 25.76,
+          "valueEUR": 28773.92,
+          "weightPct": 52.34
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.66,
+          "valueEUR": 4793.79,
+          "weightPct": 8.72
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 350,
+          "localPrice": 10.3,
+          "valueEUR": 3154.01,
+          "weightPct": 5.74
+        }
+      ],
+      "cashEUR": 4039.55,
+      "cashWeightPct": 7.35
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-01-09",
+      "action": "sell",
+      "ticker": "GLEN",
+      "name": "Glencore",
+      "qty": 372,
+      "price": "GBX 446.00",
+      "note": "Sold half the 744-share position (two lots of 186) after Rio Tinto merger talks; bought at 273 GBX"
+    },
+    {
+      "date": "2026-01-26",
+      "action": "sell",
+      "ticker": "TIBN",
+      "name": "Titlis Bergbahnen",
+      "qty": 66,
+      "price": "CHF 61.40",
+      "note": "Trimmed from 13% to 5%; +60% since purchase"
+    },
+    {
+      "date": "2026-02-02",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 25,
+      "price": "€24.90",
+      "note": "Monthly €250; ACOMO 6.64%→7.73%"
+    },
+    {
+      "date": "2026-02-12",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 160,
+      "price": "€25.76"
+    },
+    {
+      "date": "2026-03-02",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 50,
+      "price": "$12.33"
+    },
+    {
+      "date": "2026-03-05",
+      "action": "sell",
+      "ticker": "GLEN",
+      "name": "Glencore",
+      "qty": 372,
+      "price": "GBX 530.20",
+      "note": "Cyclical sell; bought at 273 GBX"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "ADM",
+      "name": "Archer-Daniels-Midland",
+      "qty": 10,
+      "price": "$70.95"
+    },
+    {
+      "date": "2026-04-01",
+      "action": "sell",
+      "ticker": "WIL",
+      "name": "Wilmar International",
+      "qty": 300,
+      "price": "SGD 3.83",
+      "note": "Sold after two corruption scandals; +20%"
+    },
+    {
+      "date": "2026-04-01",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 50,
+      "price": "$11.695",
+      "note": "Monthly €250; always buy the cheaper of LBTYA/LBTYK"
+    },
+    {
+      "date": "2026-05-05",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 250,
+      "price": "$11.64",
+      "note": "Pushed Liberty toward 15% after Q1 update"
+    },
+    {
+      "date": "2026-05-11",
+      "action": "sell",
+      "ticker": "AKRBP",
+      "name": "Aker BP",
+      "qty": 50,
+      "price": "NOK 341.50",
+      "note": "+50% plus dividends; oil is a bet not value here"
+    },
+    {
+      "date": "2026-05-18",
+      "action": "sell",
+      "ticker": "0001",
+      "name": "CK Hutchison",
+      "qty": 500,
+      "price": "HKD 72.85",
+      "note": "Goals reached; asset play sold (≈€4,003.34)"
+    },
+    {
+      "date": "2026-06-01",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 120,
+      "price": "€24.48",
+      "note": "Monthly €250"
+    },
+    {
+      "date": "2026-06-01",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 172,
+      "price": "€23.50",
+      "note": "Doubled ACOMO (two lots of 41+131 shares); 172→344"
+    },
+    {
+      "date": "2026-07-10",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 15,
+      "price": "€22.85",
+      "note": "Monthly €250 + €126 China Mobile dividend + €2 securities lending"
+    }
+  ]
+}

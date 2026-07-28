@@ -1,0 +1,163 @@
+{
+  "portfolioComparison": [
+    {
+      "id": "personal",
+      "purpose": "Personal wealth building; transparent disclosure of Sven's own money",
+      "size": "~€700k+ (Saxo company account) + ~€100k (personal Interactive Brokers account)",
+      "strategy": "Concentrated and opportunistic; currently ~100% Flow Traders",
+      "riskLevel": "High concentration risk, offset by temporal diversification (future monthly additions dilute FLOW over a decade)"
+    },
+    {
+      "id": "model",
+      "purpose": "Representative of the research platform since inception; the educational flagship",
+      "size": "Started €5,000 + €250/month (May 2018); ~€55k in mid-2026",
+      "strategy": "Value investing; enter at ≥10% owner's-earnings return; risk-first, then performance",
+      "riskLevel": "Diversified across 6–10 positions"
+    },
+    {
+      "id": "diversified",
+      "purpose": "Skin-in-the-game diversified portfolio; 15–20 target positions",
+      "size": "€100,000 mandate (€50k first tranche deployed)",
+      "strategy": "Max 10% per position; ≥90% invested target; every covered stock held at ≥1%",
+      "riskLevel": "Diversified; real money"
+    },
+    {
+      "id": "old-educational",
+      "purpose": "Demo/educational account for idea generation",
+      "size": "€2,000 (DEGIRO)",
+      "strategy": "Small positions (€50–100); mid 3–4%, full 5–6%, watch ~1%; max ~5%",
+      "riskLevel": "Low stakes; liquidated 18 May 2026"
+    }
+  ],
+  "rules": [
+    {
+      "portfolio": "model",
+      "rule": "Enter only when a business offers a likely ≥10% annual return from the owner's-earnings perspective (not price appreciation)"
+    },
+    {
+      "portfolio": "model",
+      "rule": "Manage for risk first, then performance"
+    },
+    {
+      "portfolio": "model",
+      "rule": "Stay bulk-invested at all times; hold a smaller balancing cash portion, less invested in expensive times"
+    },
+    {
+      "portfolio": "model",
+      "rule": "Run fewer positions when the risk environment is high"
+    },
+    {
+      "portfolio": "model",
+      "rule": "With cyclicals, sell when things look good and buy when they look ugly"
+    },
+    {
+      "portfolio": "diversified",
+      "rule": "Maximum 10% per position; winners may run above 10% but you cannot add more above it"
+    },
+    {
+      "portfolio": "diversified",
+      "rule": "Be at least 90% invested at all times (target, reached over 12–24 months)"
+    },
+    {
+      "portfolio": "diversified",
+      "rule": "Any stock covered by the research platform must be held with at least 1%"
+    },
+    {
+      "portfolio": "diversified",
+      "rule": "Never buy something you would not be happy to buy more of if it fell further"
+    },
+    {
+      "portfolio": "personal",
+      "rule": "Strategy is opportunistic — do whatever is best at that moment in time"
+    },
+    {
+      "portfolio": "personal",
+      "rule": "Never invest money you will ever need"
+    },
+    {
+      "portfolio": "personal",
+      "rule": "Add constantly over the next few decades; temporal diversification dilutes concentration over time"
+    },
+    {
+      "portfolio": "old-educational",
+      "rule": "Position sizing: mid 3–4%, full 5–6%, keep-an-eye ~1%; maximum ~5%"
+    },
+    {
+      "portfolio": "old-educational",
+      "rule": "Sell when exuberantly priced, or when something much better is available"
+    }
+  ],
+  "quotes": [
+    {
+      "text": "When it comes to investing, it is all about risk. Risk is first and foremost a function of price paid!",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "risk"
+    },
+    {
+      "text": "To know it, you got to own it",
+      "source": "1 Diversified Portfolio Upgrade 2026.pdf",
+      "topic": "conviction / skin in the game"
+    },
+    {
+      "text": "My plan is to be adding constantly to my personal portfolio, over the next few decades. So, that is the key strategy, and such a strategy can't be grasped from an academic diversification or better to say diworsification perspective.",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "diworsification / concentration"
+    },
+    {
+      "text": "The model portfolio is a portfolio that I see as representative of the research platform. The model portfolio is and has been the platform since inception (MAY 2018). I am trying to put the best value investments in them, give exposure in relation to the risks (price and fundamentals) and potential rewards. I am also trying to manage it for risk first, then also performance.",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "model portfolio purpose"
+    },
+    {
+      "text": "With the diversified portfolio, the best situation would be where I could find 15 to 20 value investment businesses that will give me a return above or around 10% from a business/owner's earnings perspective. In this market, that is a challenge.",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "diversified portfolio"
+    },
+    {
+      "text": "From a risk and reward perspective, we are in a huge bubble. Everything is stretched, from fundamentals, earnings to government balance sheets. It might go on for another 3 to 5 years, might end up this year.",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "market bubble 2026"
+    },
+    {
+      "text": "Berkshire still has $380 billion in cash, that tells a lot!",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "market caution"
+    },
+    {
+      "text": "After exactly 8 years of the model portfolio we are now (with a bit of fortune as things went up) at a 16.4% per year performance.",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "performance"
+    },
+    {
+      "text": "STRATEGY IS OPPORTUNISTIC",
+      "source": "7 Great question on portfolios here.pdf",
+      "topic": "personal portfolio"
+    },
+    {
+      "text": "That is the key of investing; saying no 99.9% of the time. I'm paid for the 0.1%...",
+      "source": "5 MODEL PORTFOLIO RESEARCH PLATFORM 25k 250 monthly.pdf",
+      "topic": "discipline"
+    },
+    {
+      "text": "My school with cyclicals is to sell when things look good and buy when things look ugly.",
+      "source": "5 MODEL PORTFOLIO RESEARCH PLATFORM 25k 250 monthly.pdf",
+      "topic": "cyclicals"
+    },
+    {
+      "text": "I am not here to predict outcomes or the future, I am here to manage risks.",
+      "source": "5 MODEL PORTFOLIO RESEARCH PLATFORM 25k 250 monthly.pdf",
+      "topic": "risk management"
+    },
+    {
+      "text": "No moats in chemicals",
+      "source": "Final Update On Old Diversified Educational Portfolio.pdf",
+      "topic": "moats"
+    },
+    {
+      "text": "Flow Traders - 50% of monthly cash addition at a price of 23.14 EUR per share",
+      "source": "4 Sven Carlin Investing.pdf",
+      "topic": "personal portfolio inception"
+    }
+  ],
+  "marketView2026": "As of 18 May 2026, Sven sees a 'huge bubble' from a risk and reward perspective: fundamentals, earnings and government balance sheets are all stretched. It might run another 3 to 5 years, or it might end this year. He points to Berkshire Hathaway holding ~$380–382 billion in cash as a telling signal, and manages every portfolio 'for risk first.' The key systemic risks he watches are government deficits, private-equity excess, AI speculation, high valuations, passive investing and geopolitics — all driven by humanity's tendency to overshoot. Against that backdrop the model portfolio has compounded ≈16%/yr over 8 years (15.6% quoted 5 May, 16.4% quoted 18 May 2026), and he is content holding cash and waiting for 'fat pitches.'"
+}

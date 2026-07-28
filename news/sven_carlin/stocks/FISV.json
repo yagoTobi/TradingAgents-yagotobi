@@ -1,0 +1,136 @@
+{
+  "ticker": "FISV",
+  "name": "Fiserv Inc",
+  "exchange": "NASDAQ",
+  "country": "USA",
+  "sector": "Fintech / Payments Processing",
+  "currency": "USD",
+  "lynchType": "Turnaround",
+  "story": {
+    "what": "Fiserv is the plumbing of payments — the technology quietly running behind card swipes, bank apps and bill payments for merchants and banks worldwide.",
+    "why": "It is a sticky, cash-generative near-monopoly that crashed ~70%. A new CEO is fixing self-inflicted damage, and the stock trades at a single-digit P/E with a path to $12 EPS by 2029.",
+    "catch": "It is a multi-year rebuild, not a quick fix: margins are compressed, Stripe and Adyen are attacking, and there may be more skeletons after a CEO-exit scandal."
+  },
+  "ratingCurrent": "Good buy — buy a 3% position for the diversified portfolio, add again if it falls into the $40s",
+  "ratingHistory": [
+    {
+      "date": "2026-01-19",
+      "rating": "Initiate: deserves a mid-portfolio position; if it drops, consider buying again lower (thesis intact)",
+      "source": "3-analyses/Fiserv Stock Analysis Nasdaq FISV.pdf"
+    },
+    {
+      "date": "2026-03-03",
+      "rating": "Hold + add-in-the-$40s: Q4 on track, CEO Lyons executing, $8 EPS 2026 guide (thesis intact/strengthening); notes CEO-departure scandal and prior stock dip",
+      "source": "4-updates/Fiserv 2025 Q4 Earnings Update.pdf"
+    },
+    {
+      "date": "2026-05-22",
+      "rating": "Buy: take a 3% diversified position, add if significantly lower (thesis strengthened)",
+      "source": "3-analyses/Fiserv stock investing rationale.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'The turnaround story continues, but from a value investing perspective the P/E ratio is low, but the debt is high and the risk is there. Thus more of a value bet.' — Q1 2026 revenue −3.6%; FY26 guidance reiterated at $8 EPS",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "Good buy, depends on 2026 to 2028",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 66.29,
+    "date": "2026-01-19"
+  },
+  "keyStats": {
+    "pe": 9.58,
+    "divYieldPct": null,
+    "marketCap": "$30.12bn",
+    "fcfYieldPct": 14
+  },
+  "valuation": {
+    "metric": "EPS",
+    "startValue": 5.58,
+    "discountRatePct": null,
+    "scenarios": [
+      {
+        "label": "worst",
+        "probability": 0.2,
+        "growthY1_5Pct": 3,
+        "growthY6_10Pct": 3,
+        "terminalMultiple": 10,
+        "presentValue": 28.07,
+        "narrative": "Recession/deflation and multiple compression; minimal ~3% growth and a de-rated 10x terminal multiple."
+      },
+      {
+        "label": "base",
+        "probability": 0.4,
+        "growthY1_5Pct": 7,
+        "growthY6_10Pct": 5,
+        "terminalMultiple": 15,
+        "presentValue": 65.08,
+        "narrative": "Turnaround executes: ~7% then 5% EPS growth (5% organic + inflation + buybacks), normalizing to a 15x multiple."
+      },
+      {
+        "label": "best",
+        "probability": 0.4,
+        "growthY1_5Pct": 9,
+        "growthY6_10Pct": 7,
+        "terminalMultiple": 15,
+        "presentValue": 55.01,
+        "narrative": "Growth re-accelerates post-2026 with margin recovery and heavy buybacks toward the $12 EPS by 2029 target, 15x terminal."
+      }
+    ],
+    "intrinsicValue": 53.65,
+    "ratio": 0.81,
+    "buyBelowPrice": 40
+  },
+  "risks": [
+    {
+      "title": "Multi-year rebuild",
+      "plain": "New CEO must repair margins and modernize the tech stack; there is no quick catalyst and Q1/Q2 2026 could still disappoint."
+    },
+    {
+      "title": "Narrowing moat",
+      "plain": "Stripe, Adyen and Toast keep winning share on both merchant and bank fronts, chipping at Fiserv's legacy dominance."
+    },
+    {
+      "title": "CEO-exit scandal",
+      "plain": "The prior CEO sold ~$550M of stock before the crash and left for a government role; Senate probes and trust damage linger."
+    },
+    {
+      "title": "Debt burden",
+      "plain": "About $30bn of debt means weak cash flow could pressure refinancing, though bankruptcy risk is low."
+    },
+    {
+      "title": "Macro downturn",
+      "plain": "A recession would cut transaction volumes and compress the P/E multiple at the same time."
+    }
+  ],
+  "verdictQuote": "Anyway, now that I have looked at it from various angles over the last 6 months, it is a buy for the diversified portfolio. I will buy a 3% position, then perhaps buy again if it goes significantly lower and then simply leave it there for a few years to see where it goes.",
+  "portfolioMembership": [
+    {
+      "portfolio": "diversified",
+      "weightPct": 3,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/Fiserv Stock Analysis Nasdaq FISV.pdf",
+      "date": "2026-01-19",
+      "kind": "analysis"
+    },
+    {
+      "file": "3-analyses/Fiserv stock investing rationale.pdf",
+      "date": "2026-05-22",
+      "kind": "analysis"
+    },
+    {
+      "file": "4-updates/Fiserv 2025 Q4 Earnings Update.pdf",
+      "date": "2026-03-03",
+      "kind": "update"
+    }
+  ]
+}

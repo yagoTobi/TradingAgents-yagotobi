@@ -1,0 +1,32 @@
+{
+  "ticker": "CALM",
+  "name": "Cal-Maine Foods, Inc.",
+  "exchange": "NASDAQ",
+  "country": "United States",
+  "sector": "Eggs & protein",
+  "currency": "USD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Cal-Maine Foods (CALM) is the largest US egg producer \u2014 vertically integrated from feed to flock to packaging, supplying roughly one in every six eggs Americans eat.",
+    "why": "A debt-free, cash-rich cyclical: when egg prices crash and the business looks awful, that has historically been the 'wonderful buy' moment Sven waits for.",
+    "catch": "Earnings swing wildly with egg prices and bird-flu outbreaks; today's tiny P/E and huge dividend yield are peak-cycle mirages that will fade."
+  },
+  "ratingCurrent": "WATCHLIST",
+  "ratingHistory": [
+    { "date": "2026-01-08", "rating": "Reference & return list (watchlist)", "source": "CALM.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 77.81, "date": "2026-01-08" },
+  "keyStats": { "pe": 2.99, "divYieldPct": 11.2, "marketCap": "$3.77B" },
+  "valuation": null,
+  "risks": [
+    { "title": "Egg-price cycle", "plain": "Everything depends on egg prices; at normal ~$2/dozen prices the company has historically made little or even lost money." },
+    { "title": "Bird-flu paradox", "plain": "Profits actually need avian-flu outbreaks to lift egg prices; when the virus fades, the whole industry stops making money." },
+    { "title": "Peak-cycle optics", "plain": "The ~3x P/E and 11% dividend yield reflect one-off boom earnings; forward dividend may be ~3.6%, or zero in bad years." },
+    { "title": "Acquisition risk", "plain": "The move into branded prepared foods (Echo Lake) may be poorly timed and could destroy value." }
+  ],
+  "verdictQuote": "Let's put it here on the reference and return list, and come back perhaps in the future.",
+  "portfolioMembership": [],
+  "sources": [
+    { "file": "source/3-analyses/CALM.pdf", "date": "2026-01-08", "kind": "analysis" }
+  ]
+}

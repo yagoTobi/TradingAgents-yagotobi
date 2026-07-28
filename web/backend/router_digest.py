@@ -83,6 +83,7 @@ class DigestVideosResponse(BaseModel):
 
 class DigestAnalystView(BaseModel):
     channel_id: str
+    channel_name: str | None = None
     rolling_summary: str | None = None
     window_n: int | None = None
     updated_at: str | None = None
@@ -188,7 +189,13 @@ def _video_filter_sql(channel_id: str | None, wallet_relevant: bool | None) -> t
     return " WHERE " + " AND ".join(where), params
 
 
-def _video_item(conn, row: dict[str, Any]) -> DigestVideoItem:
+def _channel_name_lookup() -> dict[str, str]:
+    from tradingagents.dataflows import youtube
+
+    return youtube.channel_name_map()
+
+
+def _video_item(conn, row: dict[str, Any], channel_names: dict[str, str]) -> DigestVideoItem:
     report = news_store.get_video_report(conn, row["video_id"])
     tickers = [
         DigestVideoTicker(
@@ -218,7 +225,7 @@ def _video_item(conn, row: dict[str, Any]) -> DigestVideoItem:
     return DigestVideoItem(
         video_id=row["video_id"],
         channel_id=row.get("channel_id"),
-        channel_name=row.get("channel_name"),
+        channel_name=row.get("channel_name") or channel_names.get(row.get("channel_id")),
         lang=row.get("lang"),
         title=row.get("title"),
         published_at=row.get("published_at"),
@@ -238,6 +245,7 @@ def _read_videos(
     limit: int,
     offset: int,
 ) -> DigestVideosResponse:
+    channel_names = _channel_name_lookup()
     with news_store.open_db() as conn:
         where_sql, params = _video_filter_sql(channel_id, wallet_relevant)
         total = conn.execute(f"SELECT COUNT(*) FROM videos v{where_sql}", params).fetchone()[0]
@@ -246,16 +254,28 @@ def _read_videos(
             "ORDER BY v.published_at DESC LIMIT ? OFFSET ?",
             [*params, limit, offset],
         ).fetchall()
-        items = [_video_item(conn, dict(row)) for row in rows]
+        items = [_video_item(conn, dict(row), channel_names) for row in rows]
     return DigestVideosResponse(items=items, total=total, limit=limit, offset=offset, generated_at=_now_iso())
 
 
 def _read_analysts() -> DigestAnalystsResponse:
+    channel_names = _channel_name_lookup()
     with news_store.open_db() as conn:
         rows = conn.execute(
-            "SELECT * FROM analyst_views ORDER BY updated_at DESC, channel_id"
+            """
+            SELECT a.*,
+                (SELECT v.channel_name FROM videos v
+                 WHERE v.channel_id = a.channel_id AND v.channel_name IS NOT NULL
+                 ORDER BY v.published_at DESC LIMIT 1) AS channel_name
+            FROM analyst_views a
+            ORDER BY a.updated_at DESC, a.channel_id
+            """
         ).fetchall()
-        items = [DigestAnalystView(**dict(row)) for row in rows]
+        items = []
+        for row in rows:
+            data = dict(row)
+            data["channel_name"] = data.get("channel_name") or channel_names.get(data["channel_id"])
+            items.append(DigestAnalystView(**data))
     return DigestAnalystsResponse(items=items, total=len(items), generated_at=_now_iso())
 
 

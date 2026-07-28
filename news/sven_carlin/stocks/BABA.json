@@ -1,0 +1,75 @@
+{
+  "ticker": "BABA",
+  "name": "Alibaba Group",
+  "exchange": "NYSE",
+  "country": "China",
+  "sector": "E-commerce / Cloud",
+  "currency": "USD",
+  "lynchType": "Bet",
+  "story": {
+    "what": "China's original e-commerce giant (Taobao, Tmall, AliExpress) that is now spending heavily to become an AI-and-cloud powerhouse with its Qwen models and Alibaba Cloud.",
+    "why": "It is cheap at about $300bn with $50bn of cash. If the AI/cloud bet pays off, Sven sees room to reach $600bn - even $1 trillion.",
+    "catch": "A vicious China price war has crushed profits (operating income down 55%) and cash flow turned negative. As Munger quipped, it is 'just a Goddamn retailer' until AI proves otherwise."
+  },
+  "ratingCurrent": "AI BET BUY, rest wait",
+  "ratingHistory": [
+    {
+      "date": "2026-03",
+      "rating": "Positive risk/reward bet - 'nothing wrong but I need better'",
+      "source": "Alibaba Analysis NYSE.pdf"
+    },
+    {
+      "date": "2026-07",
+      "rating": "AI BET BUY, rest wait",
+      "source": "July 2026 overview"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "Tomorrow — analysis deferred (section left as a placeholder 'dafsa')",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "AI BET BUY, rest wait",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 123.5,
+    "date": "2026-03-19"
+  },
+  "keyStats": {
+    "pe": 14,
+    "divYieldPct": null,
+    "marketCap": "$300B",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "China price war",
+      "plain": "Subsidised 'quick commerce' to fight JD, PDD and Meituan is crushing e-commerce margins and profit."
+    },
+    {
+      "title": "Cash-burning AI capex",
+      "plain": "Heavy AI/cloud spending pushed free cash flow negative; monetisation must catch up before the cash runs low."
+    },
+    {
+      "title": "Unproven AI payoff",
+      "plain": "The bull case rests on hitting $100bn cloud/AI revenue in five years - a long, uncertain promise."
+    },
+    {
+      "title": "China competition & regulation",
+      "plain": "Rivals and shoppers (even Sven's father buys from Temu) keep pressure on; Chinese rules add uncertainty."
+    }
+  ],
+  "verdictQuote": "nothing wrong with BABA, but I simply need better.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Alibaba Analysis NYSE.pdf",
+      "date": "2026-03",
+      "kind": "analysis"
+    }
+  ]
+}

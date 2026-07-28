@@ -1,0 +1,110 @@
+{
+  "ticker": "JD",
+  "name": "JD.com",
+  "exchange": "NASDAQ",
+  "country": "China",
+  "sector": "Consumer Discretionary — e-commerce & logistics",
+  "currency": "USD",
+  "lynchType": null,
+  "story": {
+    "what": "JD.com is a Chinese e-commerce giant specialised in electronics and bulky goods, built on the best in-house logistics network in China — 95% same- or next-day delivery.",
+    "why": "Deeply cheap: about a third of its market cap is net cash, core retail trades near P/E 4x ex-cash, and it returns ~10%/yr through buybacks and a dividend.",
+    "catch": "A brutal food-delivery subsidy war is crushing margins (Q4-25 swung to a loss), and it's a Chinese ADR held via a VIE — geopolitically exposed. 'It is still retail.'"
+  },
+  "ratingCurrent": "GOOD BUY",
+  "ratingHistory": [
+    {
+      "date": "2026-02-25",
+      "rating": "Researching / watch — 'these Chinese players seem on the cheap side'",
+      "source": "3-analyses/jd.com.pdf"
+    },
+    {
+      "date": "2026-03-13",
+      "rating": "Deep value — added to diversified portfolio to 'watch and learn'",
+      "source": "3-analyses/JD.pdf"
+    },
+    {
+      "date": "2026-05-13",
+      "rating": "GOOD BUY — initiated 3% in the diversified portfolio",
+      "source": "4-updates/JD q1 2026.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "4% Diversified, 0% Model — 'good for the diversified'; for the Model 'I would need to see some strong competitive advantage… plus I might require bigger discounts for China'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "Looks like a GOOD BUY",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 26.78,
+    "date": "2026-03-13"
+  },
+  "keyStats": {
+    "pe": 9.2,
+    "divYieldPct": 3.6,
+    "marketCap": "$45B",
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": null,
+    "startValue": null,
+    "discountRatePct": null,
+    "scenarios": [],
+    "intrinsicValue": 21.39,
+    "ratio": 0.8,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Food-delivery subsidy war",
+      "plain": "Price wars with Meituan, Douyin and PDD force heavy subsidies; new-business operating loss hit RMB 14.8bn in Q4-25, delaying any margin recovery."
+    },
+    {
+      "title": "China consumer & stimulus",
+      "plain": "JD sells big-ticket electronics; a weak Chinese consumer or fading appliance trade-in subsidies would hit its core cash-cow directly."
+    },
+    {
+      "title": "Geopolitics & VIE structure",
+      "plain": "A US-listed Chinese ADR owned via a Cayman VIE; US–China tensions or sanctions could freeze the shares regardless of business quality."
+    },
+    {
+      "title": "It is still retail",
+      "plain": "Even the cash-cow retail arm earns only ~4.6% operating margins; it's a competitive, capital-heavy retailer, not a high-return compounder."
+    }
+  ],
+  "verdictQuote": "This is a value investment. I'll go with 3% in the diversified portfolio for now. After all, it is still retail.",
+  "portfolioMembership": [
+    {
+      "portfolio": "diversified",
+      "weightPct": 3,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/jd.com.pdf",
+      "date": "2026-02-25",
+      "kind": "analysis"
+    },
+    {
+      "file": "3-analyses/JD.pdf",
+      "date": "2026-03-13",
+      "kind": "analysis"
+    },
+    {
+      "file": "4-updates/JD q1 2026.pdf",
+      "date": "2026-05-13",
+      "kind": "update"
+    },
+    {
+      "file": "data/INTRINSIC VALUE COVERED STOCKS 2026.xlsx — JD sheet",
+      "date": "2026-03-13",
+      "kind": "analysis",
+      "note": "valuationSource: intrinsicValue 21.39 vs model price 26.78 (ratio 0.80, i.e. worth ~20% LESS than price) is taken from the Excel JD sheet, not the PDFs — the JD PDFs give no clean 3-scenario table. Scenario present values, metric, growth and discount rate were not dumped in the notepad ground-truth, so left null here (task 3 owns the full Excel arrays). NB: this conservative Excel intrinsic (likely dividend-based, per Sven 'best analyzed from a dividend long-term perspective', JD.pdf p7) CONFLICTS with Sven's deep-value thesis and institutional DCFs of mid-$40s–low-$50s — the dividend alone justifies ~$21; you pay above that for cash, buybacks and growth optionality."
+    }
+  ]
+}

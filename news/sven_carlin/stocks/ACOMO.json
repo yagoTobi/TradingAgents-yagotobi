@@ -1,0 +1,131 @@
+{
+  "ticker": "ACOMO",
+  "name": "Amsterdam Commodities N.V.",
+  "exchange": "Euronext Amsterdam",
+  "country": "Netherlands",
+  "sector": "Food trading & specialty ingredients",
+  "currency": "EUR",
+  "lynchType": "Good",
+  "story": {
+    "what": "Amsterdam Commodities (ACOMO) is a niche Dutch B2B food trader that sources, processes and distributes specialty ingredients — spices, nuts, edible seeds, organic products and tea — across more than 100 countries.",
+    "why": "A steady, cash-generative niche: a ~5% dividend growing high-single-digits plus acquisition-led expansion toward €2bn sales by 2029. Sven wants to accumulate it into a bigger portfolio position over time.",
+    "catch": "Profits ride food-commodity swings — a 2024 cocoa spike hurt, tea slid in 2025 — and nobody can predict the food cycle; bad news can sink it to the low €20s."
+  },
+  "ratingCurrent": "GREAT BUY",
+  "ratingHistory": [
+    {
+      "date": "2026-03-10",
+      "rating": "A Strong Buy",
+      "source": "Amsterdam Commodities Analysis.pdf"
+    },
+    {
+      "date": "2026-07",
+      "rating": "GREAT BUY",
+      "source": "Monthly overview July 2026"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "7% diversified, 8% Model — 'The stock looks stable and the yield is 5.45%… I like the exposure and will leave it there over time.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "GREAT BUY",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 22.55,
+    "date": "2026-03-10"
+  },
+  "keyStats": {
+    "pe": 10.61,
+    "divYieldPct": 5.36,
+    "marketCap": "€772M"
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": 1.4,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 8,
+        "growthY6_10Pct": 6,
+        "terminalMultiple": 20,
+        "presentValue": 32.3749,
+        "narrative": "Dividend grows 8% then 6%; €2bn sales by 2029 on 5% organic plus M&A. A fair 5% yield with 7% growth points to a ~12% long-term total return."
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 8,
+        "growthY6_10Pct": 7,
+        "terminalMultiple": 25,
+        "presentValue": 38.4991,
+        "narrative": "Faster, higher-margin growth toward the 9% EBITDA-margin target and value-accretive acquisitions re-rate the shares."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 2,
+        "growthY6_10Pct": 2,
+        "terminalMultiple": 15,
+        "presentValue": 19.1369,
+        "narrative": "Dividend barely grows (~2%) as food-commodity headwinds and execution issues persist; the market applies a low terminal multiple."
+      }
+    ],
+    "intrinsicValue": 30.0273,
+    "ratio": 1.3316,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Food-commodity swings",
+      "plain": "Trading profits ride volatile food-commodity prices; a 2024 cocoa spike they couldn't fully hedge cut profits and can sink the stock to the low €20s."
+    },
+    {
+      "title": "Flat near-term growth",
+      "plain": "Revenue may stay flat for a while as commodity markets normalise, though Sven sees that as a chance to accumulate cheaply."
+    },
+    {
+      "title": "Execution & acquisitions",
+      "plain": "Growth leans on M&A; a bad deal or a stumble like the tricky Tradin Organic integration would hurt returns."
+    },
+    {
+      "title": "Weak tea segment",
+      "plain": "The tea division is a soft spot, with sales down about 18% in early 2025."
+    }
+  ],
+  "verdictQuote": "All in all, I find the 5% yield a fair market valuation, if they grow it 7%, that should give a total 12% return long-term.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 14,
+      "status": "active"
+    },
+    {
+      "portfolio": "diversified",
+      "weightPct": 8.55,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "source/3-analyses/Amsterdam Commodities Analysis.pdf",
+      "date": "2026-03-10",
+      "kind": "analysis"
+    },
+    {
+      "file": "source/data/INTRINSIC VALUE COVERED STOCKS 2026.xlsx",
+      "date": "2026-07-21",
+      "kind": "analysis"
+    },
+    {
+      "file": "source/2-overviews (July 2026 overview)",
+      "date": "2026-07",
+      "kind": "overview"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "ticker": "NTR",
+  "name": "Nutrien Ltd.",
+  "exchange": "TSX/NYSE",
+  "country": "Canada",
+  "sector": "Fertilizer",
+  "currency": "USD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Nutrien (NTR) is the world's largest potash producer and a vertically integrated fertilizer maker with a big, stable North-American farm-retail arm alongside nitrogen and phosphate.",
+    "why": "A best-in-class fertilizer play throwing off ~$2bn of free cash flow through the cycle; Sven would own it — but only at the right, cheap price.",
+    "catch": "It's 'pricy' now; BHP's giant Jansen potash mine (2027) could flood supply, so Sven waits for sub-$50 USD and cycle weakness."
+  },
+  "ratingCurrent": "NOT YET",
+  "ratingHistory": [
+    {
+      "date": "2026-03-24",
+      "rating": "now it is pricy",
+      "source": "Nutrien Anaysis.pdf"
+    },
+    {
+      "date": "2026-07",
+      "rating": "not yet",
+      "source": "Monthly overview July 2026"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'I am waiting for Jansen to get online, to see some weakness in the cycle, let's see.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "not yet",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 72.86,
+    "date": "2026-03-24"
+  },
+  "keyStats": {
+    "pe": 15.64,
+    "divYieldPct": 3.01,
+    "marketCap": "CAD 48.11B"
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Potash price cycle",
+      "plain": "Fertilizer prices are impossible to predict; you can only guess when you're near a bottom, and we may not be there yet."
+    },
+    {
+      "title": "Jansen supply shock",
+      "plain": "BHP's giant Jansen mine (from 2027) adds ~10% of global potash supply, which could depress prices for years."
+    },
+    {
+      "title": "Priced too high now",
+      "plain": "At ~$73 the stock is 'pricy'; Sven's ~$4.16/share of free cash flow only appeals closer to $50."
+    },
+    {
+      "title": "Nitrogen & phosphate pressure",
+      "plain": "Cheap Middle-East gas fuels nitrogen competition, while Chinese export policy swings phosphate supply."
+    }
+  ],
+  "verdictQuote": "Now it is pricy — check if it comes back to below $50 USD, check impact of Jansen for perhaps even better opportunities. Everything else is gambling, I have no idea on that.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "source/3-analyses/Nutrien Anaysis.pdf",
+      "date": "2026-03-24",
+      "kind": "analysis"
+    },
+    {
+      "file": "source/2-overviews (July 2026 overview)",
+      "date": "2026-07",
+      "kind": "overview"
+    }
+  ]
+}

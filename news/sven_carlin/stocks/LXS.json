@@ -1,0 +1,69 @@
+{
+  "ticker": "LXS",
+  "name": "Lanxess AG",
+  "exchange": "XETRA",
+  "country": "Germany",
+  "sector": "Specialty Chemicals",
+  "currency": "EUR",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Lanxess is a German specialty-chemicals maker, selling additives, plastics and consumer-protection chemicals into a brutal industry downturn.",
+    "why": "It is a deeply beaten-down cyclical: if the chemical cycle turns and a planned asset sale (Envalior, ~€600M) lands, cash flow normalises and the stock could re-rate 2-3x.",
+    "catch": "Chemicals have no durable moat, and ~€2.0bn of net debt sits on a ~€1.1bn market cap — this is about surviving the cycle, not a margin-of-safety value buy."
+  },
+  "ratingCurrent": "Gamble / speculative — not a margin-of-safety value investment; buy a little now if you want to play the cycle",
+  "ratingHistory": [
+    {
+      "date": "2026-03-24",
+      "rating": "Gamble / speculative buy — survival play near a possible cyclical bottom; size positions for volatility (not a value investment)",
+      "source": "3-analyses/Lanxess.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'in a value investment approach with 20 similar names, the outcome should be good. But… there are no advantages which means the business can remain an ok/ugly business for longer.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 12.69,
+    "date": "2026-03-23"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 0.79,
+    "marketCap": "€1.10bn",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "No moat",
+      "plain": "Specialty chemicals lack pricing power and switching costs; Sven loves cyclicals with a moat, which is hard to find here."
+    },
+    {
+      "title": "Debt burden",
+      "plain": "About €2.0bn net debt on a ~€1.1bn market cap; the best-case ~€200-300M cash flow makes the debt overwhelming."
+    },
+    {
+      "title": "Cyclical overcapacity",
+      "plain": "Capacity utilisation ~65% (below recession lows) as Asian exports flood Europe; recovery timing is unknown."
+    },
+    {
+      "title": "Envalior sale delay",
+      "plain": "The ~€600M stake sale that would cut debt has slipped toward 2028 after a buyer's financing fell through."
+    },
+    {
+      "title": "Negative free cash flow",
+      "plain": "FY2025 FCF was about -€30M and 2026 looks worse on ~€330M capex, stalling any debt reduction."
+    }
+  ],
+  "verdictQuote": "To conclude, this is about surviving, not raising capital, turning into profitability at some point in the next two years. So, very interesting, not a margin of safety value investment, but a gamble. If you want to gamble you can buy a bit more now, then see. Looks like an approximate bottom for a while.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Lanxess.pdf",
+      "date": "2026-03-24",
+      "kind": "analysis"
+    }
+  ]
+}

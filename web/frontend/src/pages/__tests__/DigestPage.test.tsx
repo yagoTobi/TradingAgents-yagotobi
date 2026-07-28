@@ -196,20 +196,25 @@ describe('DigestPage', () => {
       ).toBeInTheDocument()
     })
 
-    it('shows the channel_id as the analyst name label', async () => {
+    it('shows the resolved channel_name (with channel_id as a secondary label) when present', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
       const name = await screen.findByTestId('analyst-name')
+      expect(name).toHaveTextContent('Tech Channel Research')
       expect(name).toHaveTextContent('TechChannel')
     })
 
-    it('shows channel_id in analyst-name element', async () => {
+    it('falls back to the raw channel_id when channel_name is null', async () => {
+      const analystsWithoutName = {
+        ...ANALYSTS_RESPONSE,
+        items: [{ ...ANALYSTS_RESPONSE.items[0], channel_name: null }],
+      }
       vi.stubGlobal(
         'fetch',
         vi.fn().mockImplementation((url: string) => {
           const u = String(url)
           if (u.includes('/api/digest/analysts')) {
-            return Promise.resolve({ ok: true, status: 200, json: async () => ANALYSTS_RESPONSE })
+            return Promise.resolve({ ok: true, status: 200, json: async () => analystsWithoutName })
           }
           if (u.includes('/api/digest/videos')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })

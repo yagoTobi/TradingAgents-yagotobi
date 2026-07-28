@@ -1,0 +1,75 @@
+{
+  "ticker": "NOMD",
+  "name": "Nomad Foods Limited",
+  "exchange": "NYSE",
+  "country": "Europe",
+  "sector": "Frozen food",
+  "currency": "USD",
+  "lynchType": "Turnaround",
+  "story": {
+    "what": "Nomad Foods is Europe's leading branded frozen-food company, owning iconic brands like Birds Eye, iglo and Findus. It holds #1 market share in 14 of 15 core markets, skewed to fish and vegetables.",
+    "why": "The stock is cheap after a multi-year slide — trading near a 15% free-cash-flow yield with a ~6.7% dividend and heavy buybacks. A new CEO plans a turnaround back to growth by 2027-2028.",
+    "catch": "It is an 'ugly' situation: no growth, cost inflation, and €2.2bn of debt that leaves book equity near zero. Private-label rivals keep eroding brand value; 2026 is a rough 'transition year'."
+  },
+  "ratingCurrent": "Benjamin Graham value play",
+  "ratingHistory": [
+    {
+      "date": "2026-03-11",
+      "rating": "Benjamin Graham value play",
+      "source": "3-analyses/Nomad Foods Analysis.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'Nomad remains the turnaround bet the management discussed… Nothing new in the conference call… the story remains the same.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 10.16,
+    "date": "2026-03-11"
+  },
+  "keyStats": {
+    "pe": 9.57,
+    "divYieldPct": 6.69,
+    "marketCap": "$1.44bn",
+    "fcfYieldPct": 15
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Private-label competition",
+      "plain": "Cheaper supermarket own-brands now taste nearly as good and keep stealing share, so the value of Nomad's brands is slowly eroding."
+    },
+    {
+      "title": "High debt",
+      "plain": "€2.2bn of debt leaves true equity near zero and interest costs ~€108m a year; a refinancing squeeze would be damaging (though debt is currently cheap)."
+    },
+    {
+      "title": "Price-elasticity / volume loss",
+      "plain": "Pushing 2026 price hikes could send shoppers to cheaper rivals, causing bigger-than-guided volume declines and hurting margins."
+    },
+    {
+      "title": "Recurring 'non-recurring' costs",
+      "plain": "So-called exceptional items (~€70m/yr) keep recurring and eat much of the cash flow; failing to cut them keeps returns depressed."
+    },
+    {
+      "title": "Execution risk / no growth",
+      "plain": "The turnaround needs a new CEO to deliver €200m of savings and return to growth by 2027-28; 2026 will be an ugly transition year."
+    }
+  ],
+  "verdictQuote": "Due to the high debt, this has to go into the diversified Benjamin Graham basket where one buys a dozen of these situations and on average expects to do well.",
+  "portfolioMembership": [
+    {
+      "portfolio": "diversified",
+      "weightPct": 2,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/Nomad Foods Analysis.pdf",
+      "date": "2026-03-11",
+      "kind": "analysis"
+    }
+  ]
+}

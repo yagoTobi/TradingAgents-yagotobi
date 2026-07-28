@@ -1,0 +1,75 @@
+{
+  "ticker": "0001.HK",
+  "name": "CK Hutchison Holdings",
+  "exchange": "HKEX",
+  "country": "HK",
+  "sector": "Conglomerate",
+  "currency": "HKD",
+  "lynchType": "Asset",
+  "story": {
+    "what": "A sprawling Hong Kong holding company built by billionaire Li Ka-Shing. It owns ports, European health-and-beauty shops (Kruidvat, Superdrug, Watsons), power grids and mobile networks across 50 countries.",
+    "why": "Add up its parts and Sven reckons they are worth about $62bn, yet the whole company was priced near $30bn - a classic case of buying a dollar for fifty cents.",
+    "catch": "Asian holding companies always trade at a discount and management is slow to reward shareholders. Selling the assets (ports, UK grid) depends on messy politics between the US and China."
+  },
+  "ratingCurrent": "SOLD (money made)",
+  "ratingHistory": [
+    {
+      "date": "2026-03-22",
+      "rating": "Fairly valued - still ok value for an Asian conglomerate",
+      "source": "CK Hutchison Analysis.pdf"
+    },
+    {
+      "date": "2026-05-18",
+      "rating": "SOLD (money made)",
+      "source": "July 2026 overview / coverage table"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "0% money made — 'I am inclined to sell, money made. Then look for better.' (6.7% of model; value unlocking)",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "0% money made",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 60.3,
+    "date": "2026-03-22"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 3.8,
+    "marketCap": "~$30B USD (up from ~$20B)",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Geopolitics / sanctions",
+      "plain": "A US-China clash could freeze CK's assets or block its ports; Panama already revoked concessions, sparking a $2bn legal fight."
+    },
+    {
+      "title": "Global recession",
+      "plain": "A downturn would slow or delay the asset sales, cut earnings, and shrink the conglomerate's value."
+    },
+    {
+      "title": "Slow to reward shareholders",
+      "plain": "Management may reinvest sale proceeds into new deals rather than pay big special dividends or buybacks."
+    },
+    {
+      "title": "Conglomerate discount",
+      "plain": "Asian holding companies routinely trade about 30% below the sum of their parts, and that gap may persist."
+    }
+  ],
+  "verdictQuote": "All in all, CK is a well-managed value investment holding company that has been around for a while and will likely continue to do so.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/CK Hutchison Analysis.pdf",
+      "date": "2026-03-22",
+      "kind": "analysis"
+    }
+  ]
+}

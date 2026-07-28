@@ -1,0 +1,41 @@
+{
+  "ticker": "PLUXEE",
+  "name": "Pluxee N.V.",
+  "exchange": "Euronext Paris",
+  "country": "NL-FR",
+  "sector": "Employee Benefits / Payments",
+  "currency": "EUR",
+  "lynchType": "Good",
+  "story": {
+    "what": "Pluxee runs meal-voucher and employee-benefit programs in 28 countries \u2014 companies fund cards, employees spend them at 1.7M merchants, and Pluxee earns commissions plus interest on the float.",
+    "why": "Spun from Sodexo in 2024, it is an asset-light network that should compound with inflation and high interest rates, especially in Brazil.",
+    "catch": "Once you strip out the client 'float' (which is a liability, not earnings), the true owner's earnings are around zero \u2014 and a Brazilian regulatory reform could halve its biggest market."
+  },
+  "ratingCurrent": "Not an investment \u2014 removed from the diversified portfolio (no real owner's earnings)",
+  "ratingHistory": [
+    { "date": "2026-01-21", "rating": "SELL / remove from diversified portfolio \u2014 reported free cash flow is a float illusion; true owner's earnings ~zero (thesis: exiting)", "source": "3-analyses/Pluxee Stock Analysis.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 12.09, "date": "2026-01-21" },
+  "keyStats": {
+    "pe": 8.97,
+    "divYieldPct": 2.67,
+    "marketCap": "\u20ac1.80bn",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    { "title": "Brazil PAT reform", "plain": "Regulation could cut fees and float in Brazil (35-40% of revenue); management's worst case is a 50% cut to both Brazil revenue and EBITDA margin." },
+    { "title": "Float dependency", "plain": "~15% of revenue is interest earned on client prepayments; central-bank rate cuts in Brazil, Turkey and Europe erode it fast." },
+    { "title": "Regulatory contagion", "plain": "France is discussing an 8% voucher tax and Italy already capped fees at 5%; fee compression could spread globally." },
+    { "title": "Defensive M&A", "plain": "Pluxee must keep spending ~\u20ac150M/yr on acquisitions just to stop clients defecting to Swile/Edenred \u2014 a real, recurring cost." },
+    { "title": "FX volatility", "plain": "Brazilian real and Turkish lira weakness erased ~7 points of FY2025 reported growth." }
+  ],
+  "verdictQuote": "I have no owner's earnings. That is it. Yes, EPS is 1.35, which gives a P/E ratio of 9. Great, if you take the face value of their investor presentation, the free cash flow yield would be above 25% with 500 million on 1.8 billion market capitalization. But, the truth is it is less than zero. I will have to go with the bear camp on Wall Street there.",
+  "portfolioMembership": [
+    { "portfolio": "diversified", "weightPct": null, "status": "sold" },
+    { "portfolio": "old-educational", "weightPct": null, "status": "sold" }
+  ],
+  "sources": [
+    { "file": "3-analyses/Pluxee Stock Analysis.pdf", "date": "2026-01-21", "kind": "analysis" }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "ticker": "ADM",
+  "name": "Archer Daniels Midland Company",
+  "exchange": "NYSE",
+  "country": "United States",
+  "sector": "Agricultural processing",
+  "currency": "USD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Archer Daniels Midland (ADM) is a giant, boring agricultural processor — it originates, transports, crushes and refines crops into food, feed, fuel and industrial ingredients worldwide.",
+    "why": "An essential, hard-to-replicate business and a 50-year dividend raiser Sven would happily own — but only when bought cheaply, at a genuine cyclical low.",
+    "catch": "Food prices are cyclical and the stock follows; today it trades far above Sven's ~$38 fair value, so on his own model it is deeply overvalued."
+  },
+  "ratingCurrent": "NOT NOW",
+  "ratingHistory": [
+    {
+      "date": "2026-02-05",
+      "rating": "Below $40 we will check again",
+      "source": "Archer Daniels Midland ADM.pdf"
+    },
+    {
+      "date": "2026-07",
+      "rating": "NOT NOW",
+      "source": "Monthly overview July 2026"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'ADM is now a cool stock, until the dividend yield is 5%, not a consideration for me.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "NOT NOW",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 77.93,
+    "date": "2026-02-05"
+  },
+  "keyStats": {
+    "pe": 30.23,
+    "divYieldPct": 3.09,
+    "marketCap": "$32.36B"
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": 2.08,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 4,
+        "growthY6_10Pct": 4,
+        "terminalMultiple": 20,
+        "presentValue": 38.3057,
+        "narrative": "Dividend grows ~4% through the cycle; an essential but boring processor with a 50-year raise streak."
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 6,
+        "growthY6_10Pct": 6,
+        "terminalMultiple": 20,
+        "presentValue": 44.1593,
+        "narrative": "Positive regulation and improving margins lift dividend growth to ~6% during a favourable up-cycle."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 2,
+        "growthY6_10Pct": 2,
+        "terminalMultiple": 20,
+        "presentValue": 33.2239,
+        "narrative": "A weak cycle caps dividend growth near ~2%; recurring impairments and past bad acquisitions weigh."
+      }
+    ],
+    "intrinsicValue": 38.5604,
+    "ratio": 0.4948,
+    "buyBelowPrice": 40
+  },
+  "risks": [
+    {
+      "title": "Commodity cycle",
+      "plain": "Food prices are cyclical and the stock follows; buying at the wrong point in the cycle can mean years of dead money."
+    },
+    {
+      "title": "Overvalued today",
+      "plain": "At ~$78 the stock trades near double Sven's ~$38–$40 fair value — the margin of safety points the wrong way."
+    },
+    {
+      "title": "Recurring 'adjustments'",
+      "plain": "ADM constantly adjusts earnings and books impairments ($473M in 2025, $554M in 2024); when adjustments recur, they are really costs."
+    },
+    {
+      "title": "Bad deals & regulation",
+      "plain": "Past Nutrition-segment acquisitions disappointed, and biofuel demand hinges on shifting government policy."
+    }
+  ],
+  "verdictQuote": "However, margin of safety, 5% minimum required yield, and a 4% growth rate leads to $38 for a long-term 10% return. That is it, below $40 we will check again.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 1,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "source/3-analyses/Archer Daniels Midland ADM.pdf",
+      "date": "2026-02-05",
+      "kind": "analysis"
+    },
+    {
+      "file": "source/data/INTRINSIC VALUE COVERED STOCKS 2026.xlsx",
+      "date": "2026-07-21",
+      "kind": "analysis"
+    },
+    {
+      "file": "source/2-overviews (July 2026 overview)",
+      "date": "2026-07",
+      "kind": "overview"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "ticker": "RHIM",
+  "name": "RHI Magnesita N.V.",
+  "exchange": "LSE",
+  "country": "Austria-NL",
+  "sector": "Refractories",
+  "currency": "GBX",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "RHI Magnesita is the global leader in refractories \u2014 the heat-resistant linings inside steel and cement furnaces that wear out and must be replaced.",
+    "why": "It is tied to the steel cycle, throws off strong cash (13-15% FCF yield), pays a ~6.4% dividend and is rolling up rivals through M&A.",
+    "catch": "Its competition is China's refractory industry \u2014 Sven simply won't invest where he has to compete with cheap Chinese exports; the 2026 outlook is bleak."
+  },
+  "ratingCurrent": "Sell / pass \u2014 focus on better opportunities; won't compete with China",
+  "ratingHistory": [
+    { "date": "2025-09", "rating": "Buy \u2014 things should improve in H2 2025 (initial positive view)", "source": "3-analyses/RHI Magnesita.pdf" },
+    { "date": "2026-03-25", "rating": "Sell / pass \u2014 bleak 2026 outlook and Chinese competition; thesis exiting", "source": "3-analyses/RHI Magnesita.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 2448.43, "date": "2026-03-25" },
+  "keyStats": {
+    "pe": 15.91,
+    "divYieldPct": 6.44,
+    "marketCap": "\u00a31.15bn",
+    "fcfYieldPct": 13
+  },
+  "valuation": null,
+  "risks": [
+    { "title": "Chinese competition", "plain": "China's refractory industry undercuts pricing and exports into RHI's markets; Sven refuses to invest where he competes with China." },
+    { "title": "Bleak 2026 outlook", "plain": "After an okay 2025, guidance for 2026 is weak with a possible recovery only in 2027." },
+    { "title": "Cyclical steel demand", "plain": "Refractory demand tracks global steel output, which sits near cyclical lows." },
+    { "title": "High debt", "plain": "Net debt ~\u20ac1.4bn at ~2.6x EBITDA after the Resco acquisition adds financial risk into the downturn." },
+    { "title": "M&A execution", "plain": "The growth plan leans on acquisitions and synergies that may not materialise as planned." }
+  ],
+  "verdictQuote": "So, the competition is China and its refractory industry... I am not going to invest into something where I compete with China, it is as simple as that.",
+  "portfolioMembership": [
+    { "portfolio": "old-educational", "weightPct": null, "status": "sold" }
+  ],
+  "sources": [
+    { "file": "3-analyses/RHI Magnesita.pdf", "date": "2026-03-25", "kind": "analysis" }
+  ]
+}

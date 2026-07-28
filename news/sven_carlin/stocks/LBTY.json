@@ -1,0 +1,84 @@
+{
+  "ticker": "LBTY",
+  "name": "Liberty Global Ltd",
+  "exchange": "NASDAQ",
+  "country": "Bermuda-EU",
+  "sector": "Telecom / Holding Company",
+  "currency": "USD",
+  "lynchType": "Asset",
+  "story": {
+    "what": "Liberty Global is a European telecom holding company — it owns half of the UK's Virgin Media O2, the Dutch/Belgian Ziggo and Telenet, plus a $3.4bn portfolio of growth assets and $1.5bn cash.",
+    "why": "The whole company is worth ~$4bn, yet the pieces alone (cash, growth portfolio, VMO2 stake, Ziggo) are worth far more; John Malone plans to unlock them by spinning Ziggo off in 2027.",
+    "catch": "Huge debt sits inside the operating companies, the pieces throw off little cash today, and the market wants proof — you may wait 3-5 years for the spin-offs to close."
+  },
+  "ratingCurrent": "GOOD BUY on next spin news",
+  "ratingHistory": [
+    {
+      "date": "2026-02-22",
+      "rating": "GOOD BUY — asymmetric: hard to lose much, credible 400-500% upside as assets are separated (thesis intact)",
+      "source": "3-analyses/Liberty Global 2026.pdf"
+    },
+    {
+      "date": "2026-05-05",
+      "rating": "Hold / accumulate — execution on track ($300M growth-asset sales in Q1, Ziggo spin toward 2027); market in 'wait and see' until a formal spin announcement (thesis intact)",
+      "source": "4-updates/Liberty Global Q1 2026 Update.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'Liberty remains the value sum of parts telco play. If the Ziggo Group spin works well, there might be some value unlocking.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "GOOD BUY on next spin news",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 12.54,
+    "date": "2026-02-22"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": null,
+    "marketCap": "~$4.0bn",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Execution / 'show me'",
+      "plain": "The pieces throw off little cash today; the market refuses to pay up until spin-offs are formally announced with real dividends."
+    },
+    {
+      "title": "Debt",
+      "plain": "Roughly $35bn of debt sits inside the operating companies (UK ~£21.5bn, Benelux ~€12bn); higher rates raise the interest burden."
+    },
+    {
+      "title": "Conglomerate discount",
+      "plain": "The structure is so complex that many analysts dump it in the 'too hard' pile, keeping the holding-company discount wide."
+    },
+    {
+      "title": "Regulatory veto",
+      "plain": "UK regulators could block bolt-on fiber deals, forcing VMO2 to absorb build costs directly."
+    },
+    {
+      "title": "Opportunity cost",
+      "plain": "Catalysts are years away; capital could sit dead for 3-5 years while broader markets run."
+    }
+  ],
+  "verdictQuote": "I feel this is pure value investing. Always possible but hard to lose much, and with a significant upside on eventual cash flows, maybe a few years from now.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Liberty Global 2026.pdf",
+      "date": "2026-02-22",
+      "kind": "analysis"
+    },
+    {
+      "file": "4-updates/Liberty Global Q1 2026 Update.pdf",
+      "date": "2026-05-05",
+      "kind": "update"
+    }
+  ]
+}

@@ -1,0 +1,788 @@
+{
+  "id": "old-educational",
+  "name": "Old Diversified Educational Portfolio (€2k)",
+  "startDate": "2024-04-04",
+  "startingCapital": "€2,000 (DEGIRO)",
+  "contributionRule": "None; fixed €2,000 demonstration account",
+  "strategy": "A low-stakes educational/demo portfolio on DEGIRO for idea generation across ~20 covered stocks. Small positions (€50–100) with 2–3 EUR commission per trade. Liquidated 18 May 2026 and replaced by the real €100k diversified portfolio; several names carried over.",
+  "rules": [
+    "Mid-size position 3–4% (interesting, buy more if lower)",
+    "Full portfolio position 5–6% (hold over time for value creation)",
+    "Keep-an-eye position ~1% (watch and buy more across the cycle)",
+    "Maximum ~5% per position",
+    "Sell when exuberantly priced, or when something much better is available"
+  ],
+  "performanceNote": "Launched 4 April 2024 with €2,000; grew to €2,387.56 by 25 March 2026 (roughly in line with the 10% target return after ~€34 in transaction costs). Liquidated 18 May 2026.",
+  "snapshots": [
+    {
+      "date": "2024-04-04",
+      "totalValueEUR": 1961.29,
+      "positions": [
+        {
+          "ticker": "BABA",
+          "name": "Alibaba Group (ADR)",
+          "qty": 2,
+          "localPrice": 66.9,
+          "valueEUR": 133.8,
+          "weightPct": 6.82
+        },
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 4,
+          "localPrice": 17.66,
+          "valueEUR": 70.64,
+          "weightPct": 3.6
+        },
+        {
+          "ticker": "AD",
+          "name": "Ahold Delhaize",
+          "qty": 2,
+          "localPrice": 27.85,
+          "valueEUR": 55.7,
+          "weightPct": 2.84
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 3,
+          "localPrice": 41.3,
+          "valueEUR": 126.64,
+          "weightPct": 6.46
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 6,
+          "localPrice": 18.51,
+          "valueEUR": 111.06,
+          "weightPct": 5.66
+        },
+        {
+          "ticker": "0142",
+          "name": "First Pacific",
+          "qty": 125,
+          "localPrice": 0.47,
+          "valueEUR": 59.25,
+          "weightPct": 3.02
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 7,
+          "localPrice": 16.87,
+          "valueEUR": 108.97,
+          "weightPct": 5.56
+        },
+        {
+          "ticker": "2689",
+          "name": "Nine Dragons Paper",
+          "qty": 250,
+          "localPrice": 0.4,
+          "valueEUR": 101.0,
+          "weightPct": 5.15
+        },
+        {
+          "ticker": "WIL",
+          "name": "Wilmar International",
+          "qty": 25,
+          "localPrice": 2.42,
+          "valueEUR": 60.38,
+          "weightPct": 3.08
+        }
+      ],
+      "cashEUR": 1133.86,
+      "cashWeightPct": 57.81
+    },
+    {
+      "date": "2026-03-25",
+      "totalValueEUR": 2387.56,
+      "positions": [
+        {
+          "ticker": "JD",
+          "name": "JD.com (ADR)",
+          "qty": 5,
+          "localPrice": 27.47,
+          "valueEUR": 118.33,
+          "weightPct": 4.96
+        },
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 8,
+          "localPrice": 25.75,
+          "valueEUR": 206.0,
+          "weightPct": 8.63
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 3,
+          "localPrice": 342.2,
+          "valueEUR": 91.16,
+          "weightPct": 3.82
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 3,
+          "localPrice": 52.0,
+          "valueEUR": 170.52,
+          "weightPct": 7.14
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 12,
+          "localPrice": 6.44,
+          "valueEUR": 77.23,
+          "weightPct": 3.23
+        },
+        {
+          "ticker": "CHTR",
+          "name": "Charter Communications",
+          "qty": 1,
+          "localPrice": 217.6,
+          "valueEUR": 187.46,
+          "weightPct": 7.85
+        },
+        {
+          "ticker": "0142",
+          "name": "First Pacific",
+          "qty": 125,
+          "localPrice": 0.63,
+          "valueEUR": 78.13,
+          "weightPct": 3.27
+        },
+        {
+          "ticker": "FISV",
+          "name": "Fiserv",
+          "qty": 2,
+          "localPrice": 56.34,
+          "valueEUR": 97.07,
+          "weightPct": 4.07
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 6,
+          "localPrice": 27.56,
+          "valueEUR": 165.36,
+          "weightPct": 6.93
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 9,
+          "localPrice": 527.9,
+          "valueEUR": 54.89,
+          "weightPct": 2.3
+        },
+        {
+          "ticker": "HPQ",
+          "name": "HP Inc",
+          "qty": 5,
+          "localPrice": 18.89,
+          "valueEUR": 81.37,
+          "weightPct": 3.41
+        },
+        {
+          "ticker": "LXS",
+          "name": "Lanxess",
+          "qty": 3,
+          "localPrice": 13.95,
+          "valueEUR": 41.85,
+          "weightPct": 1.75
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 11,
+          "localPrice": 12.17,
+          "valueEUR": 115.33,
+          "weightPct": 4.83
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 11,
+          "localPrice": 11.95,
+          "valueEUR": 113.24,
+          "weightPct": 4.74
+        },
+        {
+          "ticker": "NOMD",
+          "name": "Nomad Foods",
+          "qty": 5,
+          "localPrice": 9.7,
+          "valueEUR": 41.78,
+          "weightPct": 1.75
+        }
+      ],
+      "cashEUR": 747.84,
+      "cashWeightPct": 31.32
+    },
+    {
+      "date": "2026-05-18",
+      "totalValueEUR": 2385.12,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 8,
+          "localPrice": 25.9,
+          "valueEUR": 207.2,
+          "weightPct": 8.69
+        },
+        {
+          "ticker": "JD",
+          "name": "JD.com (ADR)",
+          "qty": 5,
+          "localPrice": 31.99,
+          "valueEUR": 137.85,
+          "weightPct": 5.78
+        },
+        {
+          "ticker": "AKRBP",
+          "name": "Aker BP",
+          "qty": 3,
+          "localPrice": 347.6,
+          "valueEUR": 96.35,
+          "weightPct": 4.04
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 3,
+          "localPrice": 50.8,
+          "valueEUR": 166.71,
+          "weightPct": 6.99
+        },
+        {
+          "ticker": "CHTR",
+          "name": "Charter Communications",
+          "qty": 1,
+          "localPrice": 140.37,
+          "valueEUR": 120.8,
+          "weightPct": 5.06
+        },
+        {
+          "ticker": "0001",
+          "name": "CK Hutchison",
+          "qty": 12,
+          "localPrice": 6.004,
+          "valueEUR": 96.05,
+          "weightPct": 4.03
+        },
+        {
+          "ticker": "0142",
+          "name": "First Pacific",
+          "qty": 125,
+          "localPrice": 0.61,
+          "valueEUR": 76.25,
+          "weightPct": 3.2
+        },
+        {
+          "ticker": "FISV",
+          "name": "Fiserv",
+          "qty": 2,
+          "localPrice": 55.35,
+          "valueEUR": 95.26,
+          "weightPct": 3.99
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 6,
+          "localPrice": 29.7,
+          "valueEUR": 178.2,
+          "weightPct": 7.47
+        },
+        {
+          "ticker": "GLEN",
+          "name": "Glencore",
+          "qty": 9,
+          "localPrice": 573.3,
+          "valueEUR": 59.15,
+          "weightPct": 2.48
+        },
+        {
+          "ticker": "HPQ",
+          "name": "HP Inc",
+          "qty": 5,
+          "localPrice": 20.82,
+          "valueEUR": 89.58,
+          "weightPct": 3.76
+        },
+        {
+          "ticker": "LXS",
+          "name": "Lanxess",
+          "qty": 3,
+          "localPrice": 18.405,
+          "valueEUR": 55.22,
+          "weightPct": 2.32
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 11,
+          "localPrice": 11.525,
+          "valueEUR": 109.1,
+          "weightPct": 4.57
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 11,
+          "localPrice": 11.345,
+          "valueEUR": 107.39,
+          "weightPct": 4.5
+        },
+        {
+          "ticker": "NOMD",
+          "name": "Nomad Foods",
+          "qty": 5,
+          "localPrice": 9.8,
+          "valueEUR": 42.17,
+          "weightPct": 1.77
+        }
+      ],
+      "cashEUR": 747.84,
+      "cashWeightPct": 31.35
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 7,
+      "price": "$17.06",
+      "note": "Txn 1 (First Portfolio Transactions)"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "0142",
+      "name": "First Pacific",
+      "qty": 125,
+      "price": "€0.48",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "WIL",
+      "name": "Wilmar International",
+      "qty": 25,
+      "price": "€2.425",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 250,
+      "price": "€0.406",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "TIBN",
+      "name": "Titlis Bergbahnen",
+      "qty": 3,
+      "price": "CHF 41.70",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 6,
+      "price": "€18.62",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 4,
+      "price": "€17.80",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "AD",
+      "name": "Ahold Delhaize",
+      "qty": 2,
+      "price": "€28.19",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-04",
+      "action": "buy",
+      "ticker": "BABA",
+      "name": "Alibaba Group (ADR)",
+      "qty": 2,
+      "price": "€67.30",
+      "note": "Txn 1"
+    },
+    {
+      "date": "2024-04-23",
+      "action": "buy",
+      "ticker": "LSXMK",
+      "name": "Liberty SiriusXM",
+      "qty": 3,
+      "price": "$24.95",
+      "note": "Txn 2"
+    },
+    {
+      "date": "2024-05-20",
+      "action": "buy",
+      "ticker": "0001",
+      "name": "CK Hutchison",
+      "qty": 12,
+      "price": "€5.002",
+      "note": "Txn 3; Frankfurt (=HKD 42.56); prose says 11 shares but all later holdings show 12"
+    },
+    {
+      "date": "2024-06-11",
+      "action": "buy",
+      "ticker": "MOS",
+      "name": "Mosaic",
+      "qty": 2,
+      "price": "$28.30",
+      "note": "Txn 4"
+    },
+    {
+      "date": "2024-09-17",
+      "action": "buy",
+      "ticker": "RUI",
+      "name": "Rubis",
+      "qty": 3,
+      "price": "€23.62",
+      "note": "Txn 5"
+    },
+    {
+      "date": "2024-09-17",
+      "action": "exchange",
+      "ticker": "LSXMK",
+      "name": "Liberty SiriusXM → New Sirius",
+      "qty": null,
+      "price": "0.8375 ratio",
+      "note": "Txn 5; 3 LSXMK → 2 New Sirius shares"
+    },
+    {
+      "date": "2024-09-18",
+      "action": "buy",
+      "ticker": "NTR",
+      "name": "Nutrien",
+      "qty": 1,
+      "price": "$46.83",
+      "note": "Txn 6"
+    },
+    {
+      "date": "2024-10-17",
+      "action": "buy",
+      "ticker": "ICL",
+      "name": "ICL Group",
+      "qty": 16,
+      "price": "$4.02",
+      "note": "Txn 7"
+    },
+    {
+      "date": "2024-11-15",
+      "action": "buy",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 4,
+      "price": "$12.195",
+      "note": "Txn 8"
+    },
+    {
+      "date": "2024-11-15",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 4,
+      "price": "€17.30",
+      "note": "Txn 8"
+    },
+    {
+      "date": "2025-01-02",
+      "action": "buy",
+      "ticker": "ADM",
+      "name": "Archer-Daniels-Midland",
+      "qty": 2,
+      "price": "$51.15",
+      "note": "Txn 9"
+    },
+    {
+      "date": "2025-02-01",
+      "action": "buy",
+      "ticker": "LIGHT",
+      "name": "Signify",
+      "qty": 4,
+      "price": "€21.02",
+      "note": "Txn 10 (Feb 2025; exact day not stated)"
+    },
+    {
+      "date": "2025-02-12",
+      "action": "sell",
+      "ticker": "AD",
+      "name": "Ahold Delhaize",
+      "qty": 2,
+      "price": "€33.77",
+      "note": "Txn 11; bought at €28"
+    },
+    {
+      "date": "2025-03-27",
+      "action": "buy",
+      "ticker": "GLEN",
+      "name": "Glencore",
+      "qty": 18,
+      "price": "GBX 297.35",
+      "note": "Txn 12"
+    },
+    {
+      "date": "2025-05-21",
+      "action": "buy",
+      "ticker": "AKRBP",
+      "name": "Aker BP",
+      "qty": 3,
+      "price": "NOK 236.00",
+      "note": "Txn 13"
+    },
+    {
+      "date": "2025-06-13",
+      "action": "buy",
+      "ticker": "LXS",
+      "name": "Lanxess",
+      "qty": 3,
+      "price": "€25.82",
+      "note": "Txn 14"
+    },
+    {
+      "date": "2025-06-16",
+      "action": "sell",
+      "ticker": "ICL",
+      "name": "ICL Group",
+      "qty": 16,
+      "price": "$6.65",
+      "note": "Txn 15; +50% in 8 months"
+    },
+    {
+      "date": "2025-09-15",
+      "action": "sell",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 125,
+      "price": "€0.63",
+      "note": "Txn 16; 50% sale"
+    },
+    {
+      "date": "2025-09-15",
+      "action": "buy",
+      "ticker": "EDEN",
+      "name": "Edenred",
+      "qty": 3,
+      "price": "€20.57",
+      "note": "Txn 16"
+    },
+    {
+      "date": "2025-09-15",
+      "action": "buy",
+      "ticker": "PLX",
+      "name": "Pluxee",
+      "qty": 4,
+      "price": "€14.75",
+      "note": "Txn 16"
+    },
+    {
+      "date": "2025-09-15",
+      "action": "buy",
+      "ticker": "RHIM",
+      "name": "RHI Magnesita",
+      "qty": 3,
+      "price": "GBX 2070.00",
+      "note": "Txn 16"
+    },
+    {
+      "date": "2025-10-13",
+      "action": "buy",
+      "ticker": "NOMD",
+      "name": "Nomad Foods",
+      "qty": 5,
+      "price": "$12.25",
+      "note": "Txn 17"
+    },
+    {
+      "date": "2025-11-12",
+      "action": "sell",
+      "ticker": "BABA",
+      "name": "Alibaba Group (ADR)",
+      "qty": 2,
+      "price": "€139.40",
+      "note": "Txn 18"
+    },
+    {
+      "date": "2025-11-12",
+      "action": "sell",
+      "ticker": "LIGHT",
+      "name": "Signify",
+      "qty": 4,
+      "price": "€20.44",
+      "note": "Txn 18"
+    },
+    {
+      "date": "2025-11-12",
+      "action": "sell",
+      "ticker": "SIRI",
+      "name": "Sirius XM",
+      "qty": 2,
+      "price": "$21.69",
+      "note": "Txn 18"
+    },
+    {
+      "date": "2026-01-21",
+      "action": "sell",
+      "ticker": "EDEN",
+      "name": "Edenred",
+      "qty": 3,
+      "price": "€18.87",
+      "note": "Txn 19"
+    },
+    {
+      "date": "2026-01-21",
+      "action": "sell",
+      "ticker": "PLX",
+      "name": "Pluxee",
+      "qty": 4,
+      "price": "€12.07",
+      "note": "Txn 19"
+    },
+    {
+      "date": "2026-01-21",
+      "action": "buy",
+      "ticker": "FISV",
+      "name": "Fiserv",
+      "qty": 1,
+      "price": "$65.51",
+      "note": "Txn 19"
+    },
+    {
+      "date": "2026-03-03",
+      "action": "buy",
+      "ticker": "FISV",
+      "name": "Fiserv",
+      "qty": 1,
+      "price": "$60.76",
+      "note": "Txn 20; to 4% exposure"
+    },
+    {
+      "date": "2026-03-03",
+      "action": "buy",
+      "ticker": "HPQ",
+      "name": "HP Inc",
+      "qty": 5,
+      "price": "$18.815",
+      "note": "Txn 20; 'invest then investigate'"
+    },
+    {
+      "date": "2026-03-03",
+      "action": "buy",
+      "ticker": "JD",
+      "name": "JD.com (ADR)",
+      "qty": 5,
+      "price": "$25.55",
+      "note": "Txn 20; 'invest then investigate'"
+    },
+    {
+      "date": "2026-03-03",
+      "action": "buy",
+      "ticker": "CHTR",
+      "name": "Charter Communications",
+      "qty": 1,
+      "price": "$228.19",
+      "note": "Txn 20"
+    },
+    {
+      "date": "2026-03-03",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 11,
+      "price": "$12.27",
+      "note": "Txn 20; pushed Liberty to 9%"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "ADM",
+      "name": "Archer-Daniels-Midland",
+      "qty": 2,
+      "price": "$70.85",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "NTR",
+      "name": "Nutrien",
+      "qty": 1,
+      "price": "$76.14",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "MOS",
+      "name": "Mosaic",
+      "qty": 2,
+      "price": "$24.86",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "GLEN",
+      "name": "Glencore",
+      "qty": 9,
+      "price": "GBX 538.70",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "WIL",
+      "name": "Wilmar International",
+      "qty": 25,
+      "price": "€2.411",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "RUI",
+      "name": "Rubis",
+      "qty": 3,
+      "price": "€34.00",
+      "note": "Spring cleaning"
+    },
+    {
+      "date": "2026-03-25",
+      "action": "sell",
+      "ticker": "RHIM",
+      "name": "RHI Magnesita",
+      "qty": 3,
+      "price": "GBX 2465.00",
+      "note": "Spring cleaning"
+    }
+  ]
+}

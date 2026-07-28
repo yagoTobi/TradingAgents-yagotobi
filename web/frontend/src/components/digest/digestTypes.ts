@@ -33,6 +33,7 @@ export interface VideoItem {
 
 export interface AnalystItem {
   channel_id: string
+  channel_name: string | null
   rolling_summary: string
   window_n: number
   updated_at: string

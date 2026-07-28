@@ -1,0 +1,152 @@
+{
+  "ticker": "FLOW",
+  "name": "Flow Traders",
+  "exchange": "Euronext Amsterdam",
+  "country": "Netherlands",
+  "sector": "Financials — market making / liquidity provision",
+  "currency": "EUR",
+  "lynchType": "Hedge",
+  "story": {
+    "what": "Flow Traders is an Amsterdam-based market maker — the middleman that continuously quotes buy and sell prices for ETFs, crypto, bonds and commodities, earning tiny spreads on millions of automated trades.",
+    "why": "It is 'long volatility': when markets panic, spreads widen and profits explode. A hedge that pays you to wait, compounding equity ~15%/yr as it reinvests instead of paying dividends.",
+    "catch": "In calm bull markets it bleeds — spreads tighten, slow quarters earn just €0.2–0.3 per share, and the stock drifts. You may underperform for years until chaos returns."
+  },
+  "ratingCurrent": "AMAZING BUY",
+  "ratingHistory": [
+    {
+      "date": "2026-02-13",
+      "rating": "Strong Buy — thesis established (deep 60-page overview)",
+      "source": "3-analyses/Flow Traders Investing Overview.pdf"
+    },
+    {
+      "date": "2026-04-07",
+      "rating": "Buy — thesis intact; fair in the €25–30 range, margin of safety near €20 book value",
+      "source": "3-analyses/Flow Traders Situation.pdf"
+    },
+    {
+      "date": "2026-06-18",
+      "rating": "Buy — thesis intact, 'perhaps a bit stronger' as risks pile up",
+      "source": "4-updates/FLOW Q1 2026 update.pdf"
+    },
+    {
+      "date": "2026-06-23",
+      "rating": "Buy — downside limited, upside open (CMD 2030 goals: double the business)",
+      "source": "4-updates/Flow Traders 2026 Capital Markets Day.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'Given the environment FLOW is doing ok and that is also reflected into the stock price. FLOW is FLOW, not much to comment there, all explained in the thesis.'",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "AMAZING BUY",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 25.96,
+    "date": "2026-02-13"
+  },
+  "keyStats": {
+    "pe": 8.7,
+    "divYieldPct": 0,
+    "marketCap": "€1.2B"
+  },
+  "valuation": {
+    "metric": "EPS",
+    "startValue": 2.98,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 0,
+        "terminalMultiple": 7.0,
+        "presentValue": 8.04,
+        "narrative": "VIX-12 'purgatory': volatility stays comatose for years, rising fixed costs (€220–230m) bite, and EPS sinks toward €1–2 — as low as €0.2–0.3 in slow quarters. Book value/capital still floors the stock near €20."
+      },
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 7,
+        "growthY6_10Pct": 7,
+        "terminalMultiple": 9.35,
+        "presentValue": 21.12,
+        "narrative": "The market's linear view — ~7% EPS growth, P/E holds ~10. Equity roughly doubles over the decade for about a 7% annual return. 'Not much, but also not bad.'"
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 15,
+        "growthY6_10Pct": 15,
+        "terminalMultiple": 13.04,
+        "presentValue": 60.63,
+        "narrative": "A repeat of the last decade — ~15% growth as ROE stays above 20%, plus multiple re-rating. Intrinsic ~€60, with a stock potentially near €157 by 2035 (>14%/yr)."
+      }
+    ],
+    "intrinsicValue": 29.84,
+    "ratio": 1.15,
+    "buyBelowPrice": 30
+  },
+  "risks": [
+    {
+      "title": "The bleed (low volatility)",
+      "plain": "In calm markets spreads tighten; slow quarters earn just €0.2–0.3 per share and the stock can drift for years while indices rise."
+    },
+    {
+      "title": "Single point of failure",
+      "plain": "A rogue trading algorithm (a Knight Capital-style bug) or a suspended regulatory licence could destroy much of the value overnight."
+    },
+    {
+      "title": "Basel III crypto 'kill switch'",
+      "plain": "A proposed 1% bank limit on crypto exposure could shrink Flow's fast-growing crypto market-making. Management called the rule 'devastating'."
+    },
+    {
+      "title": "Diminishing returns on capital",
+      "plain": "As trading capital grows past €2bn, returns per euro may fall; management could retain cash at mediocre returns — a value trap."
+    }
+  ],
+  "verdictQuote": "downside limited, upside is there - let's see where it goes - it will require patience, but I am fine waiting under those conditions.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 52,
+      "status": "active"
+    },
+    {
+      "portfolio": "personal",
+      "weightPct": null,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/Flow Traders Investing Overview.pdf",
+      "date": "2026-02-13",
+      "kind": "analysis"
+    },
+    {
+      "file": "3-analyses/Flow Traders Situation.pdf",
+      "date": "2026-04-07",
+      "kind": "analysis"
+    },
+    {
+      "file": "4-updates/FLOW Q1 2026 update.pdf",
+      "date": "2026-06-18",
+      "kind": "update"
+    },
+    {
+      "file": "4-updates/Flow Traders 2026 Capital Markets Day.pdf",
+      "date": "2026-06-23",
+      "kind": "update"
+    },
+    {
+      "file": "data/INTRINSIC VALUE COVERED STOCKS 2026.xlsx — FLOW sheet",
+      "date": "2026-02-13",
+      "kind": "analysis",
+      "note": "valuationSource: scenario present values (21.12 / 60.63 / 8.04), intrinsic 29.84 and ratio 1.15 at model price €25.96 come from the Excel FLOW sheet (metric EPS, start €2.98). Discount rate shown as the model default 10% (not independently re-verified here — task 3 owns the Excel); the personal-portfolio doc values FLOW at 14%. FY25 EPS printed €3.07 vs the €2.98 model start."
+    }
+  ]
+}

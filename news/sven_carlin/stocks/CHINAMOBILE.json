@@ -1,0 +1,62 @@
+{
+  "ticker": "0941.HK",
+  "name": "China Mobile Limited",
+  "exchange": "HKEX",
+  "country": "China",
+  "sector": "Telecom",
+  "currency": "HKD",
+  "lynchType": "Div growth",
+  "story": {
+    "what": "China Mobile is China's dominant, state-controlled telecom operator — the mainland's largest mobile carrier, running one of the world's biggest 4G/5G networks.",
+    "why": "An old, stable dividend holding: it yields ~6.74% at a P/E of about 10.85 and grows ~3% a year, so the payout alone can drive a steady, low-drama return.",
+    "catch": "It sits under US sanctions — to sell, Sven would have to transfer the shares to Interactive Brokers and trade them in Hong Kong; for now he just collects the dividends."
+  },
+  "ratingCurrent": "stable DIV BUY, 3% growth",
+  "ratingHistory": [
+    {
+      "date": "2026-07-01",
+      "rating": "stable DIV BUY, 3% growth",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 78.2,
+    "date": "2026-06-23"
+  },
+  "keyStats": {
+    "pe": 10.85,
+    "divYieldPct": 6.74,
+    "marketCap": "HK$1.72T",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "US sanctions / forced venue",
+      "plain": "US sanctions mean the position can't be sold normally; Sven would have to transfer it to Interactive Brokers and sell in Hong Kong."
+    },
+    {
+      "title": "State control",
+      "plain": "As a state-controlled company, decisions can favour Beijing's policy goals over minority shareholders."
+    },
+    {
+      "title": "Low growth",
+      "plain": "Revenue and profit grow only ~3% a year, so most of the return has to come from the dividend rather than expansion."
+    }
+  ],
+  "verdictQuote": "Old position in model portfolio, currently under US sanctions so to sell I would have to transfer the position to Interactive brokers and sell in HK. For now, dividends keep coming in, so it is fine for me. I'll see in the future.",
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 7.86,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "2-overviews/1 Stock By Stock Overview July 2026.pdf",
+      "date": "2026-07-01",
+      "kind": "overview"
+    }
+  ]
+}

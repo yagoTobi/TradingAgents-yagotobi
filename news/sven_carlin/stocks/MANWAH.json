@@ -1,0 +1,76 @@
+{
+  "ticker": "1999.HK",
+  "name": "Man Wah Holdings Limited",
+  "exchange": "HKEX",
+  "country": "China",
+  "sector": "Furniture",
+  "currency": "HKD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Man Wah is one of the world's largest sofa and recliner makers (Cheers, First Class brands), with ~60% of China's sofa market and ~10% of the US, and 16 factories across China, Vietnam, Mexico and Europe.",
+    "why": "The stock sits at decade lows \u2014 P/E ~6, an ~8% dividend yield, and trading at ~75% of book value, so you buy the factories and supply chain below cost. Long-term sofa demand still grows.",
+    "catch": "It is a single-product, cyclical Chinese furniture maker hit by a weak consumer, tariffs and a post-pandemic hangover. The stock is very volatile and could fall further before the cycle turns."
+  },
+  "ratingCurrent": "Buy (2% diversified position)",
+  "ratingHistory": [
+    { "date": "2026-07-07", "rating": "Buy (2% diversified position)", "source": "3-analyses/Man Wah HK.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 2.97, "date": "2026-07-07" },
+  "keyStats": {
+    "pe": 6.38,
+    "divYieldPct": 8.05,
+    "marketCap": "HK$11.5bn",
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": 0.27,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 4,
+        "growthY6_10Pct": 4,
+        "terminalMultiple": 20,
+        "presentValue": 4.97,
+        "narrative": "Normal case: 4% dividend-per-share growth, 20x terminal multiple, 10% discount rate."
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 6,
+        "growthY6_10Pct": 6,
+        "terminalMultiple": 25,
+        "presentValue": 6.61,
+        "narrative": "Best case: 6% dividend growth, 25x terminal multiple."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 0,
+        "terminalMultiple": 10,
+        "presentValue": 2.70,
+        "narrative": "Worst case / margin of safety: flat HK$0.27 dividend, 10x terminal multiple."
+      }
+    ],
+    "intrinsicValue": 4.76,
+    "ratio": 1.60,
+    "buyBelowPrice": 2
+  },
+  "risks": [
+    { "title": "Cyclical downturn / weak consumer", "plain": "Furniture demand is cyclical; a weak consumer in China and the US plus a post-pandemic hangover is hurting sales and could push the stock lower." },
+    { "title": "Tariffs & geopolitics", "plain": "US tariffs and China-related geopolitics threaten cross-border sales and force costly investment into overseas factories." },
+    { "title": "Single product & competition", "plain": "It essentially makes only sofas in a competitive market \u2014 'they make just sofas, but they are the global leaders.'" },
+    { "title": "Volatility / Chinese equities", "plain": "Chinese stocks swing hard \u2014 'a stock either goes up or goes down'; Man Wah is already down 85% from its peak and could fall further." },
+    { "title": "Governance / short-seller history", "plain": "The founder owns 62%, and a 2017 Muddy Waters short report raised accounting doubts; Sven thinks it was overstated but keeps it in mind." }
+  ],
+  "verdictQuote": "I know I am buying at 75% book value, P/E of 6, long-term growth tailwind and a good yield.",
+  "portfolioMembership": [
+    { "portfolio": "diversified", "weightPct": 2, "status": "active" }
+  ],
+  "sources": [
+    { "file": "3-analyses/Man Wah HK.pdf", "date": "2026-07-07", "kind": "analysis" }
+  ]
+}

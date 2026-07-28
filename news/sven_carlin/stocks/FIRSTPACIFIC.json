@@ -1,0 +1,79 @@
+{
+  "ticker": "0142.HK",
+  "name": "First Pacific Company",
+  "exchange": "HKEX",
+  "country": "Asia",
+  "sector": "Conglomerate",
+  "currency": "HKD",
+  "lynchType": "Asset",
+  "story": {
+    "what": "A Hong Kong-listed holding company owning a spread of Asian businesses - telecoms, food and infrastructure across Southeast Asia. Investors buy it for the dividends flowing up from those stakes.",
+    "why": "It pays a ~4.25% dividend that should keep growing, pointing to a 7-10% long-term return. A spreadsheet check puts fair value near HK$5.60 versus a HK$5.07 price.",
+    "catch": "The old 'holding-company discount' that once made it a bargain has closed, so it is now merely fairly priced - Sven says 'not bad, but also not stellar.'"
+  },
+  "ratingCurrent": "Good buy, watch ASIA",
+  "ratingHistory": [
+    {
+      "date": "2026-03-03",
+      "rating": "Fairly priced - not bad, not stellar",
+      "source": "First Pacific Stock Update.pdf"
+    },
+    {
+      "date": "2026-07",
+      "rating": "Good buy - watch (Asia)",
+      "source": "July 2026 overview"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "Good buy - watch ASIA",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 5.07,
+    "date": "2026-03-03"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": 4.25,
+    "marketCap": "HK$26.5B (~$3.3B USD)",
+    "fcfYieldPct": null
+  },
+  "valuation": {
+    "metric": "Dividend",
+    "startValue": null,
+    "discountRatePct": 10,
+    "scenarios": [],
+    "intrinsicValue": 5.598,
+    "ratio": 1.1,
+    "buyBelowPrice": null
+  },
+  "risks": [
+    {
+      "title": "Discount already closed",
+      "plain": "The holding-company discount that made it cheap has vanished, leaving little obvious upside from a re-rating."
+    },
+    {
+      "title": "Asian / emerging-market exposure",
+      "plain": "Earnings depend on Southeast Asian economies and currencies, which can be volatile."
+    },
+    {
+      "title": "Modest returns",
+      "plain": "With the bargain gone, the expected long-term return is a merely-ok 7-10% a year."
+    }
+  ],
+  "verdictQuote": "There used to be a significant holding discount but that is now gone. I would say now it is fairly priced. Not bad, but also not stellar.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "4-updates/First Pacific Stock Update.pdf",
+      "date": "2026-03-03",
+      "kind": "update"
+    },
+    {
+      "file": "INTRINSIC VALUE COVERED STOCKS 2026.xlsx",
+      "date": "2026",
+      "kind": "excel"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "ticker": "CHTR",
+  "name": "Charter Communications Inc",
+  "exchange": "NASDAQ",
+  "country": "USA",
+  "sector": "Cable / Broadband",
+  "currency": "USD",
+  "lynchType": "Bet",
+  "story": {
+    "what": "Charter is a US cable and broadband operator (Spectrum), selling internet, TV and mobile to tens of millions of homes — and carrying a mountain of debt (~$95bn+).",
+    "why": "It gushes cash and trades at just ~3.4x free cash flow; a 2028 'capex cliff' could add ~$4bn of FCF, and if it stabilises the stock could triple.",
+    "catch": "This is an asymmetric BET, not a value investment — there is no margin of safety. If refinancing fails in a recession, equity holders can lose 100%."
+  },
+  "ratingCurrent": "Asymmetric bet only — not a value investment; not for Sven's value/model/personal portfolios",
+  "ratingHistory": [
+    {
+      "date": "2026-05-15",
+      "rating": "BET, not value — no margin of safety; 3-5x upside vs 100% downside; excluded from value/model/personal portfolios (thesis: asymmetric bet)",
+      "source": "3-analyses/Charter Communications.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'CHTR is a value investing bet… I personally want to look for true value investments, without the possibility of total loss. So, this is not for me.' — asymmetric: 3x @40% / 2x @20% / flat @20% / total loss @20%",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 140.33,
+    "date": "2026-05-15"
+  },
+  "keyStats": {
+    "pe": 3.79,
+    "divYieldPct": 0,
+    "marketCap": "~$17.3bn",
+    "fcfYieldPct": 28
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Debt can kill you",
+      "plain": "About $95bn debt (~$112bn after the Cox deal) dwarfs the ~$17-20bn equity; debt holders, not shareholders, control the outcome."
+    },
+    {
+      "title": "Refinancing wall",
+      "plain": "Roughly $36bn matures 2028-2031; refinancing at ~7% instead of ~5% adds ~$830M of interest over five years."
+    },
+    {
+      "title": "Subscriber losses",
+      "plain": "Fixed-wireless (T-Mobile, Verizon) and fiber overbuilders keep taking broadband customers faster than mobile bundling replaces them."
+    },
+    {
+      "title": "Timing bet",
+      "plain": "The thesis needs the FCF recovery to arrive before a recession or rate spike; nobody can know that timing."
+    },
+    {
+      "title": "Total loss scenario",
+      "plain": "In a recession-plus-rate-spike, refinancing fails, FCF collapses and equity can go to zero — a real ~20% probability outcome."
+    }
+  ],
+  "verdictQuote": "Is there a margin of safety? NO, thus not a value investment, thus I can't put it into the value investment portfolios. On the risk and reward, yes the upside is 3 to 5x, but the downside is 100%. See how it fits you. … Model portfolio – no way. Personal – pih...",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Charter Communications.pdf",
+      "date": "2026-05-15",
+      "kind": "analysis"
+    },
+    {
+      "file": "3-analyses/Charter Communications-1.pdf",
+      "date": "2026-05-01",
+      "kind": "analysis"
+    },
+    {
+      "file": "3-analyses/Charter Communications-2.pdf",
+      "date": "2026-03-02",
+      "kind": "analysis"
+    }
+  ]
+}

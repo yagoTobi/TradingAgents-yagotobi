@@ -1,0 +1,38 @@
+{
+  "ticker": "VAR",
+  "name": "Var Energi ASA",
+  "exchange": "OSE",
+  "country": "Norway",
+  "sector": "Oil & Gas (Upstream E&P)",
+  "currency": "NOK",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Var Energi is the second-largest oil and gas producer on the Norwegian shelf, majority-owned by Italy's Eni, pumping ~350-400 thousand barrels of oil equivalent a day.",
+    "why": "The headline attraction is a ~15% dividend yield guided for 2026, backed by low production costs (~$10-12/barrel) and a diversified asset base.",
+    "catch": "That 15% yield is a mirage at today's oil price \u2014 it needs ~$75 Brent to hold; at ~$60 the sustainable payout roughly halves to ~7.5%, so it is really an oil-price bet."
+  },
+  "ratingCurrent": "Conditional / risk-reward \u2014 attractive only if oil rises; the 15% yield is not sustainable at ~$60 Brent",
+  "ratingHistory": [
+    { "date": "2026-01-08", "rating": "Investigative / conditional \u2014 cheap on paper but the 15% dividend is unsustainable at current oil; a bet on higher oil prices (no formal buy)", "source": "3-analyses/Var Energy.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 31.62, "date": "2026-01-08" },
+  "keyStats": {
+    "pe": 2.56,
+    "divYieldPct": 15.25,
+    "marketCap": "78.9bn NOK (~$7.8bn)",
+    "fcfYieldPct": null
+  },
+  "valuation": null,
+  "risks": [
+    { "title": "Dividend unsustainable at $60 oil", "plain": "The 15% yield needs ~$75 Brent; at ~$60 free cash flow drops to ~$3.5bn and the sustainable dividend roughly halves to ~7.5%." },
+    { "title": "Oil price", "plain": "Free cash flow swings ~$800M per $10/barrel move; below ~$50 Brent the dividend is at real risk." },
+    { "title": "Execution / cost overruns", "plain": "The Balder field ran over by $1.2bn (2022) plus ~$400M more; future surprises could hit cash flows again." },
+    { "title": "High leverage", "plain": "~$7bn debt plus an $800M hybrid resetting in 2029, with little equity cushion on the balance sheet." },
+    { "title": "Eni control", "plain": "Eni owns ~63% and appears to be maximising cash extraction \u2014 which works until it doesn't." }
+  ],
+  "verdictQuote": "So, the 15% yield is just there on past higher oil prices. Adjusted we are already down to 7.5, which is then below what others have. But yes, if oil prices go higher, you get a fatter yield. That is the risk and reward.",
+  "portfolioMembership": [],
+  "sources": [
+    { "file": "3-analyses/Var Energy.pdf", "date": "2026-01-08", "kind": "analysis" }
+  ]
+}

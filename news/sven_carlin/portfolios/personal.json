@@ -1,0 +1,508 @@
+{
+  "id": "personal",
+  "name": "Personal Portfolio (Sven Carlin Investing)",
+  "startDate": "2023-01-23",
+  "startingCapital": "Disclosure began 23 Jan 2023 (existing holdings; first disclosed FLOW buy at €23.14)",
+  "contributionRule": "~€20,000/month into the Saxo company account (2023–Apr 2026); from May 2026 dividend-funded lump sums into a personal Interactive Brokers account",
+  "strategy": "Sven's real, highly concentrated personal money — opportunistic, do whatever is best at that moment. As of 2026 it is ~100% Flow Traders (a market maker that profits from volatility, acting as a hedge against market turmoil). Concentration is offset by temporal diversification: future monthly additions are expected to dilute FLOW to ~10–15% over a decade.",
+  "rules": [
+    "Strategy is opportunistic — do whatever is best at that moment in time",
+    "Never invest money you will ever need",
+    "Add constantly over the next few decades; temporal diversification dilutes concentration over time",
+    "Concentration can't be judged from an academic 'diworsification' perspective"
+  ],
+  "performanceNote": "Goal: invest ~€20k/month for 20 years → at 15%/yr ≈€24.5M, at 10%/yr ≈€13.7M. Grew from ~€106k (May 2023) to ~€709k on Saxo (Apr 2026) plus a new ~€100k IB personal account (Jun 2026). Also manages a $7.8M family portfolio (fee = 25% of returns above 6%/yr), 100% based on the research platform.",
+  "snapshots": [
+    {
+      "date": "2023-01-23",
+      "totalValueEUR": null,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": null,
+          "valueEUR": null,
+          "weightPct": 49.95
+        }
+      ],
+      "cashEUR": null,
+      "cashWeightPct": 50.05
+    },
+    {
+      "date": "2023-05-22",
+      "totalValueEUR": 106345.0,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 3242,
+          "localPrice": 19.9,
+          "valueEUR": 64516.0,
+          "weightPct": 60.67
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 1500,
+          "localPrice": 16.81,
+          "valueEUR": 23256.0,
+          "weightPct": 21.87
+        },
+        {
+          "ticker": "2689",
+          "name": "Nine Dragons Paper",
+          "qty": 33000,
+          "localPrice": 4.83,
+          "valueEUR": 18573.0,
+          "weightPct": 17.47
+        }
+      ],
+      "cashEUR": 0.0,
+      "cashWeightPct": 0.0
+    },
+    {
+      "date": "2024-12-11",
+      "totalValueEUR": 339001.01,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 12902,
+          "localPrice": 21.06,
+          "valueEUR": 271718.0,
+          "weightPct": 80.15
+        }
+      ],
+      "cashEUR": 67283.01,
+      "cashWeightPct": 19.85
+    },
+    {
+      "date": "2025-10-03",
+      "totalValueEUR": 516250.0,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 20535,
+          "localPrice": 25.14,
+          "valueEUR": 516250.0,
+          "weightPct": 100.0
+        }
+      ],
+      "cashEUR": 0.0,
+      "cashWeightPct": 0.0
+    },
+    {
+      "date": "2026-04-07",
+      "totalValueEUR": 709552.4,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 25213,
+          "localPrice": 28.14,
+          "valueEUR": 709494.0,
+          "weightPct": 99.99
+        }
+      ],
+      "cashEUR": 58.4,
+      "cashWeightPct": 0.01
+    },
+    {
+      "date": "2026-06-10",
+      "totalValueEUR": 99332.8,
+      "positions": [
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 3920,
+          "localPrice": 25.32,
+          "valueEUR": 99332.8,
+          "weightPct": 100.0
+        }
+      ],
+      "cashEUR": 0.0,
+      "cashWeightPct": 0.0
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-06-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 3550,
+      "price": "€25.34",
+      "note": "IB personal account; added ~€90k lump sum (fills 819+210+394+327+1800)"
+    },
+    {
+      "date": "2026-05-27",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 370,
+      "price": "€25.52",
+      "note": "IB personal; ~€9,442 from €10k transferred from diversified"
+    },
+    {
+      "date": "2026-04-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 710,
+      "price": "€28.16",
+      "note": "Saxo; €20,009.59 order (276 filled that day)"
+    },
+    {
+      "date": "2026-03-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 725,
+      "price": "€27.59",
+      "note": "€20,016.48"
+    },
+    {
+      "date": "2026-02-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 748,
+      "price": "€26.52",
+      "note": "€19,853.57"
+    },
+    {
+      "date": "2026-01-08",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 770,
+      "price": "€25.66",
+      "note": "€19,774.01"
+    },
+    {
+      "date": "2025-12-03",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 855,
+      "price": "€23.38",
+      "note": "€20,005.89"
+    },
+    {
+      "date": "2025-11-04",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 870,
+      "price": "€23.64",
+      "note": "~€20,567"
+    },
+    {
+      "date": "2025-10-03",
+      "action": "sell",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 82000,
+      "price": "HKD 5.59",
+      "note": "Fully exited Nine Dragons; HKD 457,515.33"
+    },
+    {
+      "date": "2025-10-03",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 2750,
+      "price": "€25.16",
+      "note": "€69,245.35 (Nine Dragons proceeds)"
+    },
+    {
+      "date": "2025-09-03",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 408,
+      "price": "€24.67",
+      "note": "€10,071.63"
+    },
+    {
+      "date": "2025-08-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 400,
+      "price": "€24.66",
+      "note": "€9,871.89"
+    },
+    {
+      "date": "2025-07-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 370,
+      "price": "€26.64",
+      "note": "€9,864.69"
+    },
+    {
+      "date": "2025-06-13",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 343,
+      "price": "€28.98",
+      "note": "€9,948.09"
+    },
+    {
+      "date": "2025-05-08",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 352,
+      "price": "€28.40",
+      "note": "€10,004.80"
+    },
+    {
+      "date": "2025-04-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 352,
+      "price": "€28.00",
+      "note": "~€9,856"
+    },
+    {
+      "date": "2025-03-06",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 400,
+      "price": "€25.44",
+      "note": "€10,184.14"
+    },
+    {
+      "date": "2025-02-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 400,
+      "price": "€24.38",
+      "note": "~€9,752"
+    },
+    {
+      "date": "2025-01-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1859,
+      "price": "€23.49",
+      "note": "~€43,668"
+    },
+    {
+      "date": "2024-12-11",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1500,
+      "price": "€21.06",
+      "note": "€31,615.27"
+    },
+    {
+      "date": "2024-12-11",
+      "action": "sell",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 2635,
+      "price": "$12.86",
+      "note": "$33,858.04"
+    },
+    {
+      "date": "2024-12-11",
+      "action": "sell",
+      "ticker": "SNRE",
+      "name": "Sunrise Communications",
+      "qty": 527,
+      "price": "$46.365",
+      "note": "$24,413.97"
+    },
+    {
+      "date": "2024-11-15",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 500,
+      "price": "€21.22",
+      "note": "€10,618.49"
+    },
+    {
+      "date": "2024-10-14",
+      "action": "buy",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 23000,
+      "price": "HKD 3.45",
+      "note": "~HKD 79,350"
+    },
+    {
+      "date": "2024-09-09",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 560,
+      "price": "€17.75",
+      "note": "€9,947.95"
+    },
+    {
+      "date": "2024-08-05",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1150,
+      "price": "€17.30",
+      "note": "€19,909.48"
+    },
+    {
+      "date": "2024-07-10",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 545,
+      "price": "€18.30",
+      "note": "€9,984.20"
+    },
+    {
+      "date": "2024-06-21",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1100,
+      "price": "€18.96",
+      "note": "€20,872.68"
+    },
+    {
+      "date": "2024-05-06",
+      "action": "buy",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 1385,
+      "price": "$16.95",
+      "note": "$23,494.53"
+    },
+    {
+      "date": "2024-03-05",
+      "action": "buy",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 1250,
+      "price": "$17.25",
+      "note": "$21,579.75"
+    },
+    {
+      "date": "2024-01-16",
+      "action": "buy",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 26000,
+      "price": "HKD 3.200",
+      "note": "HKD 83,356.83"
+    },
+    {
+      "date": "2023-10-03",
+      "action": "sell",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 1500,
+      "price": "$16.39",
+      "note": "$24,556"
+    },
+    {
+      "date": "2023-10-04",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1400,
+      "price": "€16.14",
+      "note": "€22,620.70"
+    },
+    {
+      "date": "2023-09-08",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1120,
+      "price": "€18.07",
+      "note": "€20,258.64"
+    },
+    {
+      "date": "2023-08-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1785,
+      "price": "€20.46",
+      "note": "~€36,521"
+    },
+    {
+      "date": "2023-06-30",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 1500,
+      "price": "€19.90",
+      "note": "€29,879.85"
+    },
+    {
+      "date": "2023-05-22",
+      "action": "buy",
+      "ticker": "LBTYA",
+      "name": "Liberty Global Class A",
+      "qty": 1500,
+      "price": "$17.01",
+      "note": "$25,545"
+    },
+    {
+      "date": "2023-05-16",
+      "action": "buy",
+      "ticker": "2689",
+      "name": "Nine Dragons Paper",
+      "qty": 33000,
+      "price": "HKD 5.240",
+      "note": "Initiated Nine Dragons; HKD 173,419.08"
+    },
+    {
+      "date": "2023-05-16",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 456,
+      "price": "€22.06",
+      "note": "€10,069.42"
+    },
+    {
+      "date": "2023-03-07",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 438,
+      "price": "€22.76",
+      "note": "€9,978.85"
+    },
+    {
+      "date": "2023-02-16",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 400,
+      "price": "€23.94",
+      "note": "~€9,576 (qty approx)"
+    },
+    {
+      "date": "2023-01-23",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 430,
+      "price": "€23.14",
+      "note": "Inception disclosure; qty approx (~€9,950)"
+    }
+  ]
+}

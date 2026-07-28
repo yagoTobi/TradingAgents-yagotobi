@@ -1,0 +1,32 @@
+{
+  "ticker": "MOS",
+  "name": "The Mosaic Company",
+  "exchange": "NYSE",
+  "country": "United States",
+  "sector": "Fertilizer",
+  "currency": "USD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "The Mosaic Company (MOS) is a phosphate and potash fertilizer miner operating across the US, Canada and Brazil \u2014 a pure commodity producer of crop nutrients.",
+    "why": "It looks cheap on paper and would 'explode on the upside' if the fertilizer cycle turns strongly positive \u2014 a deep-cyclical rebound bet, nothing more.",
+    "catch": "No real moat, constant operational issues, heavy capex, and debt flattered by counting a $2bn stake as cash \u2014 it barely covers its dividend mid-cycle."
+  },
+  "ratingCurrent": "WATCHLIST",
+  "ratingHistory": [
+    { "date": "2026-03-25", "rating": "No moat \u2014 cyclical bet only", "source": "Mosaic NYSE.pdf" }
+  ],
+  "priceAtAnalysis": { "value": 25.20, "date": "2026-03-25" },
+  "keyStats": { "pe": 14.86, "divYieldPct": 3.49, "marketCap": "$8.00B" },
+  "valuation": null,
+  "risks": [
+    { "title": "No moat", "plain": "Mining fertilizer is a tough, no-moat commodity business; the stock has merely doubled in 33 years." },
+    { "title": "Input-cost squeeze", "plain": "It must buy ammonia and sulfur to make phosphate; every $10 rise in sulfur adds ~$10M of quarterly cost, crushing margins." },
+    { "title": "Debt & cash optics", "plain": "The reported ~$800M 'net debt' only works by counting a $2bn illiquid Ma'aden stake as cash; gross debt is ~$5bn." },
+    { "title": "Heavy capex, weak FCF", "plain": "Capex runs ~$1.5bn; 2025 free cash flow was negative (~-$535M), barely covering the dividend mid-cycle." }
+  ],
+  "verdictQuote": "Account for some of the issues that arise all the time, and you are just barely covering the dividend. But, if ever things improve, Mosaic will explode on the upside. Like it did a few times.",
+  "portfolioMembership": [],
+  "sources": [
+    { "file": "source/3-analyses/Mosaic NYSE.pdf", "date": "2026-03-25", "kind": "analysis" }
+  ]
+}

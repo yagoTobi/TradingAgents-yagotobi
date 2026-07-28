@@ -1,0 +1,110 @@
+{
+  "ticker": "GLEN",
+  "name": "Glencore PLC",
+  "exchange": "LSE",
+  "country": "UK-CH",
+  "sector": "Mining",
+  "currency": "GBX",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "Glencore is one of the world's largest diversified miners and commodity traders — it digs up copper, zinc and coal worldwide and also buys and sells raw materials through a big marketing (trading) arm.",
+    "why": "Copper demand is rising (AI, electrification) while supply is tight. Glencore is a low-cost producer planning to roughly double copper output, throwing off large cash flows funding dividends and buybacks.",
+    "catch": "It is a cyclical, 'ugly' business — profits swing with commodity prices. Sven thinks the stock is fairly priced to expensive today; he prefers buying commodity players near cycle lows."
+  },
+  "ratingCurrent": "Fairly priced",
+  "ratingHistory": [
+    {
+      "date": "2026-03",
+      "rating": "Fairly priced",
+      "source": "3-analyses/Glencore Analysis.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'the current copper price is very exuberant… give me a recession and I'll be looking at copper with great detail. Until then, enjoy the exuberance.' (watchlist)",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    },
+    {
+      "date": "2026-07-01",
+      "rating": "just a watchlist buy for me now",
+      "source": "1 Stock By Stock Overview July 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 530.2,
+    "date": "2026-03-04"
+  },
+  "keyStats": {
+    "pe": null,
+    "divYieldPct": null,
+    "marketCap": "£62.46bn (~$83bn)",
+    "fcfYieldPct": 7
+  },
+  "valuation": {
+    "metric": "FCF",
+    "startValue": 5.0,
+    "discountRatePct": 10,
+    "scenarios": [
+      {
+        "label": "base",
+        "probability": 0.34,
+        "growthY1_5Pct": 4,
+        "growthY6_10Pct": 4,
+        "terminalMultiple": 12,
+        "presentValue": 56.16,
+        "narrative": "Base/normal case: ~$5bn average FCF growing ~4%, jumping to $10-10.4bn by 2034-35 as copper booms; terminal value $120bn at 12x."
+      },
+      {
+        "label": "best",
+        "probability": 0.33,
+        "growthY1_5Pct": 6,
+        "growthY6_10Pct": 6,
+        "terminalMultiple": 15,
+        "presentValue": 80.39,
+        "narrative": "Best case: 6% growth, terminal FCF $12.72bn, terminal value $180bn at 15x."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 0,
+        "growthY6_10Pct": 0,
+        "terminalMultiple": 10,
+        "presentValue": 43.19,
+        "narrative": "Worst case / margin of safety: flat $5bn FCF rising to $9bn, terminal value $90bn at 10x."
+      }
+    ],
+    "intrinsicValue": 59.88,
+    "ratio": 0.73,
+    "buyBelowPrice": 50
+  },
+  "risks": [
+    {
+      "title": "Recession / commodity downturn",
+      "plain": "If the economy slows, copper and metal prices fall and Glencore's profits swing hard — it is a deeply cyclical business."
+    },
+    {
+      "title": "Buying at the top of the cycle",
+      "plain": "Copper near $6 may be above trend; buying now risks weak returns until the next upturn. Sven wants a >15% cycle yield, not today's ~7%."
+    },
+    {
+      "title": "Country / mine risk",
+      "plain": "Mines sit in the DRC, Argentina, Peru and Chile; politics, permits or accidents can disrupt output. 'There will always be issues.'"
+    },
+    {
+      "title": "Execution on copper doubling",
+      "plain": "The plan to nearly double copper output over a decade needs ~$23bn of on-time, on-budget spending; mining projects often slip."
+    },
+    {
+      "title": "Coal / ESG pressure",
+      "plain": "Coal is a big, volatile profit source; ESG-driven investor pressure could force a spin-off."
+    }
+  ],
+  "verdictQuote": "For such commodity players, I like to buy them in the low parts of the cycle when the average over the cycle yield is above 15%. We are now at around 7%, which is too expensive for me.",
+  "portfolioMembership": [],
+  "sources": [
+    {
+      "file": "3-analyses/Glencore Analysis.pdf",
+      "date": "2026-03",
+      "kind": "analysis"
+    }
+  ]
+}

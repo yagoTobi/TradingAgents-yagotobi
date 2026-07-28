@@ -1,0 +1,428 @@
+[
+  {
+    "date": "2026-01-05",
+    "type": "email",
+    "ticker": null,
+    "title": "Model Portfolio Update - no buys - 2026 Plans",
+    "summary": "Sven reviewed the model portfolio and decided not to buy anything this month, framing 2026 as a year to strengthen the approach and wait for opportunities; he cites Berkshire's $382bn cash as a market signal.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "overview"
+  },
+  {
+    "date": "2026-01-08",
+    "type": "email",
+    "ticker": null,
+    "title": "Sven Carlin Monthly, Var Energy, Cal-Maine Foods",
+    "summary": "Sven added more FLOW in his personal monthly transaction and analysed Var Energy (Norwegian oil, ~15% yield) and Cal-Maine Foods (largest US egg producer), putting the latter on the reference list amid egg-price volatility.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "macro"
+  },
+  {
+    "date": "2026-01-09",
+    "type": "email",
+    "ticker": "GLEN",
+    "title": "Reducing Glencore & Update",
+    "summary": "Sven sold half his model-portfolio Glencore position to take risk off the table after a ~50% run and Rio Tinto merger talks signalled a frothy commodity cycle.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-01-19",
+    "type": "email",
+    "ticker": "FISV",
+    "title": "Fiserv Stock Analysis",
+    "summary": "A full Fiserv analysis after the stock fell ~50% on a new-CEO earnings miss; Sven concludes it fits as a mid position in the diversified portfolio, echoing Michael Burry's payments thesis.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-01-21",
+    "type": "email",
+    "ticker": null,
+    "title": "Pluxee, Edenred - Diversified",
+    "summary": "Sven sold Pluxee (-18%) and Edenred (-8%) from the diversified portfolio after concluding they don't fit the platform, adding Fiserv as a mid position instead.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-01-26",
+    "type": "email",
+    "ticker": "TIBN",
+    "title": "Titlis Update and portfolio reduction",
+    "summary": "With Titlis up ~60% since purchase, the expected return dropped from 15% to ~10%, so Sven trimmed it from 13% to 5% of the model portfolio.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-02-02",
+    "type": "email",
+    "ticker": "ACOMO",
+    "title": "Model Portfolio Acomo Increase",
+    "summary": "Sven increased ACOMO from 6.64% to ~7.7% of the model portfolio to keep ~15% cash, calling it a good business with a good yield.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-02-05",
+    "type": "email",
+    "ticker": "ADM",
+    "title": "ADM + UK stocks",
+    "summary": "Sven updated ADM after earnings, noting biofuel-regulation exuberance but needing ~$40 or lower for value; he also screened ~20 UK AIM stocks and found nothing compelling.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-02-10",
+    "type": "email",
+    "ticker": null,
+    "title": "Sven Carlin Personal",
+    "summary": "Personal monthly transaction note (more FLOW).",
+    "source": "EMAILS 2026.pdf",
+    "kind": "note"
+  },
+  {
+    "date": "2026-02-12",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "Flow Earnings + Model, Maersk and Ask Sven",
+    "summary": "FLOW reported €0.78 EPS (FY €2.98, P/E ~8.65); Sven added 160 shares to the model portfolio, arguing the volatility optionality isn't priced in, and reviewed Maersk.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-02-13",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "Flow Traders Analysis",
+    "summary": "A comprehensive Flow Traders report, including a critical AI-assisted discussion of why FLOW trades at P/E ~8 vs the S&P at ~31, concluding it's an investment-style choice.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-02-16",
+    "type": "email",
+    "ticker": "AKRBP",
+    "title": "Aker BP",
+    "summary": "Sven updated Aker BP, still finding it interesting on a high dividend yield with potential for an even higher yield in 2028.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-02-23",
+    "type": "email",
+    "ticker": "LBTYK",
+    "title": "Liberty Global Analysis",
+    "summary": "After the earnings call, Sven concludes Liberty Global looks like value at current levels, with significant upside if management executes the Ziggo/Benelux spin.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-02-25",
+    "type": "email",
+    "ticker": "JD",
+    "title": "Kuaishou and JD",
+    "summary": "Research notes on Kuaishou (a cheap AI/social bet, not for him) and JD.com (a potential value idea on the reference list since 2024); a JD deep dive is planned after the March earnings.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-03-02",
+    "type": "email",
+    "ticker": "LBTYK",
+    "title": "Liberty + Comment",
+    "summary": "Sven added Liberty Global (buying the cheaper LBTYK class) to the model portfolio as the monthly transaction, with commentary on focusing on fundamentals over predictions.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-03-03",
+    "type": "email",
+    "ticker": "FISV",
+    "title": "Diversified transactions",
+    "summary": "Diversified-portfolio transactions: Fiserv raised to 4%, Charter added, Liberty to 9%, plus HP Inc and JD.com started as 'invest then investigate' positions.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-03-05",
+    "type": "email",
+    "ticker": "GLEN",
+    "title": "Sold Glencore",
+    "summary": "Sven sold his remaining Glencore, executing his cyclical rule of selling when things look good; he'll revisit near a ~$50bn market cap.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-03-10",
+    "type": "email",
+    "ticker": "ACOMO",
+    "title": "Amsterdam Commodities + Personal",
+    "summary": "ACOMO's dividend rose from €1.28 to €1.40/share; Sven rates it a buy on a ~12% likely long-term return and added more FLOW to his personal portfolio.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-03-13",
+    "type": "email",
+    "ticker": null,
+    "title": "JD, NOMD, HP + Diversified",
+    "summary": "Analysis updates on JD.com, HP Inc and Nomad Foods in the diversified portfolio, with a note on the portfolio's educational 'check, learn, sell if it doesn't fit' purpose.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "overview"
+  },
+  {
+    "date": "2026-03-22",
+    "type": "email",
+    "ticker": "0001",
+    "title": "CK Hutchison",
+    "summary": "A quick CK Hutchison update: value partly unlocked with the stock up ~50% off lows; further upside depends on the timing of the UK energy sale, telecom/retail IPO and ports sale.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-03-23",
+    "type": "email",
+    "ticker": "BABA",
+    "title": "Stock Price Movements + Alibaba",
+    "summary": "Sven explains his focus on a-priori risk/reward positioning over short-term price prediction, and updates Alibaba, saying he can't be smart about it right now.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "macro"
+  },
+  {
+    "date": "2026-03-24",
+    "type": "email",
+    "ticker": "LXS",
+    "title": "Lanxess Update",
+    "summary": "A grim Lanxess update (Fitch downgrade, no growth, Envalior cash delayed to end-2028), tempered by the point that cyclicals often look worst near the best buying opportunities.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-03-25",
+    "type": "email",
+    "ticker": null,
+    "title": "Spring Cleanup - Model + Diversified",
+    "summary": "Sven completed yearly stock-by-stock updates and a 'spring cleaning' of both portfolios (selling ADM from the model and reshaping the diversified), outlining 2026 plans to prioritise research quality.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "overview"
+  },
+  {
+    "date": "2026-03-25",
+    "type": "overview",
+    "ticker": null,
+    "title": "Old Diversified Research Platform Portfolio (€2k)",
+    "summary": "The €2k DEGIRO educational portfolio document: rationale, holdings as of 25 March 2026, and the full 20-transaction history since the 4 April 2024 launch.",
+    "source": "6 Diversified Research Platform Portfolio For Investment Ideas.pdf"
+  },
+  {
+    "date": "2026-04-01",
+    "type": "email",
+    "ticker": "LBTYK",
+    "title": "Wilmar out, more LBTYK",
+    "summary": "Sven sold Wilmar from the model portfolio after two corruption scandals and bought 50 more LBTYK at $11.695 with the monthly €250, planning to always buy the cheaper Liberty class.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-04-07",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "Sven Monthly & Contemplations on FLOW",
+    "summary": "Sven discusses thinking in ranges (using FLOW as the example), adds more FLOW to his personal portfolio, and reflects on Munger's idea of quality work compounding.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "macro"
+  },
+  {
+    "date": "2026-04-20",
+    "type": "email",
+    "ticker": null,
+    "title": "Diversified Portfolio Upgrade",
+    "summary": "Sven upgraded the diversified portfolio to real money and made the four launch transactions as promised.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-04-24",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "FLOW Q1 2026 Update",
+    "summary": "FLOW reported business-as-usual profits while investing in AI and tokenization; ACOMO's trading update showed a ~1% FX-adjusted revenue decline, in line with expectations.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-05-01",
+    "type": "email",
+    "ticker": "CHTR",
+    "title": "CHTR",
+    "summary": "A Charter Communications update, framing it as an asymmetric value/bet opportunity.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-05-05",
+    "type": "email",
+    "ticker": "LBTYK",
+    "title": "Model Portfolio 8 Years + Liberty",
+    "summary": "Sven updated Liberty's Q1 and added it to the model portfolio; he marks the platform's 8th year with the model at 15.6%/yr and flags the late-2027 Ziggo spin as a catalyst.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-05-11",
+    "type": "email",
+    "ticker": "AKRBP",
+    "title": "Aker out of model",
+    "summary": "Sven sold Aker BP from the model portfolio after a ~50% gain; as a pure-cyclical investor he takes profits when the stock is no longer cheap.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-05-13",
+    "type": "email",
+    "ticker": "JD",
+    "title": "JD.com, Stock by Stock Update & Biggest Bubble In History!",
+    "summary": "Sven added JD.com to the diversified portfolio (3% starter) alongside a stock-by-stock update, arguing we're in one of the biggest financial bubbles in history.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-05-18",
+    "type": "email",
+    "ticker": null,
+    "title": "CK out + Strategic Perspective",
+    "summary": "Sven sold CK Hutchison from the model portfolio, marking exactly 8 years (since 15 May 2018) at a 16.4%/yr return, and opened a forum to discuss strategic portfolio positioning.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-05-18",
+    "type": "email",
+    "ticker": "TIBN",
+    "title": "Diversified Portfolio Transaction, Update Old + CHTR",
+    "summary": "Sven added Titlis (4%) to the diversified portfolio and did a stock-by-stock update of the old €2k portfolio; the diversified now holds 6 positions (~70% cash), the model 5 (~17% cash).",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-05-18",
+    "type": "analysis",
+    "ticker": null,
+    "title": "Great Question on Portfolios (Q&A)",
+    "summary": "A subscriber Q&A clarifying how the personal, model and diversified portfolios relate — the opportunistic personal strategy, the model as platform-representative, and Sven's 'huge bubble' market view.",
+    "source": "7 Great question on portfolios here.pdf"
+  },
+  {
+    "date": "2026-05-18",
+    "type": "update",
+    "ticker": null,
+    "title": "Final Update on Old Diversified Educational Portfolio (liquidated)",
+    "summary": "A position-by-position post-mortem of the €2k educational portfolio before liquidation, with conclusions on each holding and transition notes to the new €100k diversified portfolio.",
+    "source": "Final Update On Old Diversified Educational Portfolio.pdf"
+  },
+  {
+    "date": "2026-05-22",
+    "type": "email",
+    "ticker": "FISV",
+    "title": "Fiserv",
+    "summary": "Reviewing Fiserv again, Sven finds few ways to lose money long-term and opens a 3% diversified position, viewing it as a basket of risk/reward situations.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-05-27",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "FLOW downgraded from ING",
+    "summary": "ING issued a sell rating on FLOW (target cut €29→€24) citing capital strategy and market-share loss; Sven disagreed (P/E ~9, 20% ROE) and transferred €10k to buy more on the dip.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "update"
+  },
+  {
+    "date": "2026-06-01",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "Discussion + Model Transaction",
+    "summary": "Sven shared his view on the state of investing and added FLOW and ACOMO to the model portfolio after market volatility offered discounts.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-06-04",
+    "type": "email",
+    "ticker": null,
+    "title": "PDD & MELI Analysis",
+    "summary": "Short overviews of Pinduoduo (kept on the reference list given fierce competition) and MercadoLibre (added to the covered-stocks list).",
+    "source": "EMAILS 2026.pdf",
+    "kind": "analysis"
+  },
+  {
+    "date": "2026-06-10",
+    "type": "email",
+    "ticker": null,
+    "title": "Personal trade",
+    "summary": "Personal trade with disclosure (the switch to the Interactive Brokers personal account).",
+    "source": "EMAILS 2026.pdf",
+    "kind": "note"
+  },
+  {
+    "date": "2026-06-10",
+    "type": "overview",
+    "ticker": "FLOW",
+    "title": "Sven Carlin Investing — Personal Portfolio Disclosure",
+    "summary": "Sven's personal portfolio disclosure: a full transaction log from January 2023 to June 2026, dominated by Flow Traders, including the June 2026 switch from the Saxo company account to a personal Interactive Brokers account.",
+    "source": "4 Sven Carlin Investing.pdf"
+  },
+  {
+    "date": "2026-06-16",
+    "type": "email",
+    "ticker": "FISV",
+    "title": "Fiserv, Microsoft + Diversified Strategy",
+    "summary": "Fiserv's CEO announced a departure (stock -10%), which Sven sees as an asymmetric bet to follow; he also judged Microsoft's shift to capital-intensive hardware too risky for the diversified portfolio.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "macro"
+  },
+  {
+    "date": "2026-06-23",
+    "type": "email",
+    "ticker": "FLOW",
+    "title": "Quadrant Update + FLOW TRADERS",
+    "summary": "A covered-stocks/quadrant update (Alibaba down, First Pacific yield >5%, MELI interesting) plus a FLOW note: 2022-style targets missed but equity/share compounding ~13%/yr with a €2.2 dividend.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "overview"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "email",
+    "ticker": "1999",
+    "title": "Have to Add Man Wah to Diversified",
+    "summary": "Sven opened a 2% starter position in Man Wah (HK:1999) after decade-low prices, viewing it as a temporary downturn for a Chinese long-term growth business, similar to Nine Dragons.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "overview",
+    "ticker": null,
+    "title": "Diversified Portfolio Upgrade 2026 (€100k)",
+    "summary": "Full write-up of the new €100k skin-in-the-game diversified portfolio: strategy, holdings as of 7 July 2026, per-position rationale with valuation models, and transaction history since the 20 April 2026 launch.",
+    "source": "1 Diversified Portfolio Upgrade 2026.pdf"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "email",
+    "ticker": "ACOMO",
+    "title": "Adding Acomo to the Model",
+    "summary": "With the monthly €250 plus a €126 China Mobile dividend and €2 lending income, Sven bought 15 more ACOMO shares for the model portfolio.",
+    "source": "EMAILS 2026.pdf",
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "overview",
+    "ticker": null,
+    "title": "Model Portfolio 2026 — Strategy, History, Plan",
+    "summary": "The official Model Portfolio document: strategy, 8-year history (May 2018 start, €5k + €250/month), all 2026 transactions and dated snapshots; performance ≈16%/yr.",
+    "source": "5 MODEL PORTFOLIO RESEARCH PLATFORM 25k 250 monthly.pdf"
+  }
+]

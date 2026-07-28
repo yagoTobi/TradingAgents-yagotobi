@@ -1,0 +1,71 @@
+{
+  "ticker": "HPQ",
+  "name": "HP Inc.",
+  "exchange": "NYSE",
+  "country": "US",
+  "sector": "Hardware",
+  "currency": "USD",
+  "lynchType": "Cycle",
+  "story": {
+    "what": "The PC-and-printer maker that split from Hewlett-Packard Enterprise in 2015. Laptops and desktops are about 71% of sales; the shrinking-but-lucrative printing business throws off most of the profit.",
+    "why": "Very cheap at about 7 times earnings, a ~6.4% dividend and a ~15% free-cash-flow yield - and management hands back 100% of that cash through dividends and buybacks.",
+    "catch": "A memory-chip shortage is squeezing PC profits, printing keeps slowly declining, and the company has no permanent CEO. Sven holds it small as a Ben-Graham-style value bet."
+  },
+  "ratingCurrent": "Hold - deep-value, keep in diversified & watch",
+  "ratingHistory": [
+    {
+      "date": "2026-03-11",
+      "rating": "Benjamin Graham value play - keep the position, follow and watch",
+      "source": "HP Inc NYSE.pdf"
+    },
+    {
+      "date": "2026-05-11",
+      "rating": "'A bit higher, but ok. Still the same holds… I'll see whether I wish to include this. When I'll do a generalized overview.' (considering for the upgraded diversified)",
+      "source": "1 Stock By Stock Overview May 2026.pdf"
+    }
+  ],
+  "priceAtAnalysis": {
+    "value": 18.8,
+    "date": "2026-03-11"
+  },
+  "keyStats": {
+    "pe": 7,
+    "divYieldPct": 6.39,
+    "marketCap": "$18B",
+    "fcfYieldPct": 15
+  },
+  "valuation": null,
+  "risks": [
+    {
+      "title": "Memory-chip cost spike",
+      "plain": "DRAM/NAND prices are doubling as chipmakers favour AI servers, squeezing PC margins HP may not be able to pass on."
+    },
+    {
+      "title": "Printing decline",
+      "plain": "The high-margin printing business that funds the dividend keeps shrinking a few percent every year."
+    },
+    {
+      "title": "No permanent CEO",
+      "plain": "The long-time CEO left for PayPal; markets treat a leaderless company warily until a successor is named."
+    },
+    {
+      "title": "Cyclical demand",
+      "plain": "PC demand rises and falls with the economy; a downturn would hit volumes and cash flow."
+    }
+  ],
+  "verdictQuote": "a lot of things have to go wrong for a 15% FCF yield not to make money. So, I'll keep the position in the diversified portfolio, follow, watch and keep learning.",
+  "portfolioMembership": [
+    {
+      "portfolio": "diversified",
+      "weightPct": null,
+      "status": "active"
+    }
+  ],
+  "sources": [
+    {
+      "file": "3-analyses/HP Inc NYSE.pdf",
+      "date": "2026-03-11",
+      "kind": "analysis"
+    }
+  ]
+}
