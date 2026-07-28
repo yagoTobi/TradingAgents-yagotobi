@@ -20,6 +20,14 @@ beforeEach(() => {
       dispatchEvent: vi.fn(),
     })),
   })
+  // recharts ResponsiveContainer needs ResizeObserver
+  if (!window.ResizeObserver) {
+    window.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  }
 })
 
 afterEach(() => {
@@ -90,6 +98,8 @@ const STOCK_DETAIL_RESPONSE = {
   writeup: null,
 }
 
+// Two snapshots so the value-over-time line chart renders (needs ≥ 2 points).
+// Latest snapshot has positions with valueEUR so the holdings donut renders.
 const PORTFOLIOS_RESPONSE = {
   items: [
     {
@@ -102,9 +112,21 @@ const PORTFOLIOS_RESPONSE = {
       performanceNote: '16%/yr over 8 years',
       snapshots: [
         {
+          date: '2026-01-05',
+          totalValueEUR: 51518.2,
+          positions: [
+            { ticker: 'FLOW', name: 'Flow Traders', valueEUR: 21176.1, weightPct: 41.1 },
+          ],
+          cashEUR: 2375.63,
+          cashWeightPct: 4.61,
+        },
+        {
           date: '2026-07-10',
           totalValueEUR: 54974.15,
-          positions: [{ ticker: 'FLOW', name: 'Flow Traders', weightPct: 52 }],
+          positions: [
+            { ticker: 'FLOW', name: 'Flow Traders', valueEUR: 28773.92, weightPct: 52.34 },
+            { ticker: 'ACOMO', name: 'Amsterdam Commodities', valueEUR: 8203.15, weightPct: 14.92 },
+          ],
           cashEUR: 4039.55,
           cashWeightPct: 7.35,
         },
@@ -236,6 +258,17 @@ describe('SvenCarlinPage', () => {
       await waitFor(() => expect(screen.getByText('0.75')).toBeInTheDocument())
     })
 
+    it('renders the ratio chart above the table when items have ratios', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      await waitFor(() =>
+        expect(screen.getByTestId('coverage-ratio-chart')).toBeInTheDocument(),
+      )
+      // Chart should appear inside the coverage-table wrapper
+      const wrapper = screen.getByTestId('coverage-table')
+      expect(wrapper.contains(screen.getByTestId('coverage-ratio-chart'))).toBe(true)
+    })
+
     it('shows empty state when coverage returns no items', async () => {
       vi.stubGlobal(
         'fetch',
@@ -333,6 +366,93 @@ describe('SvenCarlinPage', () => {
         expect(screen.getByText(/54,974|54974/)).toBeInTheDocument(),
       )
     })
+
+    it('renders holdings chart when latest snapshot has positions with valueEUR', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('holdings-chart')).toBeInTheDocument(),
+      )
+    })
+
+    it('renders value-over-time chart when portfolio has 2+ snapshots', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('value-history-chart')).toBeInTheDocument(),
+      )
+    })
+
+    it('does not render holdings chart when positions have no valueEUR', async () => {
+      const noValueResponse = {
+        items: [
+          {
+            id: 'demo',
+            name: 'Demo Portfolio',
+            snapshots: [
+              {
+                date: '2026-07-10',
+                totalValueEUR: 10000,
+                // positions omit valueEUR intentionally
+                positions: [{ ticker: 'XYZ', name: 'XYZ Corp', weightPct: 100 }],
+              },
+            ],
+            transactions: [],
+          },
+        ],
+        total: 1,
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          if (String(url).includes('/api/sven-carlin/portfolios')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => noValueResponse })
+          }
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+        }),
+      )
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+
+      await waitFor(() => expect(screen.getByTestId('portfolios-grid')).toBeInTheDocument())
+      expect(screen.queryByTestId('holdings-chart')).not.toBeInTheDocument()
+    })
+
+    it('does not render value-over-time chart with only 1 snapshot', async () => {
+      const oneSnapResponse = {
+        items: [
+          {
+            id: 'demo',
+            name: 'Demo Portfolio',
+            snapshots: [
+              { date: '2026-07-10', totalValueEUR: 10000, positions: [], cashEUR: 10000 },
+            ],
+            transactions: [],
+          },
+        ],
+        total: 1,
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          if (String(url).includes('/api/sven-carlin/portfolios')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => oneSnapResponse })
+          }
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+        }),
+      )
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+
+      await waitFor(() => expect(screen.getByTestId('portfolios-grid')).toBeInTheDocument())
+      expect(screen.queryByTestId('value-history-chart')).not.toBeInTheDocument()
+    })
   })
 
   // ── (e) Timeline tab ───────────────────────────────────────────────────────
@@ -407,6 +527,38 @@ describe('SvenCarlinPage', () => {
           screen.getByText(/Risk is first and foremost a function of price paid/i),
         ).toBeInTheDocument(),
       )
+    })
+
+    it('renders quadrant scatter when points exist', async () => {
+      vi.stubGlobal('fetch', makeDefaultFetch())
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('quadrant-scatter')).toBeInTheDocument(),
+      )
+    })
+
+    it('does not render quadrant scatter when points array is empty', async () => {
+      const noPointsResponse = {
+        ...PHILOSOPHY_RESPONSE,
+        quadrant: { points: [] },
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          if (String(url).includes('/api/sven-carlin/philosophy')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => noPointsResponse })
+          }
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+        }),
+      )
+      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
+
+      await waitFor(() => expect(screen.getByTestId('philosophy-content')).toBeInTheDocument())
+      expect(screen.queryByTestId('quadrant-scatter')).not.toBeInTheDocument()
     })
   })
 })

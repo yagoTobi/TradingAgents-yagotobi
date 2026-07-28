@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  ReferenceLine, Cell, LabelList,
+} from 'recharts'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
+import { useChartColors } from '../../hooks/useChartColors'
 import type { CoverageRow } from './svenCarlinTypes'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -49,6 +54,86 @@ const columns: TableColumn<CoverageRow>[] = [
   { key: 'comment', header: 'Comment', width: proportional(3) },
 ]
 
+interface ChartRow {
+  ticker: string
+  ratio: number
+}
+
+function CoverageRatioChart({ items }: { items: CoverageRow[] }) {
+  const chartColors = useChartColors()
+
+  const chartData: ChartRow[] = items
+    .filter((row): row is CoverageRow & { ratio: number } => row.ratio != null)
+    .sort((a, b) => a.ratio - b.ratio)
+    .map((row) => ({ ticker: row.ticker, ratio: row.ratio }))
+
+  if (chartData.length === 0) return null
+
+  const chartHeight = chartData.length * 26 + 48
+
+  return (
+    <div data-testid="coverage-ratio-chart" className="mb-8">
+      <p className="text-xs text-muted uppercase tracking-wider mb-3">
+        Price / Intrinsic Value · green = undervalued (ratio &lt; 1) · dashed line = fair value
+      </p>
+      <ResponsiveContainer width="100%" height={chartHeight}>
+        <BarChart
+          layout="vertical"
+          data={chartData}
+          margin={{ top: 0, right: 72, bottom: 0, left: 0 }}
+        >
+          <XAxis
+            type="number"
+            tick={{ fill: chartColors.axisTick, fontSize: 10 }}
+            tickLine={false}
+            axisLine={false}
+            domain={[0, 'auto']}
+          />
+          <YAxis
+            type="category"
+            dataKey="ticker"
+            tick={{ fill: chartColors.axisTick, fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+            width={62}
+          />
+          <Tooltip
+            formatter={(value: number) => [`${value.toFixed(2)}x`, 'Ratio']}
+            contentStyle={{
+              backgroundColor: chartColors.tooltipBackground,
+              border: `1px solid ${chartColors.tooltipBorder}`,
+              borderRadius: '6px',
+              color: chartColors.tooltipText,
+              fontSize: '12px',
+            }}
+          />
+          <ReferenceLine
+            x={1}
+            stroke={chartColors.referenceLine}
+            strokeDasharray="4 2"
+          />
+          <Bar dataKey="ratio" radius={[0, 2, 2, 0]} isAnimationActive={false}>
+            <LabelList
+              dataKey="ratio"
+              position="right"
+              formatter={(v: unknown) =>
+                typeof v === 'number' ? `${v.toFixed(2)}x` : ''
+              }
+              style={{ fill: chartColors.axisTick, fontSize: 10 }}
+            />
+            {chartData.map((entry) => (
+              <Cell
+                key={entry.ticker}
+                fill={entry.ratio < 1 ? chartColors.positive : chartColors.warning}
+              />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
 export function SvenCarlinCoverage() {
   const [items, setItems] = useState<CoverageRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -91,6 +176,7 @@ export function SvenCarlinCoverage() {
 
   return (
     <div data-testid="coverage-table">
+      <CoverageRatioChart items={items} />
       <Table
         data={items}
         columns={columns}
