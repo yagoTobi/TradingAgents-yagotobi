@@ -26,6 +26,7 @@ import time
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, field_validator
 
+from tradingagents.dataflows.utils import safe_ticker_component
 from tradingagents.storage import ledger_store
 from tradingagents.storage.artifacts import is_cloud_mode
 
@@ -103,6 +104,10 @@ class _WatchlistCreate(BaseModel):
         v = (v or "").strip().upper()
         if not v:
             raise ValueError("symbol must not be empty")
+        try:
+            safe_ticker_component(v, max_len=32)
+        except ValueError as exc:
+            raise ValueError(f"symbol contains disallowed characters: {exc}") from exc
         return v
 
     @field_validator("isin")
@@ -110,7 +115,14 @@ class _WatchlistCreate(BaseModel):
     def _v_isin(cls, v: str | None) -> str | None:
         if v is None:
             return None
-        return v.strip().upper() or None
+        v = v.strip().upper()
+        if not v:
+            return None
+        try:
+            safe_ticker_component(v, max_len=32)
+        except ValueError as exc:
+            raise ValueError(f"isin contains disallowed characters: {exc}") from exc
+        return v
 
     @field_validator("thesis_note")
     @classmethod

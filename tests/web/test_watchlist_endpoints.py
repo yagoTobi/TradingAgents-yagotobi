@@ -119,6 +119,16 @@ def test_create_empty_symbol_422(db_client):
     assert resp.status_code == 422
 
 
+def test_create_path_traversal_symbol_422(db_client):
+    resp = _create(db_client, symbol="../../etc/passwd")
+    assert resp.status_code == 422
+
+
+def test_create_path_traversal_isin_422(db_client):
+    resp = _create(db_client, isin="../../etc/passwd")
+    assert resp.status_code == 422
+
+
 def test_create_empty_thesis_422(db_client):
     resp = _create(db_client, thesis_note="   ")
     assert resp.status_code == 422
