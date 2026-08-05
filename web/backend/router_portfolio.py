@@ -22,7 +22,13 @@ from pydantic import BaseModel
 
 from tradingagents.storage import ledger_store
 
+from tradingagents.storage.artifacts import is_cloud_mode
+
 from .portfolio import build_portfolio_payload, fetch_price_history, resolve_account_web
+from .portfolio_closed_positions import (
+    build_closed_positions_payload,
+    empty_closed_positions_payload,
+)
 from .portfolio_instrument_transactions import (
     empty_instrument_transactions,
     fetch_instrument_transactions,
@@ -331,6 +337,34 @@ async def delete_portfolio_subcategory(subcategory_id: int, request: Request):
     if result == "nodelete":
         raise HTTPException(status_code=400, detail="This subcategory cannot be deleted")
     return {"ok": True}
+
+
+# ── Closed positions (T27) ───────────────────────────────────────────────────
+
+
+@router.get("/portfolio/closed-positions")
+async def get_closed_positions(request: Request, account_id: Optional[str] = None):
+    """Closed-position history (FIFO, management view). Local-only — 200 {available:false} in cloud."""
+    if is_cloud_mode():
+        return JSONResponse(
+            status_code=200, content={"available": False, "reason": "local-only"}
+        )
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+    resolved = resolve_account_web(account_id)
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(executor, build_closed_positions_payload, resolved),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        logger.warning("closed-positions fetch timed out")
+        return JSONResponse(
+            status_code=503, content={"detail": "closed-positions fetch timed out"}
+        )
+    except Exception as e:
+        logger.warning("closed-positions fetch error: %s", e)
+        return empty_closed_positions_payload()
 
 
 # ── Instrument transaction history (T24) ─────────────────────────────────────
