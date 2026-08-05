@@ -55,7 +55,7 @@ export default function RecommendationCard({ card }: Props) {
         {hasLevels && (
           <VStack gap={2}>
             <div className="text-xs uppercase tracking-widest text-muted">Price levels</div>
-            <PriceLevelBar levels={card.price_levels} target={card.price_target} />
+            <PriceLevelBar levels={card.price_levels} target={card.price_target} ticker={card.ticker} tradeDate={card.trade_date} />
           </VStack>
         )}
         {hasTranches && <RecommendationTranches tranches={card.tranches!} />}
