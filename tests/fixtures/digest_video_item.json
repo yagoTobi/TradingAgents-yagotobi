@@ -1,0 +1,44 @@
+{
+  "video_id": "vid-contract",
+  "channel_id": "channel-sven",
+  "channel_name": "Sven Carlin Research",
+  "lang": "en",
+  "title": "US Debt Spiral and Value Investing",
+  "published_at": "2026-07-17T10:00:00+00:00",
+  "url": "https://www.youtube.com/watch?v=vid-contract",
+  "transcript_status": "ok",
+  "fetched_at": "2026-07-17T12:00:00+00:00",
+  "report": {
+    "summary": "US debt spiral summary",
+    "bullets": {
+      "status": "ok",
+      "partial": false,
+      "bullets": [
+        "US interest payments on debt exceed $1 trillion",
+        "25% of government spending is financed by new debt",
+        "Total US debt approaching $40 trillion at ~4% interest"
+      ]
+    },
+    "overall_stance": "bearish",
+    "summary_model": "gpt-test",
+    "summary_provider": "stub",
+    "summary_cost_usd": 0.02,
+    "cost_estimated": false,
+    "summarized_at": "2026-07-17T13:00:00+00:00"
+  },
+  "tickers": [
+    {
+      "ticker": "TLT",
+      "ticker_unverified": false,
+      "stance": "bearish",
+      "held": true,
+      "matched_symbol": "TLT",
+      "cross_ref_status": "ok"
+    }
+  ],
+  "wallet_relevant": true,
+  "freshness": {
+    "fetched_at": "2026-07-17T12:00:00+00:00",
+    "summarized_at": "2026-07-17T13:00:00+00:00"
+  }
+}
