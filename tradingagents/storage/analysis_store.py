@@ -517,6 +517,33 @@ def get_run_by_key(
     return dict(row) if row else None
 
 
+def get_run_by_job_id(conn: sqlite3.Connection, job_id: str) -> Optional[dict]:
+    """Resolve the most recent run for an in-memory ``job_id``.
+
+    The web layer keys its HTTP routes on the ``job_id`` (the per-process
+    JobManager handle), while this table's PK is the storage ``run_id``. When a
+    job is absent from memory — a restarted backend or a cross-replica miss —
+    the routers fall back to this lookup on the ``job_id`` column. One job maps
+    to one run row; ``ORDER BY`` keeps the result deterministic even if a
+    ``job_id`` were ever reused.
+    """
+    row = conn.execute(
+        """
+        SELECT a.*,
+               o.return_pct, o.alpha_vs_market, o.alpha_vs_sector,
+               o.was_correct, o.horizon_days AS outcome_horizon_days,
+               o.entry_price, o.exit_price, o.evaluated_at
+          FROM analyses a
+          LEFT JOIN outcomes o ON o.run_id = a.run_id
+         WHERE a.job_id = ?
+         ORDER BY a.started_at DESC
+         LIMIT 1
+        """,
+        (job_id,),
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def runs_needing_outcomes(
     conn: sqlite3.Connection,
     *,

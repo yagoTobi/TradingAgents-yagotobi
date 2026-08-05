@@ -78,6 +78,8 @@ class AnalysisStoreBackend(Protocol):
 
     def get_run_by_key(self, ticker: str, trade_date: str) -> Optional[dict]: ...
 
+    def get_run_by_job_id(self, job_id: str) -> Optional[dict]: ...
+
     def list_runs(
         self,
         *,

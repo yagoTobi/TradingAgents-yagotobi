@@ -129,6 +129,10 @@ class SqliteAnalysisStore:
         with _legacy.open_db() as conn:
             return _legacy.get_run_by_key(conn, ticker, trade_date)
 
+    def get_run_by_job_id(self, job_id: str) -> Optional[dict]:
+        with _legacy.open_db() as conn:
+            return _legacy.get_run_by_job_id(conn, job_id)
+
     def list_runs(
         self,
         *,

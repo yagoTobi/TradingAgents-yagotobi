@@ -233,6 +233,23 @@ class DynamoAnalysisStore:
         items = resp.get("Items") or []
         return _from_dynamo(items[0]) if items else None
 
+    def get_run_by_job_id(self, job_id: str) -> Optional[dict]:
+        # No GSI on job_id; a filtered scan is fine on this rare fallback path
+        # (backend restart / cross-replica miss), mirroring reconcile_orphaned_runs.
+        items: list[dict] = []
+        scan_kwargs: dict = {"FilterExpression": Attr("job_id").eq(job_id)}
+        while True:
+            resp = self._table.scan(**scan_kwargs)
+            items.extend(resp.get("Items", []))
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+            scan_kwargs["ExclusiveStartKey"] = lek
+        if not items:
+            return None
+        items.sort(key=lambda r: r.get("started_at") or 0, reverse=True)
+        return _from_dynamo(items[0])
+
     def list_runs(
         self,
         *,

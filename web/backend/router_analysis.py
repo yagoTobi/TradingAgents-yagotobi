@@ -5,11 +5,51 @@ import json
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
+from tradingagents.storage.store import get_store
+
 from .models import AnalysisRequest, AnalysisResponse, JobStatus
 from .job_manager import job_manager
 from .analysis_worker import run_analysis_worker
 
 router = APIRouter()
+
+_TERMINAL_STATUSES = frozenset({"completed", "error", "interrupted", "cancelled"})
+
+_SSE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "X-Accel-Buffering": "no",
+}
+
+
+def _parse_progress(row: dict | None) -> dict | None:
+    if not row:
+        return None
+    raw = row.get("progress_json")
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _terminal_sse_event(row: dict) -> dict | None:
+    status = (row.get("status") or "").lower()
+    if status not in _TERMINAL_STATUSES:
+        return None
+    snap = _parse_progress(row) or {}
+    if status == "completed":
+        decision = snap.get("decision") or row.get("rating_raw")
+        return {"type": "analysis_complete", "payload": {"decision": decision}}
+    # cancelled/interrupted/error share the frontend's single terminal 'error'
+    # transition (the worker itself emits 'error' on cancel) -- no new SSE type.
+    if status == "cancelled":
+        message = "Analysis cancelled by user"
+    elif status == "interrupted":
+        message = "Analysis was interrupted before it finished"
+    else:
+        message = snap.get("errorMessage") or "Analysis failed"
+    return {"type": "error", "payload": {"message": message}}
 
 
 @router.post("/analysis", response_model=AnalysisResponse)
@@ -30,6 +70,35 @@ async def cancel_analysis(job_id: str):
     return {"job_id": job_id, "status": "cancelling"}
 
 
+@router.get("/analysis/{job_id}/progress")
+async def analysis_progress(job_id: str):
+    store = get_store()
+    job = job_manager.get_job(job_id)
+    # When this replica owns the job its in-memory status is authoritative; the
+    # worker mirrors the running snapshot to the DB (throttled), so the freshest
+    # snapshot lives on the row keyed by the job's run_id.
+    if job is not None:
+        row = store.get_run(job.run_id) if job.run_id else None
+        return {
+            "job_id": job_id,
+            "status": job.status,
+            "snapshot": _parse_progress(row),
+            "progress_updated_at": row.get("progress_updated_at") if row else None,
+        }
+
+    # Absent from memory (backend restart / cross-replica miss): the DB row is
+    # authoritative, resolved by its job_id column.
+    row = store.get_run_by_job_id(job_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return {
+        "job_id": job_id,
+        "status": row.get("status"),
+        "snapshot": _parse_progress(row),
+        "progress_updated_at": row.get("progress_updated_at"),
+    }
+
+
 @router.get("/analysis/{job_id}/stream")
 async def stream_analysis(job_id: str):
     # Cloud deploy: JobManager is per-replica in-memory. Browser must hit the
@@ -38,7 +107,24 @@ async def stream_analysis(job_id: str):
     # /api/* via the api-no-cache cache policy.
     job = job_manager.get_job(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
+        # Not owned by this replica (restart / cross-replica miss). Consult the
+        # DB before 404-ing: a terminal run replays as one SSE event + stream_end
+        # so a late-joining browser rehydrates via /progress instead of erroring.
+        row = get_store().get_run_by_job_id(job_id)
+        if not row:
+            raise HTTPException(status_code=404, detail="Job not found")
+        terminal = _terminal_sse_event(row)
+
+        async def replay_generator():
+            if terminal is not None:
+                yield f"data: {json.dumps(terminal)}\n\n"
+            yield f"data: {json.dumps({'type': 'stream_end', 'payload': {}})}\n\n"
+
+        return StreamingResponse(
+            replay_generator(),
+            media_type="text/event-stream",
+            headers=_SSE_HEADERS,
+        )
 
     async def event_generator():
         keepalive_interval = 15
@@ -57,8 +143,5 @@ async def stream_analysis(job_id: str):
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-        },
+        headers=_SSE_HEADERS,
     )
