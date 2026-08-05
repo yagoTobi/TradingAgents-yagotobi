@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Optional
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 _SCHEMA_SQL = """
@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS analyses (
   state_log_path      TEXT,
   reports_dir         TEXT,
   pretty_report_dir   TEXT,
-  state_summary_json  TEXT
+  state_summary_json  TEXT,
+  progress_json       TEXT,
+  progress_updated_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_ticker          ON analyses(ticker);
 CREATE INDEX IF NOT EXISTS idx_analyses_trade_date      ON analyses(trade_date);
@@ -150,6 +152,17 @@ def _init_schema(conn: sqlite3.Connection) -> None:
         # Older DBs were created before cost_usd existed; add it idempotently.
         try:
             conn.execute("ALTER TABLE analyses ADD COLUMN cost_usd REAL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass  # column already present (fresh install via _SCHEMA_SQL above)
+    if current < 3:
+        # v2 DBs predate the in-flight progress snapshot columns; add them
+        # idempotently (fresh installs already have them via _SCHEMA_SQL above).
+        try:
+            conn.execute("ALTER TABLE analyses ADD COLUMN progress_json TEXT")
+        except sqlite3.OperationalError:
+            pass  # column already present (fresh install via _SCHEMA_SQL above)
+        try:
+            conn.execute("ALTER TABLE analyses ADD COLUMN progress_updated_at INTEGER")
         except sqlite3.OperationalError:
             pass  # column already present (fresh install via _SCHEMA_SQL above)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
