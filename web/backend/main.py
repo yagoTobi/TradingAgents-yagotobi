@@ -21,6 +21,7 @@ from .router_jobs import router as jobs_router
 from .router_portfolio import router as portfolio_router
 from .router_reports import router as reports_router
 from .router_sven_carlin import router as sven_carlin_router
+from .router_watchlist import router as watchlist_router
 
 executor = ThreadPoolExecutor(max_workers=3)
 # Dedicated pool: portfolio fetches must not queue behind long analysis graphs.
@@ -71,6 +72,7 @@ app.include_router(digest_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 app.include_router(portfolio_router, prefix="/api")
 app.include_router(sven_carlin_router, prefix="/api")
+app.include_router(watchlist_router, prefix="/api")
 
 
 @app.get("/api/health")

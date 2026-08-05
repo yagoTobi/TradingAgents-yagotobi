@@ -48,7 +48,18 @@ def make_instrument_key(isin: Optional[str], symbol: str) -> str:
     return f"SYM:{symbol}"
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+
+# Watchlist column bounds — kept in Python so the API layer and the DB CHECK
+# constraints agree on the same values (mirrors news_store's closed-value-set
+# convention). Keep in sync with the CHECK clauses in the ``watchlist`` DDL below.
+MAX_THESIS_NOTE_LEN = 2000
+WATCHLIST_TRIGGER_DIRECTIONS = ("above", "below")
+
+# Sentinel distinguishing "field omitted" from "field explicitly set to NULL" in
+# partial updates, so a nullable column (trigger_price, trigger_direction,
+# archived_at) can be *cleared* to NULL without conflating that with "leave as-is".
+_UNSET: object = object()
 
 
 _SCHEMA_SQL = """
@@ -214,6 +225,23 @@ CREATE TABLE IF NOT EXISTS instrument_subcategory (
     updated_at      REAL    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_instrument_subcategory_subcat ON instrument_subcategory(subcategory_id);
+
+CREATE TABLE IF NOT EXISTS watchlist (
+    watchlist_id       INTEGER PRIMARY KEY,
+    instrument_key     TEXT    NOT NULL,
+    symbol             TEXT    NOT NULL,
+    isin               TEXT,
+    subcategory_id     INTEGER NOT NULL REFERENCES portfolio_subcategory(id) ON DELETE CASCADE,
+    thesis_note        TEXT    NOT NULL DEFAULT '' CHECK(length(thesis_note) <= 2000),
+    trigger_price      REAL,
+    trigger_direction  TEXT    CHECK(trigger_direction IS NULL OR trigger_direction IN ('above','below')),
+    created_at         REAL    NOT NULL,
+    updated_at         REAL    NOT NULL,
+    archived_at        REAL,
+    UNIQUE(instrument_key, subcategory_id)
+);
+CREATE INDEX IF NOT EXISTS idx_watchlist_subcat     ON watchlist(subcategory_id);
+CREATE INDEX IF NOT EXISTS idx_watchlist_instrument ON watchlist(instrument_key);
 """
 
 
@@ -811,6 +839,126 @@ def set_instrument_subcategory(
         "subcategory_id = excluded.subcategory_id, source = excluded.source, updated_at = excluded.updated_at",
         (instrument_key, subcategory_id, source, time.time()),
     )
+
+
+# ---------- watchlist (stored watch intents; D14 trigger evaluation is out of scope) ----------
+
+
+def create_watchlist_entry(
+    conn: sqlite3.Connection,
+    *,
+    instrument_key: str,
+    symbol: str,
+    isin: Optional[str] = None,
+    subcategory_id: Optional[int] = None,
+    thesis_note: str = "",
+    trigger_price: Optional[float] = None,
+    trigger_direction: Optional[str] = None,
+) -> dict:
+    """Insert a watchlist row and return it.
+
+    When ``subcategory_id`` is None it resolves to the real 'Unassigned' bucket
+    id (never a NULL). This is the non-null sentinel the ``UNIQUE(instrument_key,
+    subcategory_id)`` key relies on: SQLite treats NULLs as distinct in UNIQUE
+    keys, so storing NULL would silently defeat dedup. Using the concrete
+    Unassigned id keeps both the FK and the dedup key well-defined — the same
+    instrument in two *different* buckets is allowed; the same instrument twice
+    in the *same* bucket raises ``sqlite3.IntegrityError``.
+    """
+    now = time.time()
+    if subcategory_id is None:
+        subcategory_id = get_unassigned_id(conn)
+    cur = conn.execute(
+        "INSERT INTO watchlist("
+        "instrument_key, symbol, isin, subcategory_id, thesis_note, "
+        "trigger_price, trigger_direction, created_at, updated_at"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            instrument_key, symbol, isin, subcategory_id, thesis_note,
+            trigger_price, trigger_direction, now, now,
+        ),
+    )
+    return get_watchlist_entry(conn, cur.lastrowid)  # type: ignore[return-value]
+
+
+def get_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> Optional[dict]:
+    row = conn.execute(
+        "SELECT * FROM watchlist WHERE watchlist_id = ?", (watchlist_id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def list_watchlist(
+    conn: sqlite3.Connection,
+    *,
+    subcategory_id: Optional[int] = None,
+    include_archived: bool = False,
+) -> list[dict]:
+    """Return watchlist rows, newest first. Active-only unless ``include_archived``."""
+    where: list[str] = []
+    params: list = []
+    if subcategory_id is not None:
+        where.append("subcategory_id = ?")
+        params.append(subcategory_id)
+    if not include_archived:
+        where.append("archived_at IS NULL")
+    sql = "SELECT * FROM watchlist"
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY created_at DESC, watchlist_id DESC"
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def update_watchlist_entry(
+    conn: sqlite3.Connection,
+    watchlist_id: int,
+    *,
+    subcategory_id: object = _UNSET,
+    thesis_note: object = _UNSET,
+    trigger_price: object = _UNSET,
+    trigger_direction: object = _UNSET,
+    archived_at: object = _UNSET,
+) -> Optional[dict]:
+    """Partial update: only fields passed (not ``_UNSET``) are written.
+
+    Column names come from a fixed whitelist; every user value is bound as a
+    parameter (no SQL string interpolation of input). Passing an explicit None
+    clears a nullable column; omitting it leaves the column untouched. Raises
+    ``sqlite3.IntegrityError`` if the new ``(instrument_key, subcategory_id)``
+    collides with an existing row.
+    """
+    parts: list[str] = []
+    params: list = []
+    if subcategory_id is not _UNSET:
+        parts.append("subcategory_id = ?")
+        params.append(subcategory_id)
+    if thesis_note is not _UNSET:
+        parts.append("thesis_note = ?")
+        params.append(thesis_note)
+    if trigger_price is not _UNSET:
+        parts.append("trigger_price = ?")
+        params.append(trigger_price)
+    if trigger_direction is not _UNSET:
+        parts.append("trigger_direction = ?")
+        params.append(trigger_direction)
+    if archived_at is not _UNSET:
+        parts.append("archived_at = ?")
+        params.append(archived_at)
+    if not parts:
+        return get_watchlist_entry(conn, watchlist_id)
+    parts.append("updated_at = ?")
+    params.append(time.time())
+    params.append(watchlist_id)
+    conn.execute(
+        f"UPDATE watchlist SET {', '.join(parts)} WHERE watchlist_id = ?", params
+    )
+    return get_watchlist_entry(conn, watchlist_id)
+
+
+def delete_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> bool:
+    """Hard-delete a watchlist row. Returns True iff a row was removed."""
+    cur = conn.execute("DELETE FROM watchlist WHERE watchlist_id = ?", (watchlist_id,))
+    return cur.rowcount == 1
 
 
 class LedgerStore:
