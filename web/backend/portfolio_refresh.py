@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime
 import logging
 import os
+import threading
 import time
 import uuid
 from typing import Optional
@@ -23,6 +24,18 @@ from typing import Optional
 from tradingagents.default_config import DEFAULT_CONFIG
 
 logger = logging.getLogger(__name__)
+
+# -- single-flight guard -----------------------------------------------------
+# Held for the full pull->snapshot->reconcile chain so two pulls never hit
+# IBKR's Flex rate-limit bucket at once. Manual refreshes acquire it blocking
+# (they always eventually run); the scheduler acquires it non-blocking (it
+# skips). A process-global threading.Lock, not an asyncio lock, because the
+# worker runs on a ThreadPoolExecutor thread, not the event loop.
+_REFRESH_GUARD = threading.Lock()
+
+
+def refresh_in_progress() -> bool:
+    return _REFRESH_GUARD.locked()
 
 # -- availability check ------------------------------------------------------
 
@@ -50,11 +63,40 @@ def is_refresh_available() -> tuple[bool, str]:
     return True, ""
 
 
+def has_recent_successful_pull(
+    interval_seconds: float, *, now: Optional[float] = None
+) -> bool:
+    """True if the newest ``status='ok'`` row in ``flex_pulls`` is within the window.
+
+    Read-only. ``pulled_at`` is stored as epoch seconds (REAL). On any DB error
+    this returns False (fail-open) so a scheduler tick still attempts a pull
+    rather than silently skipping forever.
+    """
+    from tradingagents.storage import ledger_store
+
+    cutoff = (now if now is not None else time.time()) - interval_seconds
+    try:
+        with ledger_store.open_db() as conn:
+            row = conn.execute(
+                "SELECT pulled_at FROM flex_pulls WHERE status = 'ok' "
+                "ORDER BY pulled_at DESC LIMIT 1"
+            ).fetchone()
+    except Exception as exc:
+        logger.warning("recent-pull freshness check failed (not skipping): %s", exc)
+        return False
+    if row is None or row["pulled_at"] is None:
+        return False
+    try:
+        return float(row["pulled_at"]) >= cutoff
+    except (TypeError, ValueError):
+        return False
+
+
 # -- in-memory job store -----------------------------------------------------
 
 
 class RefreshJob:
-    """A single refresh job's lifecycle state. Status: queued|running|done|error."""
+    """A single refresh job's lifecycle state. Status: queued|running|done|error|skipped."""
 
     def __init__(self, job_id: str):
         self.job_id = job_id
@@ -96,6 +138,12 @@ class RefreshJobStore:
             j.error = msg
             j.completed_at = time.time()
 
+    def set_skipped(self, job_id: str) -> None:
+        j = self._jobs.get(job_id)
+        if j:
+            j.status = "skipped"
+            j.completed_at = time.time()
+
 
 # -- module-level store (singleton, accessed from router) --------------------
 
@@ -106,6 +154,31 @@ refresh_job_store = RefreshJobStore()
 
 
 def run_portfolio_refresh_worker(
+    job_id: str,
+    store: RefreshJobStore,
+    account_id: Optional[str],
+    as_of: Optional[str],
+    *,
+    on_conflict: str = "wait",
+) -> None:
+    """Acquire the single-flight guard, then run the refresh chain on this thread.
+
+    ``on_conflict`` decides what happens when another refresh already holds the
+    guard: ``"wait"`` (manual, the default) blocks until it is free so a manual
+    refresh always eventually runs; ``"skip"`` (scheduled) records the job as
+    skipped and returns without pulling.
+    """
+    if not _REFRESH_GUARD.acquire(blocking=on_conflict != "skip"):
+        store.set_skipped(job_id)
+        logger.info("portfolio refresh skipped: another refresh already in progress")
+        return
+    try:
+        _run_refresh_chain(job_id, store, account_id, as_of)
+    finally:
+        _REFRESH_GUARD.release()
+
+
+def _run_refresh_chain(
     job_id: str,
     store: RefreshJobStore,
     account_id: Optional[str],

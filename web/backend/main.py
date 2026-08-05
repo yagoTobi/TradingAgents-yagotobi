@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import os
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from tradingagents.storage.store import get_store
 
 from .job_manager import job_manager
+from .portfolio_scheduler import start_scheduled_refresh
 from .router_analysis import router as analysis_router
 from .router_config import router as config_router
 from .router_digest import router as digest_router
@@ -38,7 +41,13 @@ async def lifespan(app: FastAPI):
     except Exception:
         traceback.print_exc()
 
+    scheduler_task = start_scheduled_refresh(app)
+
     yield
+    if scheduler_task is not None:
+        scheduler_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await scheduler_task
     executor.shutdown(wait=False)
     _portfolio_executor.shutdown(wait=False)
 
