@@ -88,13 +88,13 @@ describe('State (b) — positions + unreconciled', () => {
   it('shows the unreconciled warning banner', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() =>
-      expect(screen.getByText(/unreconciled/i)).toBeInTheDocument()
+      expect(screen.getByText(/positions shown may be unreconciled/i)).toBeInTheDocument()
     )
   })
 
   it('still shows position data (rows not hidden)', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
-    await waitFor(() => screen.getByText(/unreconciled/i))
+    await waitFor(() => screen.getByText(/positions shown may be unreconciled/i))
     expect(screen.getByText('AAPL')).toBeInTheDocument()
   })
 

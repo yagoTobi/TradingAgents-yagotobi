@@ -89,7 +89,7 @@ describe('PortfolioPage', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => SEEDED_PORTFOLIO } as Response))
     render(<PortfolioPage />, { wrapper: Wrapper })
-    await waitFor(() => expect(screen.getByText(/reconciled/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Reconciled ✓')).toBeInTheDocument())
   })
 
   it('shows unreconciled banner when reconciled=false and positions present', async () => {
@@ -97,7 +97,7 @@ describe('PortfolioPage', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => UNRECONCILED_PORTFOLIO } as Response))
     render(<PortfolioPage />, { wrapper: Wrapper })
-    await waitFor(() => expect(screen.getByText(/unreconciled/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/positions shown may be unreconciled/i)).toBeInTheDocument())
     // Data must still be visible
     expect(screen.getByText('AAPL')).toBeInTheDocument()
   })

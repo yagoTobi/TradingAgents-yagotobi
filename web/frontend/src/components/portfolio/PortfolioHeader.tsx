@@ -5,6 +5,7 @@ import { BarChart2, RefreshCw, Settings } from 'lucide-react'
 import { relativeTime } from './portfolioTypes'
 import type { PortfolioData, Position } from './portfolioTypes'
 import { PortfolioCashSummary } from './PortfolioCashSummary'
+import { PortfolioFreshness } from './PortfolioFreshness'
 
 interface PortfolioHeaderProps {
   asOf: string | undefined
@@ -66,6 +67,8 @@ export function PortfolioHeader({
       {portfolio && positions.length > 0 && portfolio.cash && (
         <PortfolioCashSummary cash={portfolio.cash} />
       )}
+
+      <PortfolioFreshness asOf={asOf} />
 
       {refreshError && (
         <div
