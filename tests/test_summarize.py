@@ -484,3 +484,40 @@ def test_zero_bullet_response_is_flagged_not_persisted_as_empty_success(db_path:
     assert payload["bullets"] == []
     assert "no bullets extracted" in payload["error"]
     assert tickers == []
+
+
+@pytest.mark.unit
+def test_select_provider_model_defaults_to_bedrock_haiku_when_config_empty():
+    provider, model = summarize._select_provider_model({})
+    assert provider == "bedrock"
+    assert model == "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+
+@pytest.mark.unit
+def test_openai_provider_without_key_records_named_error_without_calling_factory(
+    db_path: Path, monkeypatch
+):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    calls: list[tuple[str, str]] = []
+
+    def factory(provider: str, model: str):
+        calls.append((provider, model))
+        raise AssertionError("llm_factory must not run when the API key is absent")
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_nokey")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+
+        report = news_store.get_video_report(conn, "vid_nokey")
+        tickers = news_store.list_report_tickers(conn, "vid_nokey")
+
+    assert calls == []
+    assert result["errors"] == 1
+    assert result["summarized"] == 0
+    assert report["overall_stance"] == "error"
+    assert report["summary_provider"] == "openai"
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "error"
+    assert "openai" in payload["error"]
+    assert "OPENAI_API_KEY" in payload["error"]
+    assert tickers == []

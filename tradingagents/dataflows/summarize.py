@@ -4,8 +4,13 @@ Provider/model precedence is intentionally explicit and cheap by default:
 ``NEWS_SUMMARY_PROVIDER`` / ``NEWS_SUMMARY_MODEL`` environment overrides land in
 ``DEFAULT_CONFIG`` first, then ``news_summary_provider`` / ``news_summary_model``
 are used when present, else the run inherits ``llm_provider`` +
-``quick_think_llm``. If those are unavailable, it falls back to OpenAI
-``gpt-5.4-mini``; no summary-specific default points at Opus.
+``quick_think_llm``. If those are unavailable, it falls back to a cheap Bedrock
+tier (Claude Haiku 4.5) rather than OpenAI, so an absent
+``NEWS_SUMMARY_PROVIDER`` never silently routes to a provider whose key is
+unset. A pre-flight guard additionally refuses to start an OpenAI or
+OpenAI-compatible run when the matching API-key env var is missing, persisting a
+named error instead of dying at client construction. No summary-specific default
+points at Opus.
 
 The ``video_reports`` schema has no status or partial columns. This module
 stores report state in ``bullets_json`` as
@@ -19,6 +24,7 @@ set and cost falls back to the cheap-tier rates baked into this module.
 from __future__ import annotations
 
 import datetime as dt
+import os
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -27,6 +33,7 @@ from typing import Literal, Protocol, TypedDict
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.llm_clients.api_key_env import get_api_key_env
 from tradingagents.llm_clients.factory import create_llm_client
 from tradingagents.llm_clients.pricing import compute_cost
 from tradingagents.storage import news_store
@@ -35,8 +42,8 @@ Stance = Literal["bullish", "bearish", "neutral"]
 ReducedStance = Literal["bullish", "bearish", "neutral", "mixed"]
 Message = dict[str, str]
 
-_CHEAP_PROVIDER = "openai"
-_CHEAP_MODEL = "gpt-5.4-mini"
+_CHEAP_PROVIDER = "bedrock"
+_CHEAP_MODEL = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
 _FALLBACK_INPUT_PER_1M = 0.40
 _FALLBACK_OUTPUT_PER_1M = 1.60
 _PAGE = 500
@@ -132,6 +139,31 @@ def _select_provider_model(cfg: Mapping[str, str | int | None]) -> tuple[str, st
     provider = cfg.get("news_summary_provider") or cfg.get("llm_provider") or _CHEAP_PROVIDER
     model = cfg.get("news_summary_model") or cfg.get("quick_think_llm") or _CHEAP_MODEL
     return str(provider), str(model)
+
+
+_KEY_GUARDED_PROVIDERS = frozenset({"openai", "openai_compatible"})
+
+
+def _missing_api_key_error(provider: str) -> str | None:
+    """Return an explicit error when an OpenAI-family provider has no key set.
+
+    Scoped to the OpenAI and OpenAI-compatible providers whose client
+    construction dies immediately when the key is unset -- which is exactly what
+    stamped 25 summaries as failed within 2ms once an absent
+    ``NEWS_SUMMARY_PROVIDER`` fell through to the OpenAI default. Presence-only
+    check via ``os.environ.get``; the key value is never read or logged.
+    Providers that authenticate by other means (e.g. ``bedrock`` via the AWS
+    credential chain) are not guarded and always return ``None``.
+    """
+    if provider not in _KEY_GUARDED_PROVIDERS:
+        return None
+    env_var = get_api_key_env(provider)
+    if env_var is None or os.environ.get(env_var):
+        return None
+    return (
+        f"API key for provider {provider!r} is not set: environment variable "
+        f"{env_var} is empty or missing"
+    )
 
 
 def _token_count(text: str, llm: SummaryLLM) -> int:
@@ -525,6 +557,17 @@ def summarize_pending(
     token_cap = int(run_cfg["news_summary_token_cap"])
     max_chunks = int(run_cfg["news_summary_max_chunks"])
     videos = _pending_videos(conn)
+    key_error = _missing_api_key_error(provider)
+    if key_error is not None:
+        return _record_startup_error(
+            conn,
+            videos,
+            provider=provider,
+            model=model,
+            force=force,
+            now=now,
+            error=key_error,
+        )
     try:
         client = llm_factory(provider, model)
         llm = client.get_llm()
