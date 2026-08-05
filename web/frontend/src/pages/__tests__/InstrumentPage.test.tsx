@@ -13,6 +13,7 @@ vi.mock('recharts', () => ({
   YAxis: () => null,
   Tooltip: () => null,
   CartesianGrid: () => null,
+  ReferenceLine: () => null,
 }))
 
 beforeEach(() => {
@@ -65,22 +66,40 @@ type PositionShape = typeof POSITION
 function stubPortfolioFetch(positions: PositionShape[] = [POSITION]) {
   vi.stubGlobal(
     'fetch',
-    vi.fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ available: false }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          reconciled: true,
-          positions,
-          nav_eur: 1800,
-          as_of_date: '2026-01-01',
-          account_id: 'U123',
-          allocation_by_asset_class: [],
-        }),
-      } as Response),
+    vi.fn().mockImplementation((url: string) => {
+      const u = String(url)
+      if (u.includes('/api/portfolio/refresh')) {
+        return Promise.resolve({ ok: true, json: async () => ({ available: false }) } as Response)
+      }
+      if (u.includes('/api/portfolio/returns')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            ticker: 'AAPL', as_of: '2026-08-05', latest_close: 200,
+            windows: { '5d': null, '2w': null, '1m': null, '3m': null, '6m': null, '1y': null, '3y': null, '5y': null },
+          }),
+        } as Response)
+      }
+      if (u.includes('/api/portfolio/history')) {
+        return Promise.resolve({ ok: true, json: async () => ({ ticker: 'AAPL', points: [] }) } as Response)
+      }
+      if (u.includes('/api/portfolio/instrument') && u.includes('/transactions')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ instrument_key: 'US0378331005', trades: [], corporate_actions: [] }),
+        } as Response)
+      }
+      if (u.includes('/api/portfolio')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            reconciled: true, positions, nav_eur: 1800, as_of_date: '2026-01-01',
+            account_id: 'U123', allocation_by_asset_class: [],
+          }),
+        } as Response)
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${u}`))
+    }),
   )
 }
 

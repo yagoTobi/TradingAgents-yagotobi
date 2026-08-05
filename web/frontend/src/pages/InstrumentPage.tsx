@@ -139,7 +139,11 @@ export default function InstrumentPage() {
       <div className="flex-1 overflow-auto px-6 pb-6 pt-5 flex flex-col gap-6">
         <InstrumentHeader position={position} />
         <InstrumentPriceChart position={position} />
-        <InstrumentReturnWindows instrumentKey={instrumentKey} />
+        <InstrumentReturnWindows
+          instrumentKey={instrumentKey}
+          ticker={position.analyst_ticker}
+          isin={position.isin}
+        />
         <InstrumentLots position={position} />
         <InstrumentTransactions instrumentKey={instrumentKey} />
         <InstrumentEvents instrumentKey={instrumentKey} />

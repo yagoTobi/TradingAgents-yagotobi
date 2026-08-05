@@ -1,24 +1,93 @@
 // InstrumentLots — lot-detail table grouped by trade date.
-// Skeleton: T24 will promote the lot table from PortfolioHoldingDetail and
-// render it here as a standalone panel.
+// Logic adapted from PortfolioHoldingDetail.tsx (READ ONLY — T25 demotes it).
+// Groups individual lots by trade date; shows Date / Qty / Avg Price / Cost.
+// Renders nothing (no empty-section noise) when there are no lots.
 
-import type { Position } from '../portfolio/portfolioTypes'
+import type { Position, LotGroup, Lot } from '../portfolio/portfolioTypes'
+
+function groupLotsByDate(lots: Lot[]): LotGroup[] {
+  const byDate = new Map<string, { qty: number; cost: number; currency: string }>()
+  for (const lot of lots) {
+    const key = lot.trade_dt || '—'
+    const acc = byDate.get(key) ?? { qty: 0, cost: 0, currency: lot.currency }
+    acc.qty += lot.quantity
+    acc.cost += lot.quantity * lot.price_native
+    acc.currency = lot.currency
+    byDate.set(key, acc)
+  }
+  return [...byDate.entries()]
+    .map(([date, a]) => ({
+      date,
+      quantity: a.qty,
+      avgPrice: a.qty ? a.cost / a.qty : 0,
+      currency: a.currency,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
 
 interface Props {
   readonly position: Position
 }
 
-export function InstrumentLots({ position: _position }: Props) {
+export function InstrumentLots({ position }: Props) {
+  const lots = position.lots ?? []
+  const groups = lots.length > 0 ? groupLotsByDate(lots) : []
+
+  const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+  const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+  const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
   return (
     <section
       data-testid="instrument-lots"
       aria-label="Lot detail"
       className="flex flex-col gap-2"
     >
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-        Lots
-      </h2>
-      <p className="text-sm text-muted">Lot detail — populated in T24.</p>
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Lots</h2>
+
+      {groups.length === 0 ? (
+        <span className="text-xs text-muted">No lot detail available.</span>
+      ) : (() => {
+        const totalQty = groups.reduce((s, g) => s + g.quantity, 0)
+        const totalCost = groups.reduce((s, g) => s + g.quantity * g.avgPrice, 0)
+        const ccy = groups[0]?.currency ?? ''
+        return (
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="text-left uppercase tracking-wider text-muted border-b border-border">
+                <th className="py-1 pr-3 font-medium">Date</th>
+                <th className="py-1 pr-3 font-medium text-right">Qty</th>
+                <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
+                <th className="py-1 font-medium text-right">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.date} className="border-b border-border/40">
+                  <td className="py-1 pr-3 text-fg">{g.date}</td>
+                  <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
+                  <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
+                  <td className="py-1 text-right text-fg">
+                    {costFmt(g.quantity * g.avgPrice)} {g.currency}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            {groups.length > 1 && (
+              <tfoot>
+                <tr className="text-fg font-semibold">
+                  <td className="py-1 pr-3">Total</td>
+                  <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
+                  <td className="py-1 pr-3 text-right">
+                    {priceFmt(totalQty ? totalCost / totalQty : 0)}
+                  </td>
+                  <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        )
+      })()}
     </section>
   )
 }

@@ -23,6 +23,10 @@ from pydantic import BaseModel
 from tradingagents.storage import ledger_store
 
 from .portfolio import build_portfolio_payload, fetch_price_history, resolve_account_web
+from .portfolio_instrument_transactions import (
+    empty_instrument_transactions,
+    fetch_instrument_transactions,
+)
 from .portfolio_refresh import (
     is_refresh_available,
     refresh_job_store,
@@ -327,3 +331,40 @@ async def delete_portfolio_subcategory(subcategory_id: int, request: Request):
     if result == "nodelete":
         raise HTTPException(status_code=400, detail="This subcategory cannot be deleted")
     return {"ok": True}
+
+
+# ── Instrument transaction history (T24) ─────────────────────────────────────
+
+
+@router.get("/portfolio/instrument/{instrument_key:path}/transactions")
+async def get_instrument_transactions(
+    instrument_key: str,
+    request: Request,
+    account_id: Optional[str] = None,
+):
+    """Trades + corporate actions for one instrument, from the ledger (T24).
+
+    instrument_key is ISIN (e.g. ``US0378331005``) or ``SYM:<symbol>``.
+    Returns the empty shape on timeout/error — never 500/503 for a missing
+    or unknown instrument.  Cash flows are account-level in this schema
+    (no per-instrument FK) and are not included.
+    """
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+    resolved = resolve_account_web(account_id)
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(
+                executor,
+                fetch_instrument_transactions,
+                instrument_key,
+                resolved,
+            ),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        logger.warning("instrument transactions timed out for %r", instrument_key)
+        return empty_instrument_transactions(instrument_key)
+    except Exception as e:
+        logger.warning("instrument transactions error: %s", e)
+        return empty_instrument_transactions(instrument_key)
