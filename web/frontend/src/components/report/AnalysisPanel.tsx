@@ -48,7 +48,7 @@ export default function AnalysisPanel({
         {!streamDone && (
           <div className="inline-flex items-center gap-1.5" data-testid="live-indicator">
             <StatusDot variant="accent" isPulsing label="Live" />
-            <Text type="code" size="2xs" color="accent">LIVE</Text>
+            <Text size="2xs" color="accent">LIVE</Text>
           </div>
         )}
       </div>

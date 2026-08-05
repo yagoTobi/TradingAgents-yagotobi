@@ -66,7 +66,6 @@ function DebaterColumn({
     >
       <div className={`flex items-center justify-between px-3 py-1.5 border-b ${a.border} bg-surface sticky top-0 z-10`}>
         <Text
-          type="code"
           size="2xs"
           weight="bold"
           className={`uppercase tracking-wider ${a.text}`}
@@ -77,7 +76,7 @@ function DebaterColumn({
       </div>
       <div className="flex-1 overflow-y-auto p-3 text-sm">
         {empty ? (
-          <Text type="code" size="2xs" color="secondary">Waiting for response…</Text>
+          <Text size="2xs" color="secondary">Waiting for response…</Text>
         ) : (
           <MarkdownRenderer content={spec.content} />
         )}
@@ -92,7 +91,7 @@ export default function DebateView(props: Props) {
   if (!debate) {
     return (
       <div className="h-full flex items-center justify-center">
-        <Text type="code" size="sm" color="secondary">
+        <Text size="sm" color="secondary">
           {props.emptyMessage ?? `Waiting for ${team} debate to begin…`}
         </Text>
       </div>
@@ -131,21 +130,21 @@ export default function DebateView(props: Props) {
     <div className="h-full flex flex-col gap-2 p-2">
       <div className="flex items-center justify-between px-1 shrink-0">
         <div className="flex items-center gap-3">
-          <Text type="code" size="2xs" color="accent" weight="bold">
+          <Text size="2xs" color="accent" weight="bold">
             Round {debate.round}{totalLabel}
           </Text>
-          <Text type="code" size="2xs" color="secondary">·</Text>
-          <Text type="code" size="2xs">{speakerLabel}</Text>
+          <Text size="2xs" color="secondary">·</Text>
+          <Text size="2xs">{speakerLabel}</Text>
           {liveSpeaker && (
             <div className="inline-flex items-center gap-1.5">
               <StatusDot variant="accent" isPulsing label="Live" />
-              <Text type="code" size="2xs" color="accent">LIVE</Text>
+              <Text size="2xs" color="accent">LIVE</Text>
             </div>
           )}
           {debate.is_final && (
             <div className="inline-flex items-center gap-1 text-success">
               <CircleCheck size={12} className="shrink-0" />
-              <Text type="code" size="2xs" color="secondary">FINAL</Text>
+              <Text size="2xs" color="secondary">FINAL</Text>
             </div>
           )}
         </div>
@@ -168,7 +167,6 @@ export default function DebateView(props: Props) {
             className={`flex items-center justify-between px-3 py-1.5 border-b ${ACCENTS.yellow.border} bg-surface sticky top-0`}
           >
             <Text
-              type="code"
               size="2xs"
               weight="bold"
               className={`uppercase tracking-wider ${ACCENTS.yellow.text}`}
@@ -183,7 +181,7 @@ export default function DebateView(props: Props) {
             {judgeContent ? (
               <MarkdownRenderer content={judgeContent} />
             ) : (
-              <Text type="code" size="2xs" color="secondary">Awaiting decision…</Text>
+              <Text size="2xs" color="secondary">Awaiting decision…</Text>
             )}
           </div>
         </div>

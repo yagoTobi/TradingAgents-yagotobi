@@ -34,7 +34,7 @@ export default function AgentProgress({ teams }: Props) {
             {group.agents.map((agent) => (
               <ListItem
                 key={agent.agent}
-                label={<Text type="code" size="2xs">{agent.agent}</Text>}
+                label={<Text size="2xs">{agent.agent}</Text>}
                 endContent={<StatusBadge status={agent.status} />}
               />
             ))}

@@ -210,4 +210,7 @@
   [data-theme="dark"] .prose {
     @apply prose-invert;
   }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }

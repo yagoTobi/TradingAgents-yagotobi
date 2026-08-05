@@ -70,7 +70,7 @@ export default function RecentReports() {
 
             const labelContent = (
               <HStack gap={2}>
-                <Text type="code" weight="bold">{r.ticker}</Text>
+                <Text weight="bold">{r.ticker}</Text>
                 <Text type="supporting" color="secondary">{r.trade_date}</Text>
                 {isRunning ? (
                   <Badge variant="info" label="RUNNING" />

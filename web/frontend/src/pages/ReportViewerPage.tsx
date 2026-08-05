@@ -108,7 +108,7 @@ export default function ReportViewerPage() {
     return (
       <div className="min-h-screen flex items-center justify-center gap-2">
         <Spinner />
-        <Text type="code" size="sm" color="secondary">Loading report…</Text>
+        <Text size="sm" color="secondary">Loading report…</Text>
       </div>
     )
   }
@@ -210,11 +210,11 @@ export default function ReportViewerPage() {
       <Section dividers={['top']} padding={2} className="shrink-0">
         <MetadataList orientation="horizontal">
           <MetadataListItem label="Report">
-            <Text type="code" size="2xs">Saved · {state.company_of_interest} · {state.trade_date}</Text>
+            <Text size="2xs">Saved · {state.company_of_interest} · {state.trade_date}</Text>
           </MetadataListItem>
           {meta.job_id && (
             <MetadataListItem label="Job">
-              <Text type="code" size="2xs">{meta.job_id.slice(0, 8)}</Text>
+              <Text size="2xs">{meta.job_id.slice(0, 8)}</Text>
             </MetadataListItem>
           )}
         </MetadataList>

@@ -30,25 +30,25 @@ export default function Footer({ stats, ticker }: Props) {
     <div tabIndex={0} className="h-full flex items-center px-3 border-t border-border bg-surface overflow-x-auto">
       <MetadataList orientation="horizontal" label={{ position: 'start' }}>
         <MetadataListItem label="TradingAgents">
-          <Text type="code" size="2xs" color="accent">{ticker}</Text>
+          <Text size="2xs" color="accent">{ticker}</Text>
         </MetadataListItem>
         <MetadataListItem label="Agents">
-          <Text type="code" size="2xs">{stats.agents_completed}/{stats.agents_total}</Text>
+          <Text size="2xs" className="tabular-nums">{stats.agents_completed}/{stats.agents_total}</Text>
         </MetadataListItem>
         <MetadataListItem label="LLM">
-          <Text type="code" size="2xs" data-testid="stat-llm">{stats.llm_calls}</Text>
+          <Text size="2xs" className="tabular-nums" data-testid="stat-llm">{stats.llm_calls}</Text>
         </MetadataListItem>
         <MetadataListItem label="Tools">
-          <Text type="code" size="2xs">{stats.tool_calls}</Text>
+          <Text size="2xs" className="tabular-nums">{stats.tool_calls}</Text>
         </MetadataListItem>
         <MetadataListItem label="Tokens">
-          <Text type="code" size="2xs">{fmt(stats.tokens_in)}↑ {fmt(stats.tokens_out)}↓</Text>
+          <Text size="2xs" className="tabular-nums">{fmt(stats.tokens_in)}↑ {fmt(stats.tokens_out)}↓</Text>
         </MetadataListItem>
         <MetadataListItem label="Cost">
-          <Text type="code" size="2xs">{fmtCost(stats.cost_usd)}</Text>
+          <Text size="2xs" className="tabular-nums">{fmtCost(stats.cost_usd)}</Text>
         </MetadataListItem>
         <MetadataListItem label="Time">
-          <Text type="code" size="2xs">{fmtTime(stats.elapsed_seconds)}</Text>
+          <Text size="2xs" className="tabular-nums">{fmtTime(stats.elapsed_seconds)}</Text>
         </MetadataListItem>
       </MetadataList>
     </div>

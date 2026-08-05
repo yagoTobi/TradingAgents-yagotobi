@@ -116,8 +116,8 @@ export default function DashboardPage() {
               size="sm"
               onClick={handleNewAnalysis}
             />
-            <Text type="code" size="sm" color="accent" weight="bold">TradingAgents</Text>
-            <Text type="code" size="2xs" color="secondary">|</Text>
+            <Text size="sm" color="accent" weight="bold">TradingAgents</Text>
+            <Text size="2xs" color="secondary">|</Text>
             {/* Row 2 — ticker heading */}
             <Heading level={5} maxLines={1}>{ticker}</Heading>
             {/* Row 3 — analysis date */}

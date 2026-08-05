@@ -36,7 +36,7 @@ export default function MessageFeed({ messages }: Props) {
                 <Timestamp value={msg.timestamp} format="time" size="2xs" color="secondary" />
               }
               label={
-                <Text type="code" size="2xs" maxLines={1}>{msg.content}</Text>
+                <Text size="2xs" maxLines={1}>{msg.content}</Text>
               }
               endContent={
                 <Badge

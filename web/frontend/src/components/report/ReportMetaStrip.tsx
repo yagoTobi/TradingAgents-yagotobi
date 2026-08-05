@@ -17,22 +17,21 @@ export default function ReportMetaStrip({ meta }: Props) {
       <MetadataList orientation="horizontal" columns="multi">
         {meta.price_target != null && (
           <MetadataListItem label="Target">
-            <Text type="code" size="2xs" className="text-green-vivid">
+            <Text size="2xs" className="text-green-vivid tabular-nums">
               ${meta.price_target}
             </Text>
           </MetadataListItem>
         )}
         {meta.horizon_raw != null && (
           <MetadataListItem label="Horizon">
-            <Text type="code" size="2xs" color="accent">{meta.horizon_raw}</Text>
+            <Text size="2xs" color="accent">{meta.horizon_raw}</Text>
           </MetadataListItem>
         )}
         {hasReturn && (
           <MetadataListItem label="Realized">
             <Text
-              type="code"
               size="2xs"
-              className={meta.return_pct! >= 0 ? 'text-green-vivid' : 'text-red-vivid'}
+              className={`tabular-nums ${meta.return_pct! >= 0 ? 'text-green-vivid' : 'text-red-vivid'}`}
             >
               {meta.return_pct! >= 0 ? '+' : ''}{meta.return_pct!.toFixed(2)}%
             </Text>
@@ -41,9 +40,8 @@ export default function ReportMetaStrip({ meta }: Props) {
         {hasReturn && meta.alpha_vs_market != null && (
           <MetadataListItem label="α(SPY)">
             <Text
-              type="code"
               size="2xs"
-              className={meta.alpha_vs_market >= 0 ? 'text-green-vivid' : 'text-red-vivid'}
+              className={`tabular-nums ${meta.alpha_vs_market >= 0 ? 'text-green-vivid' : 'text-red-vivid'}`}
             >
               {meta.alpha_vs_market >= 0 ? '+' : ''}{meta.alpha_vs_market.toFixed(2)}%
             </Text>
@@ -51,20 +49,20 @@ export default function ReportMetaStrip({ meta }: Props) {
         )}
         {hasPerf && (
           <MetadataListItem label="">
-            <Text type="code" size="2xs" color="secondary">|</Text>
+            <Text size="2xs" color="secondary">|</Text>
           </MetadataListItem>
         )}
         <MetadataListItem label="Provider">
-          <Text type="code" size="2xs">{meta.llm_provider ?? '—'}</Text>
+          <Text size="2xs">{meta.llm_provider ?? '—'}</Text>
         </MetadataListItem>
         <MetadataListItem label="Deep">
-          <Text type="code" size="2xs">{meta.deep_think_llm ?? '—'}</Text>
+          <Text size="2xs">{meta.deep_think_llm ?? '—'}</Text>
         </MetadataListItem>
         <MetadataListItem label="Quick">
-          <Text type="code" size="2xs">{meta.quick_think_llm ?? '—'}</Text>
+          <Text size="2xs">{meta.quick_think_llm ?? '—'}</Text>
         </MetadataListItem>
         <MetadataListItem label="Duration">
-          <Text type="code" size="2xs" className="text-warning">
+          <Text size="2xs" className="text-warning tabular-nums">
             {fmtDuration(meta.duration_seconds)}
           </Text>
         </MetadataListItem>
@@ -73,28 +71,27 @@ export default function ReportMetaStrip({ meta }: Props) {
             <Timestamp
               value={meta.run_completed_at * 1000}
               format="system_date_time"
-              type="code"
               size="2xs"
             />
           </MetadataListItem>
         )}
         <MetadataListItem label="">
-          <Text type="code" size="2xs" color="secondary">|</Text>
+          <Text size="2xs" color="secondary">|</Text>
         </MetadataListItem>
         <MetadataListItem label="LLM">
-          <Text type="code" size="2xs">{meta.llm_calls ?? '—'}</Text>
+          <Text size="2xs" className="tabular-nums">{meta.llm_calls ?? '—'}</Text>
         </MetadataListItem>
         <MetadataListItem label="Tools">
-          <Text type="code" size="2xs">{meta.tool_calls ?? '—'}</Text>
+          <Text size="2xs" className="tabular-nums">{meta.tool_calls ?? '—'}</Text>
         </MetadataListItem>
         <MetadataListItem label="Tok↑">
-          <Text type="code" size="2xs" className="text-green-vivid">{fmtTokens(meta.tokens_in)}</Text>
+          <Text size="2xs" className="text-green-vivid tabular-nums">{fmtTokens(meta.tokens_in)}</Text>
         </MetadataListItem>
         <MetadataListItem label="Tok↓">
-          <Text type="code" size="2xs" color="accent">{fmtTokens(meta.tokens_out)}</Text>
+          <Text size="2xs" color="accent" className="tabular-nums">{fmtTokens(meta.tokens_out)}</Text>
         </MetadataListItem>
         <MetadataListItem label="Cost">
-          <Text type="code" size="2xs" className="text-green-vivid">{fmtCost(meta.cost_usd)}</Text>
+          <Text size="2xs" className="text-green-vivid tabular-nums">{fmtCost(meta.cost_usd)}</Text>
         </MetadataListItem>
       </MetadataList>
     </div>
