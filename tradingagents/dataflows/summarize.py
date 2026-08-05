@@ -117,7 +117,11 @@ class ReportPayload(BaseModel):
     @field_validator("bullets")
     @classmethod
     def require_bullets(cls, value: list[str]) -> list[str]:
-        return [bullet.strip() for bullet in value if bullet.strip()]
+        cleaned = [bullet.strip() for bullet in value if bullet.strip()]
+        if not cleaned:
+            msg = "no bullets extracted"
+            raise ValueError(msg)
+        return cleaned[:5]
 
 
 def _utcnow() -> dt.datetime:
@@ -180,7 +184,10 @@ def _messages_for_video(video: Mapping[str, str | None], transcript: str) -> lis
             "role": "system",
             "content": (
                 "Summarize the transcript as strict JSON with keys bullets, "
-                "tickers, overall_stance. Stances: bullish, bearish, neutral."
+                "tickers, overall_stance. bullets: exactly 3-5 items, each a "
+                "single concise sentence stating what the creator actually "
+                "claimed (not 'the video discusses...'). "
+                "Stances: bullish, bearish, neutral."
             ),
         },
         {

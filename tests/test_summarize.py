@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from tradingagents.dataflows import summarize
 from tradingagents.default_config import DEFAULT_CONFIG
@@ -357,3 +358,129 @@ def test_refresh_analyst_views_backfills_stale_rolling_summary_without_an_llm(db
     assert refreshed == 1
     assert "json blob" not in view["rolling_summary"]
     assert "Already summarized" in view["rolling_summary"]
+
+
+@pytest.mark.unit
+def test_report_payload_truncates_more_than_five_bullets_to_five():
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": [f"claim {i}" for i in range(12)],
+        "tickers": [],
+        "overall_stance": "neutral",
+    })
+    assert len(payload.bullets) == 5
+    assert payload.bullets == [f"claim {i}" for i in range(5)]
+
+
+@pytest.mark.unit
+def test_report_payload_keeps_exactly_five_bullets_unchanged():
+    five = [f"claim {i}" for i in range(5)]
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": five,
+        "tickers": [],
+        "overall_stance": "neutral",
+    })
+    assert payload.bullets == five
+
+
+@pytest.mark.unit
+def test_report_payload_strips_empty_bullets_before_truncating():
+    raw = ["  ", "", "one", "   ", "two", "\t", "three"]
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": raw,
+        "tickers": [],
+        "overall_stance": "neutral",
+    })
+    assert payload.bullets == ["one", "two", "three"]
+
+
+@pytest.mark.unit
+def test_report_payload_rejects_zero_bullets():
+    with pytest.raises(ValidationError) as exc_info:
+        summarize.ReportPayload.model_validate({
+            "bullets": [],
+            "tickers": [],
+            "overall_stance": "neutral",
+        })
+    assert "no bullets extracted" in str(exc_info.value)
+
+
+@pytest.mark.unit
+def test_report_payload_rejects_whitespace_only_bullets():
+    with pytest.raises(ValidationError) as exc_info:
+        summarize.ReportPayload.model_validate({
+            "bullets": ["   ", "\t", ""],
+            "tickers": [],
+            "overall_stance": "neutral",
+        })
+    assert "no bullets extracted" in str(exc_info.value)
+
+
+@pytest.mark.unit
+def test_system_message_demands_three_to_five_bullets():
+    messages = summarize._messages_for_video(
+        {"video_id": "vid1", "title": "Macro Outlook"}, "transcript body"
+    )
+    system = messages[0]
+    assert system["role"] == "system"
+    content = system["content"]
+    assert "3" in content
+    assert "5" in content
+    assert "bullet" in content.lower()
+
+
+@pytest.mark.unit
+def test_twelve_bullet_response_persists_exactly_five_bullets(db_path: Path):
+    twelve = [f"claim number {i}" for i in range(12)]
+    llm = _StubLLM([
+        _Message(
+            content=_summary_json(twelve, [], "bullish"),
+            usage_metadata={"input_tokens": 100, "output_tokens": 60},
+        )
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_twelve")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+
+        report = news_store.get_video_report(conn, "vid_twelve")
+
+    payload = json.loads(report["bullets_json"])
+    assert result["summarized"] == 1
+    assert result["errors"] == 0
+    assert len(llm.calls) == 1
+    assert payload["bullets"] == twelve[:5]
+    assert len(payload["bullets"]) == 5
+    assert set(payload.keys()) == {"status", "partial", "bullets"}
+    assert payload["status"] == "ok"
+    assert payload["partial"] is False
+
+
+@pytest.mark.unit
+def test_zero_bullet_response_is_flagged_not_persisted_as_empty_success(db_path: Path):
+    llm = _StubLLM([
+        _Message(content=_summary_json([], [], "neutral")),
+        _Message(content=_summary_json([], [], "neutral")),
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_zero")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+
+        report = news_store.get_video_report(conn, "vid_zero")
+        tickers = news_store.list_report_tickers(conn, "vid_zero")
+
+    payload = json.loads(report["bullets_json"])
+    assert result["errors"] == 1
+    assert result["summarized"] == 0
+    assert len(llm.calls) == 2
+    assert report["overall_stance"] == "error"
+    assert payload["status"] == "error"
+    assert payload["bullets"] == []
+    assert "no bullets extracted" in payload["error"]
+    assert tickers == []
