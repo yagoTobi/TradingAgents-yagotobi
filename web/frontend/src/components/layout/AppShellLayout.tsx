@@ -51,7 +51,6 @@ export default function AppShellLayout() {
               label="Toggle theme"
               variant="ghost"
               size="sm"
-              width="100%"
               icon={<Icon icon={effectiveTheme === 'dark' ? Sun : Moon} size="sm" />}
               onClick={() => setTheme(nextTheme)}
             >
