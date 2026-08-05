@@ -19,7 +19,7 @@ const RouterSideNavLink = forwardRef<HTMLAnchorElement, RouterSideNavLinkProps>(
 RouterSideNavLink.displayName = 'RouterSideNavLink'
 
 function isActiveRoute(pathname: string, route: '/' | '/tradingagents' | '/digest'): boolean {
-  if (route === '/') return pathname === '/'
+  if (route === '/') return pathname === '/' || pathname.startsWith('/portfolio')
   if (route === '/tradingagents') return pathname.startsWith('/tradingagents')
   return pathname.startsWith('/digest')
 }

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import AppShellLayout from './components/layout/AppShellLayout'
 import PortfolioPage from './pages/PortfolioPage'
+import InstrumentPage from './pages/InstrumentPage'
 import DigestPage from './pages/DigestPage'
 import SvenCarlinPage from './pages/SvenCarlinPage'
 import SetupPage from './pages/SetupPage'
@@ -27,8 +28,9 @@ export default function App() {
     >
       <Routes>
         <Route element={<AppShellLayout />}>
-          {/* Portfolio — default landing */}
+          {/* Portfolio — default landing + instrument detail */}
           <Route path="/" element={<PortfolioPage />} />
+          <Route path="/portfolio/instrument/:key" element={<InstrumentPage />} />
 
           {/* Analyst app — nested under /tradingagents */}
           <Route path="/tradingagents" element={<div className="h-full"><SetupPage /></div>} />

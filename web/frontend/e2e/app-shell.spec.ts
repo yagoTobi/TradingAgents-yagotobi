@@ -13,6 +13,7 @@ const SHELL_ROUTES = [
   { name: 'dashboard detail', path: '/tradingagents/dashboard/task22-job', activeLabel: 'TradingAgents' },
   { name: 'report detail', path: '/tradingagents/report/AAPL/2024-01-01', activeLabel: 'TradingAgents' },
   { name: 'digest', path: '/digest', activeLabel: 'Analyst Digest' },
+  { name: 'instrument detail', path: '/portfolio/instrument/TEST-INSTRUMENT', activeLabel: 'Portfolio' },
   {
     name: 'legacy dashboard redirect',
     path: '/dashboard/task22-job',
