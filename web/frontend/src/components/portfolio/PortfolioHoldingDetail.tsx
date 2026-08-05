@@ -1,25 +1,12 @@
-// PortfolioHoldingDetail — expanded row: sparkline + lot table + subcategory selector.
+// PortfolioHoldingDetail — compact peek: sparkline, key metadata, subcategory selector, full-details link.
+// Lot table REMOVED (T25) — lives in InstrumentLots.tsx (T24). Navigate to /portfolio/instrument/:key for full view.
 // Manages its own assign loading/error state so error text is scoped inside detail-{symbol}.
 
 import { useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { PortfolioSparkline } from './PortfolioSparkline'
 import { SEMANTIC_COLOR_CSS_VARIABLES } from '../../theme/semanticColors'
-import type { Position, SubcatBucket, LotGroup, Lot } from './portfolioTypes'
-
-function groupLotsByDate(lots: Lot[]): LotGroup[] {
-  const byDate = new Map<string, { qty: number; cost: number; currency: string }>()
-  for (const lot of lots) {
-    const key = lot.trade_dt || '—'
-    const acc = byDate.get(key) ?? { qty: 0, cost: 0, currency: lot.currency }
-    acc.qty += lot.quantity
-    acc.cost += lot.quantity * lot.price_native
-    acc.currency = lot.currency
-    byDate.set(key, acc)
-  }
-  return [...byDate.entries()]
-    .map(([date, a]) => ({ date, quantity: a.qty, avgPrice: a.qty ? a.cost / a.qty : 0, currency: a.currency }))
-    .sort((a, b) => a.date.localeCompare(b.date))
-}
+import type { Position, SubcatBucket } from './portfolioTypes'
 
 function sixMonthsAgoIso(): string {
   const d = new Date()
@@ -51,9 +38,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
     }
   }
 
-  const lots = p.lots ?? []
-  const lotGroups = lots.length > 0 ? groupLotsByDate(lots) : []
-  const buyPrices = lots.map((l) => l.price_native)
+  const buyPrices = (p.lots ?? []).map((l) => l.price_native)
   const unrealizedPositive = p.unrealized_pnl_base != null && p.unrealized_pnl_base >= 0
 
   return (
@@ -71,7 +56,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
         />
       </div>
 
-      {/* Metadata + lots column */}
+      {/* Metadata + actions column */}
       <div className="md:w-2/5 flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="text-muted">
@@ -89,7 +74,7 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
           </span>
         </div>
 
-        {/* Subcategory assign selector */}
+        {/* Subcategory assign selector — kept exactly as-is (locked by PortfolioSubcategories tests) */}
         {taxonomy.length > 0 && p.instrument_key && (
           <div className="flex items-center gap-2 flex-wrap mt-1">
             <label className="text-muted">Subcategory:</label>
@@ -108,49 +93,16 @@ export function PortfolioHoldingDetail({ position: p, taxonomy, onAssign }: Prop
           </div>
         )}
 
-        {/* Lot detail table */}
-        {lotGroups.length === 0 ? (
-          <span className="text-muted">No lot detail available.</span>
-        ) : (() => {
-          const totalQty = lotGroups.reduce((s, g) => s + g.quantity, 0)
-          const totalCost = lotGroups.reduce((s, g) => s + g.quantity * g.avgPrice, 0)
-          const ccy = lotGroups[0]?.currency ?? ''
-          const qtyFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
-          const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
-          const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
-          return (
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wider text-muted border-b border-border">
-                  <th className="py-1 pr-3 font-medium">Date</th>
-                  <th className="py-1 pr-3 font-medium text-right">Qty</th>
-                  <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
-                  <th className="py-1 font-medium text-right">Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lotGroups.map((g) => (
-                  <tr key={g.date} className="border-b border-border/40">
-                    <td className="py-1 pr-3 text-fg">{g.date}</td>
-                    <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
-                    <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
-                    <td className="py-1 text-right text-fg">{costFmt(g.quantity * g.avgPrice)} {g.currency}</td>
-                  </tr>
-                ))}
-              </tbody>
-              {lotGroups.length > 1 && (
-                <tfoot>
-                  <tr className="text-fg font-semibold">
-                    <td className="py-1 pr-3">Total</td>
-                    <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
-                    <td className="py-1 pr-3 text-right">{priceFmt(totalQty ? totalCost / totalQty : 0)}</td>
-                    <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          )
-        })()}
+        {/* Full-details navigation — lot table and transaction history live on the instrument page */}
+        {p.instrument_key && (
+          <Link
+            to={`/portfolio/instrument/${encodeURIComponent(p.instrument_key)}`}
+            data-testid="view-full-details"
+            className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1 self-start"
+          >
+            View full details →
+          </Link>
+        )}
       </div>
     </div>
   )

@@ -153,7 +153,6 @@ describe('PortfolioEnrichment', () => {
     const detail = screen.getByTestId('detail-MSFT')
     expect(detail.textContent).toContain('2025-11-18')
     expect(detail.textContent).toMatch(/1[,.]?234/)
-    expect(detail.textContent).toContain('489.99')
   })
 
   it('unrealized P&L shows cost-basis placeholder when null', async () => {
@@ -167,6 +166,20 @@ describe('PortfolioEnrichment', () => {
       expect(screen.getByTestId('detail-VWCE')).toBeInTheDocument()
     )
     expect(screen.getByTestId('detail-VWCE').textContent).toContain('cost basis')
+  })
+
+  it('View full details link navigates to instrument page', async () => {
+    stubFetch()
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await waitFor(() => expect(screen.getByText('MICROSOFT CORP')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /toggle msft details/i }))
+
+    await waitFor(() => expect(screen.getByTestId('detail-MSFT')).toBeInTheDocument())
+
+    const link = screen.getByTestId('view-full-details')
+    expect(link.tagName).toBe('A')
+    expect(link).toHaveAttribute('href', '/portfolio/instrument/US5949181045')
   })
 
   it('collapse hides detail', async () => {
