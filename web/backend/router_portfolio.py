@@ -28,6 +28,7 @@ from .portfolio_refresh import (
     refresh_job_store,
     run_portfolio_refresh_worker,
 )
+from .portfolio_returns import compute_returns_for_ticker, empty_returns
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -139,6 +140,34 @@ async def get_portfolio_history(
         logger.warning("history endpoint error: %s", e)
         points = []
     return {"ticker": ticker, "from": from_, "points": points}
+
+
+@router.get("/portfolio/returns")
+async def get_portfolio_returns(
+    request: Request,
+    ticker: str,
+    isin: str | None = Query(None),
+):
+    """Trailing INSTRUMENT PRICE returns (5D..5Y) for one holding.
+
+    All eight windows come from ONE up-to-5Y history fetch, offloaded to the
+    portfolio executor and bounded by ``PORTFOLIO_FETCH_TIMEOUT_S`` (same
+    non-blocking pattern as ``/portfolio/history``). Never 500: a timeout or any
+    error degrades to the all-``null`` shape. These are price performance of the
+    instrument, NOT the user's lot-adjusted P&L.
+    """
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(executor, compute_returns_for_ticker, ticker, isin),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        return empty_returns(ticker)
+    except Exception as e:
+        logger.warning("returns endpoint error: %s", e)
+        return empty_returns(ticker)
 
 
 # ── Subcategory taxonomy (T4) ─────────────────────────────────────────────────

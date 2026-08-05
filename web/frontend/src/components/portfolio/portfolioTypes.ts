@@ -105,6 +105,25 @@ export interface HistPoint {
   close: number
 }
 
+// Instrument PRICE returns (5D..5Y) — distinct from the user's lot-adjusted P&L
+// (Position.realized_pnl_ytd_base / unrealized_pnl_base); do not conflate them.
+export type PriceReturnWindowKey =
+  | '5d' | '2w' | '1m' | '3m' | '6m' | '1y' | '3y' | '5y'
+
+export interface PriceReturnWindow {
+  pct: number // trailing return over the window, in PERCENT (1.23 = +1.23%)
+  start_date: string
+  start_close: number
+}
+
+export interface PriceReturns {
+  ticker?: string | null
+  as_of: string | null
+  latest_close: number | null
+  // null when the window's start date precedes the earliest available price.
+  windows: Record<PriceReturnWindowKey, PriceReturnWindow | null>
+}
+
 export interface GroupedSection {
   subcat: { id: number; label: string; color_hex: string }
   rows: Position[]
