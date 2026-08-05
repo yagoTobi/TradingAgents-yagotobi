@@ -4,7 +4,8 @@ Key invariants:
   - Pure dataclass — no __hash__, no persistence methods (CYCL-10)
   - reconciled=False does not raise (CYCL-08)
   - reconciled excludes funds and SQ-0 residuals (D-03, D-05)
-  - Cash balance ships empty for M2 (A4 known gap)
+  - cash_by_ccy materialized from ledger_cash_flows (A4 closed); base
+    conversion carries a cash_degraded flag when a foreign flow lacks FX
 """
 from __future__ import annotations
 
@@ -28,18 +29,24 @@ logger = logging.getLogger(__name__)
 class PortfolioContext:
     """Open positions + cash as of as_of_date.
 
-    Cash balance ships empty for M2 (A4) — a TODO + WARNING log surfaces
-    the gap. M3 NAV computation can use cost basis as a proxy until cash
-    is materialized.
+    A4 (CLOSED): ``cash_by_ccy`` is now materialized from ``ledger_cash_flows``
+    by :func:`tradingagents.cycle.cash.aggregate_cash_by_currency`. Scope is
+    non-trade cash flows only (deposits/withdrawals/interest/dividends/fees/
+    withholding/transfers) — trade proceeds are NOT reconstructed here (D3),
+    so this is the net of external cash movements, not the full cash balance.
+    The ``cash_*`` fields below mirror the top-level ``reconciled`` flag pattern:
+    a sibling data-quality signal that never raises.
     """
     as_of_date: str
     account_id: str
     positions: list[dict] = field(default_factory=list)
-    # TODO(M3): populate cash_by_ccy from ledger_cash_flows + ledger_trades.proceeds
-    # — A4 deferral. CYCL-03 mentions cash; M2 ships empty per RESEARCH Open
-    # Question 2 with WARNING log surfaced in build_cycle_context. See plan
-    # 02-01 Decision Surface block at the bottom of the PLAN.md.
+    # Native per-currency totals are FX-independent (always complete); the base
+    # roll-up may be a lower bound when cash_degraded is True.
     cash_by_ccy: dict[str, float] = field(default_factory=dict)
+    cash_base_currency: Optional[str] = None
+    cash_total_base: float = 0.0
+    cash_degraded: bool = False
+    cash_degraded_currencies: tuple[str, ...] = ()
 
     def nav_eur(self, prices: "PriceCache") -> float:
         """Sum total_cost_basis_base across positions as M2 NAV proxy.
@@ -150,6 +157,7 @@ def build_cycle_context(
 
     # Late import to avoid Plan-02-02 dependency at module-import time.
     from tradingagents.cycle.prices import PriceCache  # noqa: WPS433
+    from tradingagents.cycle.cash import aggregate_cash_by_currency
 
     with ledger_store.open_db() as conn:
         positions = ledger_store.get_positions_snapshot(
@@ -158,20 +166,28 @@ def build_cycle_context(
         reconciled = _compute_reconciled(
             conn, account_id=account_id, as_of_date=as_of_date,
         )
+        cash_flows = ledger_store.get_cash_flows(
+            conn, account_id=account_id, as_of_date=as_of_date,
+        )
+        base_currency = ledger_store.get_base_currency(conn, account_id=account_id)
 
-    # A4: cash ships empty with WARNING log + TODO. Pitfall 3 in RESEARCH.
-    # Decision Surface: CYCL-03 mentions cash; this plan ships cash_by_ccy={}
-    # with WARNING + TODO(M3) per RESEARCH Open Question 2.
-    logger.warning(
-        "cash_by_ccy not materialized in M2 (known gap A4); "
-        "PortfolioContext.cash_by_ccy={} until M3 wires cash flows + trade proceeds"
-    )
+    cash = aggregate_cash_by_currency(cash_flows, base_currency=base_currency)
+    if cash.degraded:
+        logger.warning(
+            "cash_by_ccy base conversion degraded for account %s: foreign-currency "
+            "flows with null fx_rate_to_base in %s excluded from cash_total_base",
+            account_id, cash.degraded_currencies,
+        )
 
     portfolio = PortfolioContext(
         as_of_date=as_of_date,
         account_id=account_id,
         positions=positions,
-        cash_by_ccy={},
+        cash_by_ccy=cash.by_currency,
+        cash_base_currency=cash.base_currency,
+        cash_total_base=cash.total_base,
+        cash_degraded=cash.degraded,
+        cash_degraded_currencies=cash.degraded_currencies,
     )
     return CycleContext(
         portfolio=portfolio,

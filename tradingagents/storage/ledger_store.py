@@ -627,6 +627,63 @@ def get_zero_trade_conids(
     return {r["con_id"] for r in rows}
 
 
+def get_cash_flows(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: Optional[str] = None,
+) -> list[dict]:
+    """Return ``ledger_cash_flows`` rows for an account, oldest first.
+
+    A cash balance is a *running total*, so when ``as_of_date`` is given this
+    returns the cumulative set of flows on or before that date (not a single
+    day's activity). ``flow_dt`` is stored in mixed ``YYYY-MM-DD`` and
+    ``YYYY-MM-DD HH:MM:SS`` shapes, so the upper bound compares on the 10-char
+    date prefix only — otherwise a same-day ``... 20:20:00`` timestamp would
+    sort *after* a bare ``as_of_date`` and be dropped.
+
+    Read-only: does not touch trade-derived tables. Cash aggregation over these
+    rows lives in :mod:`tradingagents.cycle.cash`.
+    """
+    sql = (
+        "SELECT flow_id, account_id, currency, amount, flow_type, flow_dt, "
+        "description, fx_rate_to_base "
+        "FROM ledger_cash_flows WHERE account_id = ?"
+    )
+    params: list = [account_id]
+    if as_of_date:
+        sql += " AND substr(flow_dt, 1, 10) <= ?"
+        params.append(as_of_date)
+    sql += " ORDER BY flow_dt ASC, flow_id ASC"
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def get_base_currency(conn: sqlite3.Connection, *, account_id: str) -> Optional[str]:
+    """Resolve the reporting base currency for an account — derived, never hardcoded.
+
+    The base currency is whatever IBKR stamped on this account's trades
+    (``ledger_trades.base_currency``, a NOT NULL column). When the account has
+    no trades yet, fall back to the global ``fx_rates_daily.base_currency``.
+    Returns ``None`` when neither source can answer (fresh/empty ledger) — the
+    caller then treats every currency as unconvertible (degraded) rather than
+    guessing a base.
+    """
+    row = conn.execute(
+        "SELECT base_currency FROM ledger_trades WHERE account_id = ? "
+        "GROUP BY base_currency ORDER BY COUNT(*) DESC LIMIT 1",
+        (account_id,),
+    ).fetchone()
+    if row and row["base_currency"]:
+        return row["base_currency"]
+    row = conn.execute(
+        "SELECT base_currency FROM fx_rates_daily "
+        "GROUP BY base_currency ORDER BY COUNT(*) DESC LIMIT 1"
+    ).fetchone()
+    if row and row["base_currency"]:
+        return row["base_currency"]
+    return None
+
+
 # ---------- subcategory taxonomy ----------
 
 
