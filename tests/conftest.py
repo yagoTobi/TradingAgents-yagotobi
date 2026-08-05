@@ -35,6 +35,7 @@ _NETWORK_DENIED_MODULES = frozenset(
         "test_transcripts.py",
         "test_dataroma.py",
         "test_summarize.py",
+        "test_news_backfill.py",
         "test_wallet_crossref.py",
         "test_digest_endpoints.py",
         "test_network_denial.py",
