@@ -45,11 +45,11 @@ function TickerChip({ tag }: { tag: TickerTag }) {
 }
 
 function VideoCard({ video }: { video: VideoItem }) {
-  const bullets = video.report?.bullets_json?.bullets ?? []
+  const bullets = video.report?.bullets?.bullets ?? []
   const isError =
-    video.report?.bullets_json?.status === 'error' ||
+    video.report?.bullets?.status === 'error' ||
     video.report?.overall_stance === 'error'
-  const isPartial = video.report?.bullets_json?.partial === true
+  const isPartial = video.report?.bullets?.partial === true
 
   return (
     <Card padding={4} data-testid="video-card">
@@ -61,7 +61,7 @@ function VideoCard({ video }: { video: VideoItem }) {
             {video.title}
           </Heading>
           <p className="text-sm text-secondary mt-0.5">
-            {video.channel_id}
+            {video.channel_name ?? video.channel_id}
             {video.published_at && <> · {relativeTime(video.published_at)}</>}
           </p>
         </div>
@@ -80,6 +80,10 @@ function VideoCard({ video }: { video: VideoItem }) {
             ))}
           </List>
         </div>
+      ) : video.report?.summary ? (
+        <p className="text-sm text-secondary mt-1" data-testid="summary-fallback">
+          {video.report.summary}
+        </p>
       ) : null}
 
       {isPartial && !isError && (

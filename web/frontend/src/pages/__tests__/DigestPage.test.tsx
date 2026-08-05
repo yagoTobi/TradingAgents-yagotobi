@@ -45,7 +45,7 @@ const VIDEOS_RESPONSE = {
       published_at: '2026-07-17T10:00:00Z',
       report: {
         summary: 'Strong buy thesis',
-        bullets_json: {
+        bullets: {
           status: 'ok',
           partial: false,
           bullets: ['Revenue growing rapidly', 'AI tailwinds strong'],
@@ -249,7 +249,7 @@ describe('DigestPage', () => {
       )
     })
 
-    it('shows partial badge when bullets_json.partial is true', async () => {
+    it('shows partial badge when bullets.partial is true', async () => {
       const partialFetch = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
         const u = String(url)
         if (init?.method === 'POST') return Promise.resolve({ ok: true, status: 200, json: async () => ({}) })
@@ -263,7 +263,7 @@ describe('DigestPage', () => {
                   ...VIDEOS_RESPONSE.items[0],
                   report: {
                     summary: '',
-                    bullets_json: { status: 'ok', partial: true, bullets: ['Partial bullet'] },
+                    bullets: { status: 'ok', partial: true, bullets: ['Partial bullet'] },
                     overall_stance: 'neutral',
                   },
                 },
@@ -305,7 +305,7 @@ describe('DigestPage', () => {
                   ...VIDEOS_RESPONSE.items[0],
                   report: {
                     summary: '',
-                    bullets_json: { status: 'error', partial: false, bullets: [] },
+                    bullets: { status: 'error', partial: false, bullets: [] },
                     overall_stance: 'error',
                   },
                 },

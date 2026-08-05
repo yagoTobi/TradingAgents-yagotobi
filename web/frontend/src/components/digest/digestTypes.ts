@@ -15,7 +15,7 @@ export interface BulletsPayload {
 
 export interface VideoReport {
   summary: string
-  bullets_json: BulletsPayload
+  bullets: BulletsPayload
   overall_stance: string | null
 }
 
@@ -24,6 +24,7 @@ export interface VideoItem {
   url?: string
   title: string
   channel_id: string
+  channel_name: string | null
   published_at: string
   report: VideoReport | null
   tickers: TickerTag[]
