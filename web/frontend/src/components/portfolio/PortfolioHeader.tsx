@@ -1,0 +1,75 @@
+// PortfolioHeader — presentational cluster: title bar, NAV summary, and refresh-control.
+// Extracted from PortfolioPage.tsx to keep that file under the 250 pure-LOC cap.
+
+import { BarChart2, RefreshCw, Settings } from 'lucide-react'
+import { relativeTime } from './portfolioTypes'
+import type { PortfolioData, Position } from './portfolioTypes'
+
+interface PortfolioHeaderProps {
+  asOf: string | undefined
+  portfolio: PortfolioData | null
+  positions: Position[]
+  refreshAvailable: boolean
+  refreshReason: string
+  refreshing: boolean
+  refreshError: string | null
+  showManage: boolean
+  onShowManageToggle: () => void
+  onRefresh: () => void
+}
+
+export function PortfolioHeader({
+  asOf, portfolio, positions,
+  refreshAvailable, refreshReason, refreshing, refreshError,
+  showManage, onShowManageToggle, onRefresh,
+}: PortfolioHeaderProps) {
+  return (
+    <>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="flex items-center gap-3">
+          <BarChart2 className="w-5 h-5 text-accent" />
+          <h1 className="text-lg font-semibold text-fg">Portfolio</h1>
+          {asOf && <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>}
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={onShowManageToggle}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors">
+            <Settings size={14} />
+            {showManage ? 'Done' : 'Manage buckets'}
+          </button>
+          <button onClick={onRefresh} disabled={!refreshAvailable || refreshing}
+            title={!refreshAvailable ? refreshReason || 'IBKR Flex not configured' : undefined}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? 'Refreshing…' : 'Refresh from IBKR'}
+          </button>
+        </div>
+      </div>
+
+      {portfolio && positions.length > 0 && (
+        <div className="flex items-center gap-4 px-6 py-3 border-b border-border text-sm">
+          <span className="text-fg font-semibold">
+            €{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+          </span>
+          <span className="text-muted capitalize">{portfolio.nav_basis}</span>
+          {asOf && <span className="text-muted">as of {asOf}</span>}
+          <span className="text-muted">{positions.length} position{positions.length !== 1 ? 's' : ''}</span>
+          {portfolio.reconciled && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-positive/10 text-positive border border-positive/30">
+              Reconciled ✓
+            </span>
+          )}
+        </div>
+      )}
+
+      {refreshError && (
+        <div
+          role="alert"
+          className="mx-6 mt-3 px-3 py-2 bg-negative/10 border border-negative/40 text-negative text-sm rounded"
+        >
+          Refresh failed: {refreshError}
+        </div>
+      )}
+    </>
+  )
+}
