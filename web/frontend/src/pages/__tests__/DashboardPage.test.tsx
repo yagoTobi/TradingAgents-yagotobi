@@ -6,9 +6,6 @@ import { ThemeProvider } from '../../context/ThemeContext'
 import DashboardPage from '../DashboardPage'
 import type { SSEEvent } from '../../types'
 
-// ---------------------------------------------------------------------------
-// FakeEventSource — same pattern as useSSEStrictMode test
-// ---------------------------------------------------------------------------
 type MessageHandler = (event: MessageEvent<string>) => void
 
 class FakeEventSource {
@@ -53,12 +50,69 @@ function matchMediaStub(query: string) {
   }
 }
 
+function makeFetchMock(snapshotOverride: unknown = null) {
+  return vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve({
+      job_id: 'job-t25',
+      status: 'running',
+      snapshot: snapshotOverride,
+      progress_updated_at: null,
+    }),
+  } as unknown as Response)
+}
+
+const RUNNING_SNAPSHOT = {
+  status: 'running' as const,
+  jobId: 'job-t25',
+  ticker: 'NVDA',
+  analysisDate: '2024-01-15',
+  decision: null,
+  agentTeams: [
+    {
+      team: 'Analyst Team',
+      agents: [{ agent: 'Market Analyst', team: 'Analyst Team', status: 'pending' }],
+    },
+  ],
+  messages: [
+    {
+      id: 'snap-msg-1',
+      timestamp: '2024-01-15T09:00:00Z',
+      msg_type: 'Agent',
+      content: 'Historical message from snapshot',
+    },
+  ],
+  reportSections: {},
+  activeReportSection: null,
+  researchDebate: null,
+  riskDebate: null,
+  stats: {
+    llm_calls: 5, tool_calls: 2, tokens_in: 1000, tokens_out: 500,
+    cost_usd: 0.01, elapsed_seconds: 30, agents_completed: 0, agents_total: 1,
+  },
+  errorMessage: null,
+  streamDone: false,
+}
+
+const INTERRUPTED_SNAPSHOT = {
+  ...RUNNING_SNAPSHOT,
+  status: 'interrupted' as const,
+  agentTeams: [],
+  messages: [],
+  stats: {
+    llm_calls: 0, tool_calls: 0, tokens_in: 0, tokens_out: 0,
+    cost_usd: 0, elapsed_seconds: 0, agents_completed: 0, agents_total: 0,
+  },
+}
+
 beforeEach(() => {
   FakeEventSource.reset()
   Object.defineProperty(globalThis, 'EventSource', {
     configurable: true, writable: true, value: FakeEventSource,
   })
   Object.defineProperty(window, 'matchMedia', { writable: true, value: matchMediaStub })
+  vi.spyOn(globalThis, 'fetch').mockImplementation(makeFetchMock())
 })
 
 afterEach(() => {
@@ -70,16 +124,17 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// ---------------------------------------------------------------------------
-// Test render helper
-// ---------------------------------------------------------------------------
-function renderDashboard() {
+function renderDashboard(stateOverride?: { ticker?: string; analysisDate?: string; analysts?: string[] } | null) {
+  const entryState = stateOverride !== undefined
+    ? stateOverride
+    : { ticker: 'NVDA', analysisDate: '2024-01-15', analysts: ['market'] }
+
   return render(
     <ThemeProvider>
       <MemoryRouter
         initialEntries={[{
           pathname: '/tradingagents/dashboard/job-t25',
-          state: { ticker: 'NVDA', analysisDate: '2024-01-15', analysts: ['market'] },
+          state: entryState,
         }]}
       >
         <Routes>
@@ -91,15 +146,11 @@ function renderDashboard() {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Test 1 — all 9 SSE event types visibly represented
-// ---------------------------------------------------------------------------
 describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Badge A:TabList A:List A:MetadataList]', () => {
   it('visibly represents every event type in the DOM', async () => {
     renderDashboard()
     await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
 
-    // 1. agent_status → StatusBadge role="status" aria-label="in_progress"
     act(() => FakeEventSource.emit({
       type: 'agent_status',
       payload: { agent: 'Market Analyst', status: 'in_progress' },
@@ -108,22 +159,18 @@ describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Ba
       expect(screen.getByRole('status', { name: 'in_progress' })).toBeInTheDocument(),
     )
 
-    // 2. message → content text visible in MessageFeed List
     act(() => FakeEventSource.emit({
       type: 'message',
       payload: { timestamp: '2024-01-15T10:00:00Z', msg_type: 'Agent', content: 'Market analysis started' },
     }))
     await waitFor(() => expect(screen.getByText('Market analysis started')).toBeInTheDocument())
 
-    // 3. tool_call → tool name visible in MessageFeed as Tool entry
     act(() => FakeEventSource.emit({
       type: 'tool_call',
       payload: { timestamp: '2024-01-15T10:01:00Z', tool_name: 'get_stock_data', args: 'NVDA' },
     }))
     await waitFor(() => expect(screen.getByText(/get_stock_data/)).toBeInTheDocument())
 
-    // 4. report_update → section tab button appears in AnalysisPanel TabList
-    // (Tab renders as <button aria-label="..."> — no role="tab")
     act(() => FakeEventSource.emit({
       type: 'report_update',
       payload: { section: 'market_report', title: 'Market Report', content: '# Analysis', is_final: false },
@@ -132,7 +179,6 @@ describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Ba
       expect(screen.getByRole('button', { name: /Market Analysis/i })).toBeInTheDocument(),
     )
 
-    // 5. debate_update → investment_plan tab (Research Team Decision) button appears
     act(() => FakeEventSource.emit({
       type: 'debate_update',
       payload: {
@@ -145,7 +191,6 @@ describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Ba
       expect(screen.getByRole('button', { name: /Research Team Decision/i })).toBeInTheDocument(),
     )
 
-    // 6. stats_update → LLM count updated in Footer MetadataList [A:MetadataList]
     act(() => FakeEventSource.emit({
       type: 'stats_update',
       payload: {
@@ -156,18 +201,15 @@ describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Ba
     }))
     await waitFor(() => expect(screen.getByTestId('stat-llm')).toHaveTextContent('77'))
 
-    // 7. analysis_complete → decision badge [A:Badge] appears in header
     act(() => FakeEventSource.emit({ type: 'analysis_complete', payload: { decision: 'Buy' } }))
     await waitFor(() => expect(screen.getByText('BUY')).toBeInTheDocument())
 
-    // 8. error → error-indicator [A:StatusDot A:Token] appears in header
     act(() => FakeEventSource.emit({
       type: 'error',
       payload: { message: 'Analysis encountered an error' },
     }))
     await waitFor(() => expect(screen.getByTestId('error-indicator')).toBeInTheDocument())
 
-    // 9. stream_end → live-indicator [A:StatusDot] removed (streamDone=true)
     act(() => FakeEventSource.emit({ type: 'stream_end', payload: {} }))
     await waitFor(() =>
       expect(screen.queryByTestId('live-indicator')).not.toBeInTheDocument(),
@@ -175,9 +217,6 @@ describe('DashboardPage — 9 SSE event types [A:Banner A:StatusDot A:Token A:Ba
   })
 })
 
-// ---------------------------------------------------------------------------
-// Test 2 — events render in arrival order (newest-first, no reordering)
-// ---------------------------------------------------------------------------
 describe('DashboardPage — arrival order', () => {
   it('renders messages with newest first, preserving insertion order', async () => {
     renderDashboard()
@@ -201,13 +240,117 @@ describe('DashboardPage — arrival order', () => {
     }))
     await waitFor(() => expect(screen.getByText('Third arrival')).toBeInTheDocument())
 
-    // Messages are prepended (newest first); DOM order must be: third → second → first
     const thirdEl = screen.getByText('Third arrival')
     const secondEl = screen.getByText('Second arrival')
     const firstEl = screen.getByText('First arrival')
 
-    // DOCUMENT_POSITION_FOLLOWING (4): argument follows caller in document order
     expect(thirdEl.compareDocumentPosition(secondEl) & 4).toBeTruthy()
     expect(secondEl.compareDocumentPosition(firstEl) & 4).toBeTruthy()
+  })
+})
+
+describe('DashboardPage — snapshot seeding', () => {
+  it('renders snapshot messages before any SSE event arrives', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      makeFetchMock(RUNNING_SNAPSHOT),
+    )
+
+    renderDashboard()
+
+    await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
+
+    expect(screen.getByText('Historical message from snapshot')).toBeInTheDocument()
+  })
+})
+
+describe('DashboardPage — SSE sequencing', () => {
+  it('shows loading state while seeding and opens SSE only after seed resolves', async () => {
+    let resolveFetch!: (value: unknown) => void
+    const pendingFetch = new Promise((resolve) => { resolveFetch = resolve })
+
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(
+      pendingFetch as unknown as Promise<Response>,
+    )
+
+    renderDashboard()
+
+    expect(screen.getByTestId('seed-loading')).toBeInTheDocument()
+    expect(FakeEventSource.active()).toHaveLength(0)
+
+    act(() => {
+      resolveFetch({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ job_id: 'job-t25', status: 'running', snapshot: null }),
+      })
+    })
+
+    await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
+    expect(screen.queryByTestId('seed-loading')).not.toBeInTheDocument()
+  })
+})
+
+describe('DashboardPage — interrupted status', () => {
+  it('renders interrupted as a distinct terminal state with explanation, not a spinner', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      makeFetchMock(INTERRUPTED_SNAPSHOT),
+    )
+
+    renderDashboard()
+
+    await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
+
+    expect(screen.getByTestId('interrupted-indicator')).toBeInTheDocument()
+    expect(screen.getByTestId('interrupted-banner')).toBeInTheDocument()
+    expect(screen.getByText(/interrupted before completing/i)).toBeInTheDocument()
+    expect(screen.queryByTestId('analyzing-indicator')).not.toBeInTheDocument()
+  })
+
+  it('keeps interrupted status after SSE error event arrives', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      makeFetchMock(INTERRUPTED_SNAPSHOT),
+    )
+
+    renderDashboard()
+
+    await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
+
+    act(() => FakeEventSource.emit({
+      type: 'error',
+      payload: { message: 'Analysis was interrupted before it finished' },
+    }))
+
+    await waitFor(() => expect(screen.getByTestId('interrupted-indicator')).toBeInTheDocument())
+    expect(screen.queryByTestId('error-indicator')).not.toBeInTheDocument()
+  })
+})
+
+describe('DashboardPage — resilience without location.state', () => {
+  it('renders ticker from snapshot when navigated to directly (no location.state)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      makeFetchMock({
+        ...RUNNING_SNAPSHOT,
+        ticker: 'TSLA',
+        analysisDate: '2024-06-01',
+      }),
+    )
+
+    renderDashboard(null)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'TSLA' })).toBeInTheDocument())
+    expect(screen.queryByTestId('seed-error')).not.toBeInTheDocument()
+  })
+
+  it('shows seed-error when job is 404 and no location.state', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: () => Promise.resolve({ detail: 'Job not found' }),
+    } as unknown as Response)
+
+    renderDashboard(null)
+
+    await waitFor(() => expect(screen.getByTestId('seed-error')).toBeInTheDocument())
+    expect(screen.getByText(/not found/i)).toBeInTheDocument()
   })
 })

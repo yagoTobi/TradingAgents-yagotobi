@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
 import { Section } from '@astryxdesign/core/Section'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -15,7 +15,7 @@ import AnalysisPanel from '../components/report/AnalysisPanel'
 import Footer from '../components/layout/Footer'
 import { useSSE } from '../hooks/useSSE'
 import { useAnalysisState } from '../hooks/useAnalysisState'
-import type { ReportSectionKey } from '../types'
+import type { ProgressResponse, ReportSectionKey } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -30,33 +30,87 @@ function decisionVariant(
 }
 
 export default function DashboardPage() {
-  // Row 1 — job ID route param (SSE data source)
   const { jobId } = useParams<{ jobId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
 
-  const state = location.state as {
+  const locationState = location.state as {
     ticker?: string
     analysisDate?: string
     analysts?: string[]
   } | null
 
-  // Rows 2-4 — location state: ticker, date, analysts
-  const ticker = state?.ticker ?? 'UNKNOWN'
-  const analysisDate = state?.analysisDate ?? ''
-  const analysts = state?.analysts ?? ['market', 'social', 'news', 'fundamentals']
+  const initAnalysts = locationState?.analysts ?? ['market', 'social', 'news', 'fundamentals']
+  const initTicker = locationState?.ticker ?? 'UNKNOWN'
+  const initDate = locationState?.analysisDate ?? ''
 
-  const [analysisState, dispatch] = useAnalysisState(analysts, ticker, analysisDate, jobId ?? null)
-  // Row 5 — SSE connection error (sseError)
-  const { error: sseError } = useSSE(jobId ?? null, dispatch)
+  const [seedPhase, setSeedPhase] = useState<'loading' | 'seeded' | 'error'>('loading')
 
-  // Row 8 — manual section pinning
+  const [analysisState, dispatch, hydrate] = useAnalysisState(
+    initAnalysts,
+    initTicker,
+    initDate,
+    jobId ?? null,
+  )
+
+  const handleReconnect = useCallback(async () => {
+    if (!jobId) return
+    try {
+      const res = await fetch(`${API_BASE}/api/analysis/${jobId}/progress`)
+      if (!res.ok) return
+      const data = (await res.json()) as ProgressResponse
+      if (data.snapshot) hydrate(data.snapshot)
+    } catch {
+      // best-effort; SSE continues regardless
+    }
+  }, [jobId, hydrate])
+
+  const { error: sseError, reconnecting } = useSSE(jobId ?? null, dispatch, {
+    enabled: seedPhase === 'seeded',
+    onReconnect: handleReconnect,
+  })
+
+  useEffect(() => {
+    if (!jobId) {
+      setSeedPhase('seeded')
+      return
+    }
+
+    const controller = new AbortController()
+
+    async function seed() {
+      try {
+        const res = await fetch(`${API_BASE}/api/analysis/${jobId}/progress`, {
+          signal: controller.signal,
+        })
+
+        if (res.status === 404) {
+          setSeedPhase(locationState ? 'seeded' : 'error')
+          return
+        }
+
+        if (!res.ok) {
+          setSeedPhase('seeded')
+          return
+        }
+
+        const data = (await res.json()) as ProgressResponse
+        if (data.snapshot) hydrate(data.snapshot)
+        setSeedPhase('seeded')
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        setSeedPhase('seeded')
+      }
+    }
+
+    seed()
+    return () => controller.abort()
+  }, [jobId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const [pinnedSection, setPinnedSection] = useState<ReportSectionKey | null>(null)
 
-  // Row 6 — auto-follow live section
   const activeSection = pinnedSection ?? analysisState.activeReportSection
 
-  // Row 7 — final decision auto-jump
   useEffect(() => {
     if (analysisState.streamDone && pinnedSection === null) {
       if (analysisState.reportSections.has('final_trade_decision')) {
@@ -69,7 +123,6 @@ export default function DashboardPage() {
     setPinnedSection(key)
   }
 
-  // Row 9 — cancel analysis confirm
   async function handleCancel() {
     if (!jobId) return
     if (!confirm('Halt this analysis? Reports already generated will be lost.')) return
@@ -80,7 +133,6 @@ export default function DashboardPage() {
     }
   }
 
-  // Row 10 — new analysis confirm
   function handleNewAnalysis() {
     if (analysisState.status === 'running') {
       if (!confirm('An analysis is in progress. Leave anyway?')) return
@@ -88,28 +140,67 @@ export default function DashboardPage() {
     navigate('/tradingagents')
   }
 
+  if (seedPhase === 'loading') {
+    return (
+      <div
+        className="flex h-full items-center justify-center"
+        data-testid="seed-loading"
+      >
+        <Text color="secondary">Loading analysis…</Text>
+      </div>
+    )
+  }
+
+  if (seedPhase === 'error') {
+    return (
+      <div
+        className="flex h-full flex-col items-center justify-center gap-4"
+        data-testid="seed-error"
+      >
+        <Text color="secondary">Analysis not found.</Text>
+        <Button
+          label="Back to Setup"
+          variant="secondary"
+          onClick={() => navigate('/tradingagents')}
+        />
+      </div>
+    )
+  }
+
+  const displayTicker = analysisState.ticker || initTicker
+  const displayDate = analysisState.analysisDate || initDate
+
   return (
     <div className="relative h-full">
-      {/* Row 5 — SSE connection error banner */}
-      {sseError && (
+      {reconnecting && (
+        <div className="absolute top-0 left-0 right-0 z-50" data-testid="reconnecting-banner">
+          <Banner status="warning" title="Reconnecting to analysis stream…" />
+        </div>
+      )}
+
+      {sseError && !reconnecting && (
         <div className="absolute top-0 left-0 right-0 z-50">
           <Banner status="warning" title={sseError} />
         </div>
       )}
 
-      {/* Three-row layout: 48px header | flex-1 main | 40px footer */}
-      <div className="grid grid-rows-[48px_1fr_40px] h-full bg-body overflow-hidden">
+      {analysisState.status === 'interrupted' && (
+        <div className="absolute top-0 left-0 right-0 z-50" data-testid="interrupted-banner">
+          <Banner
+            status="warning"
+            title="Analysis was interrupted before completing"
+          />
+        </div>
+      )}
 
-        {/* Row 11 — console header */}
+      <div className="grid grid-rows-[48px_1fr_40px] h-full bg-body overflow-hidden">
         <Section
           variant="section"
           padding={0}
           dividers={['bottom']}
           className="flex items-center justify-between px-4"
         >
-          {/* Left: back action, app label, ticker (row 2), date (row 3) */}
           <div className="flex items-center gap-3">
-            {/* Row 10 — New Analysis button */}
             <Button
               label="New"
               variant="ghost"
@@ -118,24 +209,19 @@ export default function DashboardPage() {
             />
             <Text size="sm" color="accent" weight="bold">TradingAgents</Text>
             <Text size="2xs" color="secondary">|</Text>
-            {/* Row 2 — ticker heading */}
-            <Heading level={5} maxLines={1}>{ticker}</Heading>
-            {/* Row 3 — analysis date */}
-            {analysisDate && (
-              <Timestamp value={analysisDate} format="date" size="2xs" color="secondary" />
+            <Heading level={5} maxLines={1}>{displayTicker}</Heading>
+            {displayDate && (
+              <Timestamp value={displayDate} format="date" size="2xs" color="secondary" />
             )}
           </div>
 
-          {/* Right: status indicators, actions, decision */}
           <div className="flex items-center gap-3">
-            {/* Row 12 — running ANALYZING status */}
             {analysisState.status === 'running' && (
               <>
                 <div className="inline-flex items-center gap-1.5" data-testid="analyzing-indicator">
                   <StatusDot variant="accent" isPulsing label="Analyzing" />
                   <Token label="ANALYZING" color="blue" />
                 </div>
-                {/* Row 13 — Halt button */}
                 <Button
                   label="Halt"
                   variant="destructive"
@@ -145,7 +231,13 @@ export default function DashboardPage() {
               </>
             )}
 
-            {/* Row 14 — error status */}
+            {analysisState.status === 'interrupted' && (
+              <div className="inline-flex items-center gap-1.5" data-testid="interrupted-indicator">
+                <StatusDot variant="error" label="Interrupted" />
+                <Token label="INTERRUPTED" color="red" />
+              </div>
+            )}
+
             {analysisState.status === 'error' && (
               <div className="inline-flex items-center gap-1.5" data-testid="error-indicator">
                 <StatusDot variant="error" label="Error" />
@@ -153,7 +245,6 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {/* Row 15 — decision badge */}
             {analysisState.decision && (
               <Badge
                 variant={decisionVariant(analysisState.decision)}
@@ -163,17 +254,12 @@ export default function DashboardPage() {
           </div>
         </Section>
 
-        {/* Main content: agent rail (row 16) + right pane (rows 17–18) */}
         <div className="grid grid-cols-[280px_1fr] overflow-hidden">
-          {/* Row 16 — agent progress left rail */}
           <AgentProgress teams={analysisState.agentTeams} />
 
-          {/* Right pane: feed + analysis panel */}
           <div className="grid grid-rows-[35%_65%] overflow-hidden">
-            {/* Row 17 — message feed (rows 22–25 covered in MessageFeed component) */}
             <MessageFeed messages={analysisState.messages} />
 
-            {/* Row 18 — analysis panel (rows 26–33 covered in AnalysisPanel component) */}
             <AnalysisPanel
               sections={analysisState.reportSections}
               activeSection={activeSection}
@@ -186,8 +272,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Row 19 — stats footer (MetadataList) */}
-        <Footer stats={analysisState.stats} ticker={ticker} />
+        <Footer stats={analysisState.stats} ticker={displayTicker} />
       </div>
     </div>
   )

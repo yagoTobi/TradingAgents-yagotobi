@@ -7,6 +7,9 @@ import type {
   ReportSectionKey,
   ResearchDebate,
   RiskDebate,
+  ProgressSnapshot,
+  AgentStatusValue,
+  MessageEntry,
 } from '../types'
 import { TEAM_ORDER, SECTION_TITLES } from '../types'
 
@@ -50,12 +53,53 @@ function initialStats() {
   }
 }
 
+export function snapshotToState(snap: ProgressSnapshot): AnalysisState {
+  const reportSections = new Map<ReportSectionKey, import('../types').ReportSection>()
+  for (const [key, section] of Object.entries(snap.reportSections ?? {})) {
+    reportSections.set(key as ReportSectionKey, {
+      key: key as ReportSectionKey,
+      title: section.title,
+      content: section.content,
+      is_final: section.is_final,
+    })
+  }
+
+  return {
+    status: (snap.status as AnalysisState['status']) ?? 'running',
+    jobId: snap.jobId ?? null,
+    ticker: snap.ticker ?? '',
+    analysisDate: snap.analysisDate ?? '',
+    decision: snap.decision ?? null,
+    agentTeams: (snap.agentTeams ?? []).map((t) => ({
+      team: t.team,
+      agents: t.agents.map((a) => ({
+        agent: a.agent,
+        team: a.team,
+        status: (a.status ?? 'pending') as AgentStatusValue,
+      })),
+    })),
+    messages: (snap.messages ?? []).map((m) => ({
+      id: m.id || uuidv4(),
+      timestamp: m.timestamp ?? '',
+      msg_type: (m.msg_type ?? 'Agent') as MessageEntry['msg_type'],
+      content: m.content ?? '',
+    })),
+    reportSections,
+    activeReportSection: (snap.activeReportSection as ReportSectionKey | null) ?? null,
+    researchDebate: snap.researchDebate ?? null,
+    riskDebate: snap.riskDebate ?? null,
+    stats: snap.stats ?? initialStats(),
+    errorMessage: snap.errorMessage ?? null,
+    streamDone: snap.streamDone ?? false,
+  }
+}
+
 export function useAnalysisState(
   analysts: string[],
   ticker: string,
   analysisDate: string,
   jobId: string | null,
-): [AnalysisState, (event: SSEEvent) => void] {
+): [AnalysisState, (event: SSEEvent) => void, (snapshot: ProgressSnapshot) => void] {
   const initialTeams = buildInitialTeams(analysts)
   const agentsTotal = initialTeams.reduce((s, t) => s + t.agents.length, 0)
 
@@ -189,7 +233,11 @@ export function useAnalysisState(
 
         case 'error': {
           const p = event.payload as { message: string }
-          return { ...prev, status: 'error', errorMessage: p.message }
+          const nextStatus =
+            prev.status === 'interrupted' || prev.status === 'cancelled'
+              ? prev.status
+              : ('error' as const)
+          return { ...prev, status: nextStatus, errorMessage: p.message }
         }
 
         case 'stream_end':
@@ -201,8 +249,9 @@ export function useAnalysisState(
     })
   }, [])
 
-  return [state, dispatch]
-}
+  const hydrate = useCallback((snapshot: ProgressSnapshot) => {
+    setState(snapshotToState(snapshot))
+  }, [])
 
-// needed for type narrowing inside dispatch
-type MessageEntry = AnalysisState['messages'][0]
+  return [state, dispatch, hydrate]
+}

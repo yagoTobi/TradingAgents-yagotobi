@@ -3,51 +3,131 @@ import type { SSEEvent } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
-interface UseSSEResult {
+const MAX_RECONNECT_ATTEMPTS = 5
+const BASE_DELAY_MS = 1000
+
+function jitteredDelay(attempt: number): number {
+  const cap = 30_000
+  const base = Math.min(BASE_DELAY_MS * Math.pow(2, attempt - 1), cap)
+  return Math.round(base * (0.8 + Math.random() * 0.4))
+}
+
+export interface UseSSEOptions {
+  enabled?: boolean
+  onReconnect?: () => void
+}
+
+export interface UseSSEResult {
   connected: boolean
   error: string | null
+  reconnecting: boolean
 }
 
 export function useSSE(
   jobId: string | null,
   onEvent: (event: SSEEvent) => void,
+  opts: UseSSEOptions = {},
 ): UseSSEResult {
+  const { enabled = true, onReconnect } = opts
+
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reconnecting, setReconnecting] = useState(false)
+
   const esRef = useRef<EventSource | null>(null)
+  const attemptsRef = useRef(0)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const onEventRef = useRef(onEvent)
+  onEventRef.current = onEvent
+
+  const onReconnectRef = useRef(onReconnect)
+  onReconnectRef.current = onReconnect
 
   useEffect(() => {
-    if (!jobId) return
+    if (!jobId || !enabled) return
 
-    const es = new EventSource(`${API_BASE}/api/analysis/${jobId}/stream`)
-    esRef.current = es
+    let cancelled = false
 
-    es.onopen = () => setConnected(true)
-
-    es.onmessage = (e) => {
-      try {
-        const event = JSON.parse(e.data) as SSEEvent
-        onEvent(event)
-        if (event.type === 'stream_end') {
-          es.close()
-          setConnected(false)
-        }
-      } catch {
-        // ignore malformed events
+    function clearTimer() {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
       }
     }
 
-    es.onerror = () => {
-      setError('Connection lost')
-      setConnected(false)
-      es.close()
+    function connect() {
+      if (cancelled) return
+
+      const es = new EventSource(`${API_BASE}/api/analysis/${jobId}/stream`)
+      esRef.current = es
+
+      es.onopen = () => {
+        if (cancelled) {
+          es.close()
+          return
+        }
+        setConnected(true)
+        setError(null)
+
+        const wasReconnect = attemptsRef.current > 0
+        attemptsRef.current = 0
+
+        if (wasReconnect) {
+          setReconnecting(false)
+          onReconnectRef.current?.()
+        }
+      }
+
+      es.onmessage = (e) => {
+        if (cancelled) return
+        try {
+          const event = JSON.parse(e.data) as SSEEvent
+          onEventRef.current(event)
+          if (event.type === 'stream_end') {
+            es.close()
+            setConnected(false)
+          }
+        } catch {
+          // ignore malformed events
+        }
+      }
+
+      es.onerror = () => {
+        if (cancelled) return
+        es.close()
+        esRef.current = null
+        setConnected(false)
+
+        const attempt = attemptsRef.current + 1
+        attemptsRef.current = attempt
+
+        if (attempt >= MAX_RECONNECT_ATTEMPTS) {
+          setReconnecting(false)
+          setError('Connection lost')
+          return
+        }
+
+        setReconnecting(true)
+        clearTimer()
+        timerRef.current = setTimeout(() => {
+          if (!cancelled) connect()
+        }, jitteredDelay(attempt))
+      }
     }
+
+    connect()
 
     return () => {
-      es.close()
+      cancelled = true
+      clearTimer()
+      esRef.current?.close()
+      esRef.current = null
+      attemptsRef.current = 0
       setConnected(false)
+      setReconnecting(false)
     }
-  }, [jobId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [jobId, enabled]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { connected, error }
+  return { connected, error, reconnecting }
 }

@@ -70,7 +70,7 @@ export interface RiskDebate {
 }
 
 export interface AnalysisState {
-  status: 'idle' | 'running' | 'completed' | 'error'
+  status: 'idle' | 'running' | 'completed' | 'error' | 'interrupted' | 'cancelled' | 'queued'
   jobId: string | null
   ticker: string
   analysisDate: string
@@ -125,6 +125,41 @@ export const SECTION_TITLES: Record<ReportSectionKey, string> = {
   investment_plan: 'Research Team Decision',
   trader_investment_plan: 'Trading Team Plan',
   final_trade_decision: 'Portfolio Manager Decision',
+}
+
+export interface ProgressSnapshot {
+  status: string
+  jobId: string | null
+  ticker: string
+  analysisDate: string
+  decision: string | null
+  agentTeams: Array<{
+    team: string
+    agents: Array<{ agent: string; team: string; status: string }>
+  }>
+  messages: Array<{
+    id: string
+    timestamp: string
+    msg_type: string
+    content: string
+  }>
+  reportSections: Record<
+    string,
+    { key: string; title: string; content: string; is_final: boolean }
+  >
+  activeReportSection: string | null
+  researchDebate: ResearchDebate | null
+  riskDebate: RiskDebate | null
+  stats: Stats
+  errorMessage: string | null
+  streamDone: boolean
+}
+
+export interface ProgressResponse {
+  job_id: string
+  status: string
+  snapshot: ProgressSnapshot | null
+  progress_updated_at: number | null
 }
 
 export const TEAM_ORDER = [
