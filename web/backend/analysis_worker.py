@@ -28,6 +28,7 @@ from cli.buffer import MessageBuffer
 from cli.stats_handler import StatsCallbackHandler
 
 from .job_manager import Job, job_manager
+from .progress_snapshot import ProgressSnapshotter
 from .sse_handler import WebSSECallback, translate_chunk_to_events, TEAM_MAP
 
 
@@ -83,6 +84,21 @@ def run_analysis_worker(job: Job) -> None:
 
         buffer = MessageBuffer()
         buffer.init_for_analysis(list(req.analysts))
+
+        # Reassigning callback._emit (not subclassing) intercepts BOTH the
+        # worker's emits and the callback's own internal self._emit calls, so
+        # every SSE event feeds the progress mirror in one place.
+        snapshotter = ProgressSnapshotter(
+            list(req.analysts), req.ticker, req.analysis_date, job.job_id
+        )
+        _orig_emit = callback._emit
+
+        def _emit_with_snapshot(event: dict) -> None:
+            _orig_emit(event)
+            high_value = snapshotter.observe(event)
+            snapshotter.maybe_write(store, run_id, force=high_value)
+
+        callback._emit = _emit_with_snapshot
 
         # Emit initial pending status for all agents
         for agent, status in buffer.agent_status.items():

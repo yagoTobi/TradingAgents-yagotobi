@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Iterable, Optional
 
 from tradingagents.storage import analysis_store as _legacy
 
@@ -101,6 +101,25 @@ class SqliteAnalysisStore:
             _legacy.record_run_failed(
                 conn, run_id=run_id, failed_at=failed_at, status=status
             )
+
+    def record_run_progress(
+        self,
+        *,
+        run_id: str,
+        progress_json: str,
+        progress_updated_at: float,
+    ) -> None:
+        with _legacy.open_db() as conn:
+            _legacy.update_run_progress(
+                conn,
+                run_id=run_id,
+                progress_json=progress_json,
+                progress_updated_at=progress_updated_at,
+            )
+
+    def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int:
+        with _legacy.open_db() as conn:
+            return _legacy.reconcile_orphaned_runs(conn, live_job_ids=live_job_ids)
 
     def get_run(self, run_id: str) -> Optional[dict]:
         with _legacy.open_db() as conn:

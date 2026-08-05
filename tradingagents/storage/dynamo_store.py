@@ -15,10 +15,10 @@ from __future__ import annotations
 import json
 import os
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 import boto3
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 
@@ -158,6 +158,44 @@ class DynamoAnalysisStore:
         if status not in ("error", "cancelled"):
             raise ValueError(f"invalid failure status: {status!r}")
         self._update(run_id, {"completed_at": int(failed_at), "status": status})
+
+    def record_run_progress(
+        self,
+        *,
+        run_id: str,
+        progress_json: str,
+        progress_updated_at: float,
+    ) -> None:
+        self._update(
+            run_id,
+            {
+                "progress_json": progress_json,
+                "progress_updated_at": int(progress_updated_at),
+            },
+        )
+
+    def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int:
+        """Flip orphaned running/queued items to ``interrupted``; return count.
+
+        Scans for in-flight items (rare + tiny at startup) and interrupts any
+        whose ``job_id`` is not owned by a live in-memory job.
+        """
+        live = {j for j in (live_job_ids or []) if j}
+        count = 0
+        scan_kwargs: dict = {
+            "FilterExpression": Attr("status").is_in(["running", "queued"])
+        }
+        while True:
+            resp = self._table.scan(**scan_kwargs)
+            for item in resp.get("Items", []):
+                if item.get("job_id") not in live:
+                    self._update(item["run_id"], {"status": "interrupted"})
+                    count += 1
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+            scan_kwargs["ExclusiveStartKey"] = lek
+        return count
 
     def _update(self, run_id: str, fields: dict) -> None:
         clean = {k: v for k, v in fields.items() if v is not None}

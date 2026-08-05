@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import os
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from tradingagents.storage.store import get_store
+
+from .job_manager import job_manager
 from .router_analysis import router as analysis_router
 from .router_config import router as config_router
 from .router_digest import router as digest_router
@@ -23,6 +27,17 @@ _portfolio_executor = ThreadPoolExecutor(max_workers=2)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.portfolio_executor = _portfolio_executor
+
+    # At startup the in-memory JobManager is empty, so any DB row still marked
+    # running/queued was left behind by a dead prior process -> interrupt it.
+    try:
+        live_ids = {job.job_id for job in job_manager.list_jobs()}
+        interrupted = get_store().reconcile_orphaned_runs(live_job_ids=live_ids)
+        if interrupted:
+            print(f"[startup] reconciled {interrupted} orphaned run(s) -> interrupted")
+    except Exception:
+        traceback.print_exc()
+
     yield
     executor.shutdown(wait=False)
     _portfolio_executor.shutdown(wait=False)

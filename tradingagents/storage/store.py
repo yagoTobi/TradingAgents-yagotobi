@@ -11,7 +11,7 @@ Selection: ``TRADINGAGENTS_STORAGE`` env var. Default = ``local``.
 from __future__ import annotations
 
 import os
-from typing import Optional, Protocol
+from typing import Iterable, Optional, Protocol
 
 
 class AnalysisStoreBackend(Protocol):
@@ -63,6 +63,16 @@ class AnalysisStoreBackend(Protocol):
         failed_at: float,
         status: str = "error",
     ) -> None: ...
+
+    def record_run_progress(
+        self,
+        *,
+        run_id: str,
+        progress_json: str,
+        progress_updated_at: float,
+    ) -> None: ...
+
+    def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int: ...
 
     def get_run(self, run_id: str) -> Optional[dict]: ...
 

@@ -285,6 +285,54 @@ def record_run_failed(
     )
 
 
+def update_run_progress(
+    conn: sqlite3.Connection,
+    *,
+    run_id: str,
+    progress_json: str,
+    progress_updated_at: float,
+) -> None:
+    """Overwrite the single mutable in-flight progress snapshot for a run.
+
+    Per design decision D2 this is a snapshot (not an event log): one JSON blob
+    per run, replaced on every write. ``progress_updated_at`` is epoch seconds.
+    """
+    conn.execute(
+        "UPDATE analyses SET progress_json = ?, progress_updated_at = ? WHERE run_id = ?",
+        (progress_json, int(progress_updated_at), run_id),
+    )
+
+
+def reconcile_orphaned_runs(
+    conn: sqlite3.Connection,
+    *,
+    live_job_ids: Iterable[str],
+) -> int:
+    """Mark orphaned in-flight rows as ``interrupted``; return rows updated.
+
+    A row is orphaned when its ``status`` is still ``running``/``queued`` but no
+    live in-memory job owns it — i.e. its ``job_id`` is absent from
+    ``live_job_ids`` (or NULL). Called once at process startup: after a restart
+    the in-memory ``JobManager`` is empty, so every previously-running row is
+    orphaned and gets flipped to ``interrupted``.
+    """
+    live = [j for j in (live_job_ids or []) if j]
+    if live:
+        placeholders = ",".join("?" for _ in live)
+        cur = conn.execute(
+            "UPDATE analyses SET status = 'interrupted' "
+            "WHERE status IN ('running', 'queued') "
+            f"AND (job_id IS NULL OR job_id NOT IN ({placeholders}))",
+            live,
+        )
+    else:
+        cur = conn.execute(
+            "UPDATE analyses SET status = 'interrupted' "
+            "WHERE status IN ('running', 'queued')"
+        )
+    return cur.rowcount
+
+
 def upsert_full_run(
     conn: sqlite3.Connection,
     *,
