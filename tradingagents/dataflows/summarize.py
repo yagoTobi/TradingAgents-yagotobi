@@ -14,9 +14,11 @@ points at Opus.
 
 The ``video_reports`` schema has no status or partial columns. This module
 stores report state in ``bullets_json`` as
-``{"status": "ok"|"error", "partial": bool, "bullets": [...]}``; terminal
-errors additionally use ``overall_stance='error'`` so downstream UI can branch
-without parsing JSON.
+``{"status": "ok"|"error", "partial": bool, "bullets": [...]}``. Error
+envelopes additionally carry ``error`` and an ``error_type`` discriminator --
+``"credentials_error"`` for AWS/Bedrock auth or expiry failures, else
+``"summary_error"`` -- and set ``overall_stance='error'`` so downstream UI can
+branch on stance or on ``error_type`` without re-parsing the transcript.
 
 When provider pricing or usage metadata is unavailable, ``cost_estimated`` is
 set and cost falls back to the cheap-tier rates baked into this module.
@@ -48,6 +50,30 @@ _FALLBACK_INPUT_PER_1M = 0.40
 _FALLBACK_OUTPUT_PER_1M = 1.60
 _PAGE = 500
 _ROLLING_WINDOW = 10
+
+# Error-envelope discriminator (``bullets_json.error_type``). Credential/auth
+# failures are separated from every other terminal error so the digest UI can
+# distinguish "Bedrock credentials unavailable or expired" from "Summary
+# failed" (parse or other).
+_CREDENTIALS_ERROR_TYPE = "credentials_error"
+_SUMMARY_ERROR_TYPE = "summary_error"
+_CREDENTIALS_ERROR_SUMMARY = "Bedrock credentials unavailable or expired"
+
+# botocore ``ClientError`` codes that mean the request was not authenticated or
+# authorized (expired STS/SSO token, revoked/invalid bearer token, denied IAM).
+# Throttling and validation errors are deliberately excluded -- they are not a
+# credential problem and continue to propagate as before.
+_AWS_AUTH_ERROR_CODES = frozenset({
+    "ExpiredTokenException",
+    "ExpiredToken",
+    "InvalidSignatureException",
+    "UnrecognizedClientException",
+    "InvalidClientTokenId",
+    "AccessDeniedException",
+    "UnauthorizedException",
+    "AuthFailure",
+    "MissingAuthenticationTokenException",
+})
 
 
 class SummaryRunStats(TypedDict):
@@ -209,6 +235,52 @@ def _parse_error(content: str) -> str | None:
     return None
 
 
+def _credentials_error(exc: BaseException) -> str | None:
+    """Return a message when ``exc`` is an AWS/Bedrock credential or auth failure.
+
+    Bedrock authentication is resolved lazily -- client construction never
+    touches the network, so an expired SSO session, a revoked bearer token, or
+    denied IAM surfaces at *invoke* time, not at ``get_llm()``. This is checked
+    around the summarization call for exactly that reason.
+
+    ``botocore`` is the optional ``[bedrock]`` extra, so its exception types are
+    imported defensively and looked up by name (older botocore may lack some);
+    when botocore is absent this returns ``None``. The returned message is the
+    truncated exception string -- botocore auth errors describe the failure
+    (e.g. "The security token ... is expired") and never echo the token value,
+    and it is stored for debugging but never logged.
+    """
+    try:
+        from botocore import exceptions as boto_exc
+    except ImportError:
+        return None
+    creds_exc_types: list[type] = []
+    for name in (
+        "NoCredentialsError",
+        "PartialCredentialsError",
+        "CredentialRetrievalError",
+        "TokenRetrievalError",
+        "SSOTokenLoadError",
+        "UnauthorizedSSOTokenError",
+    ):
+        candidate = getattr(boto_exc, name, None)
+        if isinstance(candidate, type):
+            creds_exc_types.append(candidate)
+    if creds_exc_types and isinstance(exc, tuple(creds_exc_types)):
+        return str(exc)[:500]
+    client_error = getattr(boto_exc, "ClientError", None)
+    if isinstance(client_error, type) and isinstance(exc, client_error):
+        response = getattr(exc, "response", None)
+        code = ""
+        if isinstance(response, Mapping):
+            err = response.get("Error")
+            if isinstance(err, Mapping):
+                code = str(err.get("Code", ""))
+        if code in _AWS_AUTH_ERROR_CODES:
+            return str(exc)[:500]
+    return None
+
+
 def _messages_for_video(video: Mapping[str, str | None], transcript: str) -> list[Message]:
     title = video.get("title") or video["video_id"]
     return [
@@ -366,6 +438,18 @@ def _persist_report(
         )
 
 
+def _error_summary(error_type: str, error: str) -> str:
+    """Human-readable ``summary`` column text for a terminal error.
+
+    Credential failures get a fixed, user-facing line (no exception detail,
+    which stays in ``bullets_json.error``); everything else keeps the existing
+    "Summary failed: ..." form so unrelated UI copy is unchanged.
+    """
+    if error_type == _CREDENTIALS_ERROR_TYPE:
+        return _CREDENTIALS_ERROR_SUMMARY
+    return f"Summary failed: {error[:200]}"
+
+
 def _persist_error(
     conn,
     *,
@@ -376,12 +460,19 @@ def _persist_error(
     cost_estimated: bool,
     now_iso: str,
     error: str,
+    error_type: str = _SUMMARY_ERROR_TYPE,
 ) -> None:
     news_store.upsert_video_report(
         conn,
         video_id=video_id,
-        summary=f"Summary failed: {error[:200]}",
-        bullets={"status": "error", "partial": False, "bullets": [], "error": error[:500]},
+        summary=_error_summary(error_type, error),
+        bullets={
+            "status": "error",
+            "partial": False,
+            "bullets": [],
+            "error": error[:500],
+            "error_type": error_type,
+        },
         overall_stance="error",
         summary_model=model,
         summary_provider=provider,
@@ -425,6 +516,7 @@ def _record_startup_error(
     force: bool,
     now: Callable[[], dt.datetime],
     error: str,
+    error_type: str = _SUMMARY_ERROR_TYPE,
 ) -> SummaryRunStats:
     stats = _empty_stats()
     for video in videos:
@@ -445,6 +537,7 @@ def _record_startup_error(
             cost_estimated=True,
             now_iso=now().isoformat(),
             error=error,
+            error_type=error_type,
         )
         stats["errors"] += 1
     _update_analyst_views(conn, _all_report_channel_ids(conn), now=now)
@@ -582,6 +675,22 @@ def summarize_pending(
             error=str(exc),
         )
     stats = _empty_stats()
+    credentials_error: str | None = None
+
+    def _stamp_credentials(video_id: str, message: str) -> None:
+        _persist_error(
+            conn,
+            video_id=video_id,
+            provider=provider,
+            model=model,
+            cost=0.0,
+            cost_estimated=True,
+            now_iso=now().isoformat(),
+            error=message,
+            error_type=_CREDENTIALS_ERROR_TYPE,
+        )
+        stats["errors"] += 1
+
     for video in videos:
         stats["total"] += 1
         skip_reason = _is_existing_or_empty(conn, video, force=force)
@@ -590,6 +699,11 @@ def summarize_pending(
             continue
         if skip_reason == "empty":
             stats["skipped_empty"] += 1
+            continue
+        # A credential/auth failure recurs for every remaining video; latch it
+        # and stamp the rest without re-hitting a dead endpoint.
+        if credentials_error is not None:
+            _stamp_credentials(video["video_id"], credentials_error)
             continue
         transcript = video.get("transcript") or ""
         chunk_plan = _chunk_transcript(
@@ -601,13 +715,26 @@ def summarize_pending(
         reports: list[ReportPayload] = []
         responses: list[LLMResponse] = []
         error: str | None = None
+        auth_failure: str | None = None
         for chunk in chunk_plan.chunks:
-            invocation = _invoke_structured(llm, _messages_for_video(video, chunk))
+            try:
+                invocation = _invoke_structured(llm, _messages_for_video(video, chunk))
+            except Exception as exc:
+                # Bedrock auth fails at invoke time (construction is lazy);
+                # classify it, but re-raise anything else rather than swallow it.
+                auth_failure = _credentials_error(exc)
+                if auth_failure is None:
+                    raise
+                break
             responses.extend(invocation.responses)
             if invocation.report is None:
                 error = invocation.error or "invalid summary JSON"
                 break
             reports.append(invocation.report)
+        if auth_failure is not None:
+            credentials_error = auth_failure
+            _stamp_credentials(video["video_id"], auth_failure)
+            continue
         cost, cost_estimated = _cost_for_responses(provider, model, responses)
         if error is not None:
             _persist_error(

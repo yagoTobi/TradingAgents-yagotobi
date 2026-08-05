@@ -521,3 +521,157 @@ def test_openai_provider_without_key_records_named_error_without_calling_factory
     assert "openai" in payload["error"]
     assert "OPENAI_API_KEY" in payload["error"]
     assert tickers == []
+
+
+@pytest.mark.unit
+def test_bedrock_summariser_path_constructs_client_with_bearer_token(
+    db_path: Path, monkeypatch
+):
+    import tradingagents.llm_clients.bedrock_client as bedrock_client
+
+    captured: dict[str, object] = {}
+
+    class _FakeChat:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def invoke(self, messages, config=None, **kwargs):
+            return _Message(
+                content=_summary_json(["Bedrock bearer path works"], [], "neutral"),
+                usage_metadata={"input_tokens": 10, "output_tokens": 5},
+            )
+
+    monkeypatch.setattr(bedrock_client, "_bedrock_class", lambda: _FakeChat)
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "bt-secret")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    monkeypatch.delenv("AWS_REGION", raising=False)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_bearer")
+        result = summarize.summarize_pending(
+            conn,
+            _cfg(
+                news_summary_provider="bedrock",
+                news_summary_model="global.anthropic.claude-haiku-4-5-20251001-v1:0",
+            ),
+        )
+        report = news_store.get_video_report(conn, "vid_bearer")
+
+    assert result["summarized"] == 1
+    assert captured["api_key"] == "bt-secret"
+    assert captured["region_name"] == "us-east-1"
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "ok"
+    assert payload["bullets"] == ["Bedrock bearer path works"]
+
+
+@pytest.mark.unit
+def test_no_bearer_token_summariser_path_omits_api_key(db_path: Path, monkeypatch):
+    import tradingagents.llm_clients.bedrock_client as bedrock_client
+
+    captured: dict[str, object] = {}
+
+    class _FakeChat:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def invoke(self, messages, config=None, **kwargs):
+            return _Message(content=_summary_json(["fallback chain works"], [], "neutral"))
+
+    monkeypatch.setattr(bedrock_client, "_bedrock_class", lambda: _FakeChat)
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_fallback")
+        result = summarize.summarize_pending(
+            conn,
+            _cfg(
+                news_summary_provider="bedrock",
+                news_summary_model="global.anthropic.claude-haiku-4-5-20251001-v1:0",
+            ),
+        )
+
+    assert result["summarized"] == 1
+    assert "api_key" not in captured, "no bearer token -> fall back to AWS credential chain"
+
+
+@pytest.mark.unit
+def test_bedrock_expired_credentials_records_credentials_error(db_path: Path):
+    from botocore.exceptions import ClientError
+
+    class _ExpiredCredsLLM:
+        def __init__(self):
+            self.calls: list[list[dict[str, str]]] = []
+
+        def invoke(self, messages):
+            self.calls.append(messages)
+            raise ClientError(
+                {
+                    "Error": {
+                        "Code": "ExpiredTokenException",
+                        "Message": "The security token included in the request is expired",
+                    }
+                },
+                "Converse",
+            )
+
+    llm = _ExpiredCredsLLM()
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_expired_1")
+        _seed_video(conn, "vid_expired_2")
+        result = summarize.summarize_pending(
+            conn,
+            _cfg(
+                news_summary_provider="bedrock",
+                news_summary_model="global.anthropic.claude-haiku-4-5-20251001-v1:0",
+            ),
+            llm_factory=factory,
+        )
+        report_1 = news_store.get_video_report(conn, "vid_expired_1")
+        report_2 = news_store.get_video_report(conn, "vid_expired_2")
+
+    assert result["errors"] == 2
+    assert result["summarized"] == 0
+    assert len(llm.calls) == 1, "credential failure should latch: second video not re-invoked"
+    for report in (report_1, report_2):
+        assert report["overall_stance"] == "error"
+        assert report["summary"] == "Bedrock credentials unavailable or expired"
+        payload = json.loads(report["bullets_json"])
+        assert payload["status"] == "error"
+        assert payload["error_type"] == "credentials_error"
+        assert payload["bullets"] == []
+
+
+@pytest.mark.unit
+def test_parse_error_is_labeled_summary_error_not_credentials(db_path: Path):
+    llm = _StubLLM([
+        _Message(content="not json"),
+        _Message(content="still not json"),
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_parse_type")
+        result = summarize.summarize_pending(
+            conn,
+            _cfg(
+                news_summary_provider="bedrock",
+                news_summary_model="global.anthropic.claude-haiku-4-5-20251001-v1:0",
+            ),
+            llm_factory=factory,
+        )
+        report = news_store.get_video_report(conn, "vid_parse_type")
+
+    assert result["errors"] == 1
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "error"
+    assert payload["error_type"] == "summary_error"
+    assert payload["error_type"] != "credentials_error"
+    assert report["summary"].startswith("Summary failed")
