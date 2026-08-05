@@ -363,3 +363,122 @@ def test_reap_stale_jobs_transitions_stuck_running_to_error(tmp_path):
     assert reaped == [job_id]
     assert job["status"] == "error"
     assert json.loads(job["errors_json"]) == {"superseded_stale": "running job exceeded stale window"}
+
+
+def _seed_failed_video(conn, video_id: str, *, channel_id: str = "channel-a") -> None:
+    news_store.upsert_video(
+        conn,
+        video_id=video_id,
+        channel_id=channel_id,
+        channel_name=f"Analyst {channel_id}",
+        lang="en",
+        title=f"Title {video_id}",
+        published_at="2026-01-05",
+        url=f"https://example.test/{video_id}",
+        transcript_status="ok",
+        fetched_at="2026-01-05T12:00:00+00:00",
+    )
+    news_store.upsert_video_report(
+        conn,
+        video_id=video_id,
+        summary="Summary failed: boom",
+        bullets={
+            "status": "error",
+            "partial": False,
+            "bullets": [],
+            "error": "boom",
+            "error_type": "summary_error",
+        },
+        overall_stance="error",
+        summary_model="stub",
+        summary_provider="bedrock",
+        summary_cost_usd=0.0,
+        cost_estimated=True,
+        summarized_at="2026-01-05T13:00:00+00:00",
+    )
+
+
+def test_resummarize_returns_refreshed_report(digest_client, tmp_path, monkeypatch):
+    with news_store.open_db(tmp_path / "news.db") as conn:
+        _seed_failed_video(conn, "vid-x")
+
+    from tradingagents.dataflows import summarize
+
+    captured = {}
+
+    def fake_summarize(conn, *args, **kwargs):
+        captured["force"] = kwargs.get("force")
+        captured["video_ids"] = (
+            list(kwargs["video_ids"]) if kwargs.get("video_ids") is not None else None
+        )
+        news_store.upsert_video_report(
+            conn,
+            video_id="vid-x",
+            summary="Recovered",
+            bullets={"status": "ok", "partial": False, "bullets": ["Recovered bullet"]},
+            overall_stance="bullish",
+            summary_model="stub",
+            summary_provider="bedrock",
+            summary_cost_usd=0.0,
+            cost_estimated=True,
+            summarized_at="2026-01-05T14:00:00+00:00",
+        )
+        return {"total": 1, "summarized": 1, "skipped_existing": 0, "skipped_empty": 0, "errors": 0}
+
+    monkeypatch.setattr(summarize, "summarize_pending", fake_summarize)
+
+    response = digest_client.post("/api/digest/videos/vid-x/resummarize")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["video_id"] == "vid-x"
+    assert payload["report"]["overall_stance"] == "bullish"
+    assert payload["report"]["bullets"] == {
+        "status": "ok",
+        "partial": False,
+        "bullets": ["Recovered bullet"],
+    }
+    assert captured["force"] is True
+    assert captured["video_ids"] == ["vid-x"]
+
+
+def test_resummarize_404_for_unknown_video(digest_client, monkeypatch):
+    from tradingagents.dataflows import summarize
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("summarize_pending must not run for an unknown video")
+
+    monkeypatch.setattr(summarize, "summarize_pending", must_not_run)
+
+    response = digest_client.post("/api/digest/videos/does-not-exist/resummarize")
+
+    assert response.status_code == 404
+
+
+def test_resummarize_rejects_concurrent_resummarize_for_same_video(digest_client, tmp_path):
+    with news_store.open_db(tmp_path / "news.db") as conn:
+        _seed_failed_video(conn, "vid-x")
+
+    digest_router_mod._INFLIGHT_RESUMMARIZE.add("vid-x")
+    try:
+        response = digest_client.post("/api/digest/videos/vid-x/resummarize")
+    finally:
+        digest_router_mod._INFLIGHT_RESUMMARIZE.discard("vid-x")
+
+    assert response.status_code == 409
+
+
+def test_resummarize_unavailable_in_cloud_mode(digest_client, monkeypatch):
+    monkeypatch.setenv("TRADINGAGENTS_STORAGE", "cloud")
+
+    from tradingagents.dataflows import summarize
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("must not summarize in cloud mode")
+
+    monkeypatch.setattr(summarize, "summarize_pending", must_not_run)
+
+    response = digest_client.post("/api/digest/videos/vid-x/resummarize")
+
+    assert response.status_code == 200
+    assert response.json() == {"available": False, "reason": "local-only"}

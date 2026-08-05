@@ -1,11 +1,15 @@
+import { useEffect, useState } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
 import { List, ListItem } from '@astryxdesign/core/List'
 import type { TickerTag, VideoItem } from './digestTypes'
 import { DigestVideoEmbed } from './DigestVideoEmbed'
+
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 type BadgeVariant = 'neutral' | 'success' | 'error' | 'warning'
 
@@ -45,33 +49,75 @@ function TickerChip({ tag }: { tag: TickerTag }) {
 }
 
 function VideoCard({ video }: { video: VideoItem }) {
-  const bullets = video.report?.bullets?.bullets ?? []
+  const [current, setCurrent] = useState(video)
+  const [retrying, setRetrying] = useState(false)
+  const [retryFailed, setRetryFailed] = useState(false)
+  useEffect(() => {
+    setCurrent(video)
+  }, [video])
+
+  const bullets = current.report?.bullets?.bullets ?? []
   const isError =
-    video.report?.bullets?.status === 'error' ||
-    video.report?.overall_stance === 'error'
-  const isPartial = video.report?.bullets?.partial === true
+    current.report?.bullets?.status === 'error' ||
+    current.report?.overall_stance === 'error'
+  const isPartial = current.report?.bullets?.partial === true
+
+  async function handleRetry() {
+    if (retrying) return
+    setRetrying(true)
+    setRetryFailed(false)
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/digest/videos/${encodeURIComponent(current.video_id)}/resummarize`,
+        { method: 'POST' },
+      )
+      const data = (await res.json()) as VideoItem & { available?: boolean }
+      if (!res.ok || data.available === false) {
+        setRetryFailed(true)
+        return
+      }
+      setCurrent(data)
+    } catch {
+      setRetryFailed(true)
+    } finally {
+      setRetrying(false)
+    }
+  }
 
   return (
     <Card padding={4} data-testid="video-card">
-      <DigestVideoEmbed video={video} />
+      <DigestVideoEmbed video={current} />
 
       <div className="flex items-start justify-between gap-2 mt-2">
         <div className="flex-1 min-w-0">
           <Heading level={5} textWrap="wrap">
-            {video.title}
+            {current.title}
           </Heading>
           <p className="text-sm text-secondary mt-0.5">
-            {video.channel_name ?? video.channel_id}
-            {video.published_at && <> · {relativeTime(video.published_at)}</>}
+            {current.channel_name ?? current.channel_id}
+            {current.published_at && <> · {relativeTime(current.published_at)}</>}
           </p>
         </div>
-        {video.wallet_relevant && <Badge variant="info" label="Wallet" />}
+        {current.wallet_relevant && <Badge variant="info" label="Wallet" />}
       </div>
 
       {isError ? (
-        <div data-testid="summary-error">
-          <Banner status="error" title="Summary failed" />
-        </div>
+        <Banner
+          status="error"
+          title="Summary failed"
+          data-testid="summary-error"
+          endContent={
+            <Button
+              label={retrying ? 'Retrying…' : retryFailed ? 'Retry failed — try again' : 'Retry'}
+              variant="secondary"
+              size="sm"
+              isDisabled={retrying}
+              isLoading={retrying}
+              onClick={handleRetry}
+              data-testid="summary-retry"
+            />
+          }
+        />
       ) : bullets.length > 0 ? (
         <div data-testid="bullets-list" className="mt-1">
           <List density="compact" listStyle="disc">
@@ -80,9 +126,9 @@ function VideoCard({ video }: { video: VideoItem }) {
             ))}
           </List>
         </div>
-      ) : video.report?.summary ? (
+      ) : current.report?.summary ? (
         <p className="text-sm text-secondary mt-1" data-testid="summary-fallback">
-          {video.report.summary}
+          {current.report.summary}
         </p>
       ) : null}
 
@@ -90,9 +136,9 @@ function VideoCard({ video }: { video: VideoItem }) {
         <Badge variant="warning" label="Partial" data-testid="partial-badge" />
       )}
 
-      {video.tickers.length > 0 && (
+      {current.tickers.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2" data-testid="tickers-row">
-          {video.tickers.map((t, i) => (
+          {current.tickers.map((t, i) => (
             <TickerChip key={i} tag={t} />
           ))}
         </div>

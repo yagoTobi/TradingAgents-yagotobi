@@ -28,7 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol, TypedDict
 
@@ -498,6 +498,24 @@ def _pending_videos(conn) -> list[dict]:
         offset += _PAGE
 
 
+def _videos_to_summarize(conn, video_ids: Collection[str] | None) -> list[dict]:
+    """Videos eligible for this run.
+
+    Without ``video_ids`` this is every transcript-ready video (the batch digest
+    refresh). With ``video_ids`` it is exactly those videos, fetched directly so a
+    single-video re-summarise never pages the whole table. Unknown ids are simply
+    dropped here; the re-summarise endpoint does its own 404 before calling in.
+    """
+    if video_ids is None:
+        return _pending_videos(conn)
+    videos: list[dict] = []
+    for video_id in dict.fromkeys(video_ids):
+        video = news_store.get_video(conn, video_id)
+        if video is not None:
+            videos.append(video)
+    return videos
+
+
 def _is_existing_or_empty(conn, video: Mapping[str, str | None], *, force: bool) -> str | None:
     if not force and news_store.get_video_report(conn, video["video_id"]) is not None:
         return "existing"
@@ -643,13 +661,14 @@ def summarize_pending(
     *,
     llm_factory: Callable[[str, str], SummaryClient] = create_llm_client,
     force: bool = False,
+    video_ids: Collection[str] | None = None,
     now: Callable[[], dt.datetime] = _utcnow,
 ) -> SummaryRunStats:
     run_cfg = cfg or DEFAULT_CONFIG
     provider, model = _select_provider_model(run_cfg)
     token_cap = int(run_cfg["news_summary_token_cap"])
     max_chunks = int(run_cfg["news_summary_max_chunks"])
-    videos = _pending_videos(conn)
+    videos = _videos_to_summarize(conn, video_ids)
     key_error = _missing_api_key_error(provider)
     if key_error is not None:
         return _record_startup_error(

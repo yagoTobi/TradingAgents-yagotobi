@@ -17,6 +17,7 @@ router = APIRouter()
 
 DEFAULT_REFRESH_SOURCES: Final = ("youtube", "transcripts", "dataroma", "summarize", "cross_ref")
 DIGEST_FETCH_TIMEOUT_S: Final = 10.0
+DIGEST_RESUMMARIZE_TIMEOUT_S: Final = 120.0
 DIGEST_REFRESH_STALE_AFTER: Final = timedelta(hours=6)
 DATAROMA_LAG_NOTE: Final = "Dataroma 13F-derived data can lag manager filings and source refreshes."
 DONE_WITH_STAGE_ERRORS_RULE: Final = (
@@ -25,6 +26,10 @@ DONE_WITH_STAGE_ERRORS_RULE: Final = (
 )
 
 T = TypeVar("T")
+
+# Lock-free: check-and-add runs before any await on the single-threaded event
+# loop, so a concurrent POST for the same video_id is rejected without a lock.
+_INFLIGHT_RESUMMARIZE: Final[set[str]] = set()
 
 
 class LocalOnlyUnavailable(BaseModel):
@@ -140,7 +145,12 @@ def _cloud_unavailable() -> LocalOnlyUnavailable | None:
     return None
 
 
-async def _run_blocking(request: Request, fn: Callable[[], T]) -> T:
+async def _run_blocking(
+    request: Request,
+    fn: Callable[[], T],
+    *,
+    timeout: float = DIGEST_FETCH_TIMEOUT_S,
+) -> T:
     loop = asyncio.get_event_loop()
     executor = getattr(request.app.state, "portfolio_executor", None)
     if executor is None:
@@ -149,7 +159,7 @@ async def _run_blocking(request: Request, fn: Callable[[], T]) -> T:
         executor = default_executor
     return await asyncio.wait_for(
         loop.run_in_executor(executor, fn),
-        timeout=DIGEST_FETCH_TIMEOUT_S,
+        timeout=timeout,
     )
 
 
@@ -256,6 +266,18 @@ def _read_videos(
         ).fetchall()
         items = [_video_item(conn, dict(row), channel_names) for row in rows]
     return DigestVideosResponse(items=items, total=total, limit=limit, offset=offset, generated_at=_now_iso())
+
+
+def _resummarize_video(video_id: str) -> DigestVideoItem | None:
+    from tradingagents.dataflows import summarize
+
+    channel_names = _channel_name_lookup()
+    with news_store.open_db() as conn:
+        video = news_store.get_video(conn, video_id)
+        if video is None:
+            return None
+        summarize.summarize_pending(conn, video_ids=[video_id], force=True)
+        return _video_item(conn, video, channel_names)
 
 
 def _read_analysts() -> DigestAnalystsResponse:
@@ -463,3 +485,32 @@ async def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | Local
     if row is None:
         raise HTTPException(status_code=404, detail="Digest refresh job not found")
     return _load_refresh_status(row)
+
+
+@router.post(
+    "/digest/videos/{video_id}/resummarize",
+    response_model=DigestVideoItem | LocalOnlyUnavailable,
+)
+async def resummarize_digest_video(
+    request: Request, video_id: str
+) -> DigestVideoItem | LocalOnlyUnavailable:
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    if video_id in _INFLIGHT_RESUMMARIZE:
+        raise HTTPException(
+            status_code=409,
+            detail="A re-summarise is already in progress for this video",
+        )
+    _INFLIGHT_RESUMMARIZE.add(video_id)
+    try:
+        item = await _run_blocking(
+            request,
+            lambda: _resummarize_video(video_id),
+            timeout=DIGEST_RESUMMARIZE_TIMEOUT_S,
+        )
+    finally:
+        _INFLIGHT_RESUMMARIZE.discard(video_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Video not found")
+    return item

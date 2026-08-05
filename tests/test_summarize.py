@@ -675,3 +675,65 @@ def test_parse_error_is_labeled_summary_error_not_credentials(db_path: Path):
     assert payload["error_type"] == "summary_error"
     assert payload["error_type"] != "credentials_error"
     assert report["summary"].startswith("Summary failed")
+
+
+@pytest.mark.unit
+def test_summarize_pending_video_ids_targets_only_the_named_video(db_path: Path):
+    llm = _StubLLM([
+        _Message(content=_summary_json(
+            ["Recovered insight"], [{"ticker": "AAPL", "stance": "bullish"}], "bullish"
+        )),
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_target")
+        _seed_video(conn, "vid_other")
+        result = summarize.summarize_pending(
+            conn, _cfg(), llm_factory=factory, force=True, video_ids=["vid_target"]
+        )
+        target = news_store.get_video_report(conn, "vid_target")
+        other = news_store.get_video_report(conn, "vid_other")
+
+    assert result["total"] == 1
+    assert result["summarized"] == 1
+    assert len(llm.calls) == 1
+    assert json.loads(target["bullets_json"])["bullets"] == ["Recovered insight"]
+    assert other is None
+
+
+@pytest.mark.unit
+def test_summarize_pending_video_ids_force_overwrites_existing_error_report(db_path: Path):
+    llm = _StubLLM([_Message(content=_summary_json(["Now it works"], [], "neutral"))])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_fix")
+        news_store.upsert_video_report(
+            conn,
+            video_id="vid_fix",
+            summary="Summary failed: boom",
+            bullets={
+                "status": "error",
+                "partial": False,
+                "bullets": [],
+                "error": "boom",
+                "error_type": "summary_error",
+            },
+            overall_stance="error",
+        )
+        result = summarize.summarize_pending(
+            conn, _cfg(), llm_factory=factory, force=True, video_ids=["vid_fix"]
+        )
+        report = news_store.get_video_report(conn, "vid_fix")
+
+    assert result["summarized"] == 1
+    assert result["skipped_existing"] == 0
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "ok"
+    assert payload["bullets"] == ["Now it works"]
+    assert report["overall_stance"] == "neutral"
