@@ -48,6 +48,19 @@ export interface PieSlice {
   color_hex?: string
 }
 
+export interface CashCurrencyAmount {
+  currency: string
+  amount: number
+}
+
+export interface CashSummary {
+  by_currency: CashCurrencyAmount[]
+  base_currency: string | null
+  total_base: number
+  basis: 'confident' | 'degraded'
+  degraded_currencies: string[]
+}
+
 export interface SubcatSlice {
   id: number
   label: string
@@ -71,6 +84,8 @@ export interface PortfolioData {
   as_of_date?: string
   nav_eur?: number
   nav_basis?: string
+  nav_degraded?: boolean
+  cash?: CashSummary | null
   positions?: Position[]
   allocation_by_asset_class?: AllocSlice[]
   allocation_by_sector?: SectorSlice[]
@@ -139,6 +154,17 @@ export function relativeTime(iso: string): string {
   return `${Math.floor(hrs / 24)} d ago`
 }
 
+// Appends a Cash slice so the pie (which normalizes locally) sums to 100% with
+// cash; backend allocation arrays are untouched. cashTotal <= 0 is left off — a
+// degraded-to-zero base has no meaningful arc (native chips carry the figure).
+export function allocationWithCash(
+  baseSlices: PieSlice[],
+  cashTotal: number | null | undefined,
+): PieSlice[] {
+  if (cashTotal == null || cashTotal <= 0) return baseSlices
+  return [...baseSlices, { name: 'Cash', value: cashTotal }]
+}
+
 export function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   const mul = dir === 'asc' ? 1 : -1
   if (key === 'instrument') return mul * (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, undefined, { sensitivity: 'base' })
@@ -154,4 +180,29 @@ export function compareBy(a: Position, b: Position, { key, dir }: SortState): nu
   if (av == null) return 1
   if (bv == null) return -1
   return mul * (av - bv)
+}
+
+export interface InstrumentTrade {
+  trade_dt: string
+  buy_sell: string
+  quantity_signed: number
+  trade_price: number
+  currency: string
+  proceeds: number
+  ib_commission: number
+}
+
+export interface InstrumentCorporateAction {
+  ex_date: string
+  action_type: string
+  description?: string | null
+  quantity_delta?: number | null
+  cash_delta?: number | null
+  currency?: string | null
+}
+
+export interface InstrumentTransactionHistory {
+  instrument_key: string
+  trades: InstrumentTrade[]
+  corporate_actions: InstrumentCorporateAction[]
 }

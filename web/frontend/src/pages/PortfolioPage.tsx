@@ -8,7 +8,7 @@ import { PortfolioHoldingsTable } from '../components/portfolio/PortfolioHolding
 import { PortfolioBucketManager } from '../components/portfolio/PortfolioBucketManager'
 import { PortfolioHeader } from '../components/portfolio/PortfolioHeader'
 import { usePortfolioData, __resetPortfolioDataCache } from '../hooks/usePortfolioData'
-import { compareBy } from '../components/portfolio/portfolioTypes'
+import { compareBy, allocationWithCash } from '../components/portfolio/portfolioTypes'
 import type { SortKey, SortState, GroupedSection, PieSlice } from '../components/portfolio/portfolioTypes'
 
 let sortCache: SortState | null = null
@@ -75,7 +75,7 @@ export default function PortfolioPage() {
   const sectorFallback: PieSlice[] = (portfolio?.allocation_by_sector?.length ?? 0) > 0
     ? (portfolio?.allocation_by_sector ?? []).map((s) => ({ name: s.sector, value: s.value }))
     : (portfolio?.allocation_by_asset_class ?? []).map((s) => ({ name: s.asset_class, value: s.value }))
-  const pieData = subcatPieData ?? sectorFallback
+  const pieData = allocationWithCash(subcatPieData ?? sectorFallback, portfolio?.cash?.total_base)
   const pieHeading = subcatPieData ? 'Allocation by subcategory' : ((portfolio?.allocation_by_sector?.length ?? 0) > 0 ? 'Allocation by sector' : 'Allocation')
 
   return (

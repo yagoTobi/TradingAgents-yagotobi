@@ -4,6 +4,7 @@
 import { BarChart2, RefreshCw, Settings } from 'lucide-react'
 import { relativeTime } from './portfolioTypes'
 import type { PortfolioData, Position } from './portfolioTypes'
+import { PortfolioCashSummary } from './PortfolioCashSummary'
 
 interface PortfolioHeaderProps {
   asOf: string | undefined
@@ -49,7 +50,7 @@ export function PortfolioHeader({
       {portfolio && positions.length > 0 && (
         <div className="flex items-center gap-4 px-6 py-3 border-b border-border text-sm">
           <span className="text-fg font-semibold">
-            €{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            {portfolio.nav_degraded ? '\u2265\u00a0' : ''}€{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </span>
           <span className="text-muted capitalize">{portfolio.nav_basis}</span>
           {asOf && <span className="text-muted">as of {asOf}</span>}
@@ -60,6 +61,10 @@ export function PortfolioHeader({
             </span>
           )}
         </div>
+      )}
+
+      {portfolio && positions.length > 0 && portfolio.cash && (
+        <PortfolioCashSummary cash={portfolio.cash} />
       )}
 
       {refreshError && (

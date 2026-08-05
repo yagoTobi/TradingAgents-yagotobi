@@ -629,7 +629,9 @@ def build_portfolio_payload(
             }
         )
 
-    nav_eur = sum(vp["value"] for vp in valued_positions)
+    # POSITIONS-ONLY denominator for every weight below — never cash-inclusive,
+    # or per-position/allocation weights (asserted exactly by existing tests) shift.
+    positions_value = sum(vp["value"] for vp in valued_positions)
 
     if not valued_positions:
         nav_basis = "cost"
@@ -646,7 +648,7 @@ def build_portfolio_payload(
 
     for vp in valued_positions:
         vp["weight_pct"] = (
-            round(vp["value"] / nav_eur * 100, 4) if nav_eur != 0 else 0.0
+            round(vp["value"] / positions_value * 100, 4) if positions_value != 0 else 0.0
         )
 
     allocation: dict[str, float] = {}
@@ -658,7 +660,7 @@ def build_portfolio_payload(
         {
             "asset_class": ac,
             "value": round(v, 4),
-            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+            "weight_pct": round(v / positions_value * 100, 4) if positions_value != 0 else 0.0,
         }
         for ac, v in sorted(allocation.items())
     ]
@@ -672,7 +674,7 @@ def build_portfolio_payload(
         {
             "sector": s,
             "value": round(v, 4),
-            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+            "weight_pct": round(v / positions_value * 100, 4) if positions_value != 0 else 0.0,
         }
         for s, v in sorted(
             sector_allocation.items(), key=lambda kv: kv[1], reverse=True
@@ -692,11 +694,36 @@ def build_portfolio_payload(
             "label": _subcat_by_id[sid]["label"] if sid in _subcat_by_id else _unassigned_stub["label"],
             "color_hex": _subcat_by_id[sid]["color_hex"] if sid in _subcat_by_id else _unassigned_stub["color_hex"],
             "value": round(v, 4),
-            "weight_pct": round(v / nav_eur * 100, 4) if nav_eur != 0 else 0.0,
+            "weight_pct": round(v / positions_value * 100, 4) if positions_value != 0 else 0.0,
         }
         for sid, v in sorted(_subcat_value_map.items(), key=lambda kv: _sort_order.get(kv[0], 999))
         if v > 0
     ]
+
+    # ── Cash (T17 aggregation via PortfolioContext) ──────────────────────────
+    # None when no cash flows -> empty-account payload and cash-free fixtures are
+    # unchanged. total_base is a lower bound when cash_degraded (a foreign flow
+    # lacked an FX rate); native by_currency amounts are always trustworthy.
+    cash_by_ccy = ctx.portfolio.cash_by_ccy or {}
+    cash_total_base = float(ctx.portfolio.cash_total_base or 0.0)
+    cash_degraded = bool(ctx.portfolio.cash_degraded)
+
+    cash = None
+    if cash_by_ccy:
+        cash = {
+            "by_currency": [
+                {"currency": ccy, "amount": round(amt, 2)}
+                for ccy, amt in sorted(cash_by_ccy.items())
+            ],
+            "base_currency": ctx.portfolio.cash_base_currency,
+            "total_base": round(cash_total_base, 2),
+            "basis": "degraded" if cash_degraded else "confident",
+            "degraded_currencies": list(ctx.portfolio.cash_degraded_currencies),
+        }
+
+    # Headline NAV includes cash; nav_degraded marks it a lower-bound estimate.
+    nav_eur = positions_value + cash_total_base
+    nav_degraded = cash is not None and cash_degraded
 
     return {
         "reconciled": ctx.reconciled,
@@ -704,6 +731,8 @@ def build_portfolio_payload(
         "as_of_date": ctx.portfolio.as_of_date,
         "nav_eur": round(nav_eur, 4),
         "nav_basis": nav_basis,
+        "nav_degraded": nav_degraded,
+        "cash": cash,
         "positions": valued_positions,
         "allocation_by_asset_class": allocation_list,
         "allocation_by_sector": allocation_by_sector,
