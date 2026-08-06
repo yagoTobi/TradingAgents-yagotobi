@@ -78,10 +78,10 @@
           "test.skip": 0,
           "test.todo": 0
         },
-        "expectCount": 10,
-        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest. NOTE 2026-08-06: legitimately went 11->10 when assertSideNavNoOverflow was rewritten to walk every DOM ancestor in ONE expect(overflowingAncestors).toEqual([]) instead of two separate shallow expect() calls (scrollHeight, scrollWidth) that only checked the <nav> element itself. The old version passed while a real sidebar-scrollbar bug shipped (overflow lived on an ancestor wrapper, not <nav>); the new version reproduces and catches that exact bug. Fewer expect() calls, strictly more real coverage -- verified by failing against the pre-fix build and passing after.",
+        "expectCount": 15,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest. Went 10->15 when a third test (theme toggle + collapse control same-row assertion) was added to reproduce the user's exact layout complaint (chevron not on the same row as Dark mode) -- genuine new coverage, not padding.",
         "file": "e2e/app-shell.spec.ts",
-        "testCount": 2,
+        "testCount": 3,
         "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
       },
       {
