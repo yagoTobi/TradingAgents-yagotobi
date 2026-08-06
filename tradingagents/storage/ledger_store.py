@@ -32,6 +32,7 @@ from tradingagents.dataflows.ibkr.models import (
     FxRate,
     TradeRow,
 )
+from tradingagents.storage.sqlite_base import open_sqlite
 
 
 def make_instrument_key(isin: str | None, symbol: str) -> str:
@@ -292,18 +293,8 @@ def make_cash_flow_id(account_id: str, currency: str, flow_dt: str, amount: floa
 @contextmanager
 def open_db(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """Open ledger DB with sane pragmas; init schema on first use."""
-    path = path or _default_db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), isolation_level=None)  # autocommit; explicit txns
-    try:
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA synchronous = NORMAL")
-        _init_schema(conn)
+    with open_sqlite(path, _default_db_path, _init_schema) as conn:
         yield conn
-    finally:
-        conn.close()
 
 
 _SEED_SUBCATEGORIES = [
