@@ -10,7 +10,7 @@ from tradingagents.storage.store import get_store
 
 from .analysis_worker import run_analysis_worker
 from .job_manager import job_manager
-from .models import AnalysisRequest, AnalysisResponse
+from .models import ERROR_RESPONSES, AnalysisRequest, AnalysisResponse
 
 router = APIRouter()
 
@@ -53,7 +53,7 @@ def _terminal_sse_event(row: dict) -> dict | None:
     return {"type": "error", "payload": {"message": message}}
 
 
-@router.post("/analysis", response_model=AnalysisResponse)
+@router.post("/analysis", response_model=AnalysisResponse, responses=ERROR_RESPONSES)
 async def create_analysis(request: AnalysisRequest):
     loop = asyncio.get_running_loop()
     job = job_manager.create_job(request, loop)
@@ -64,14 +64,14 @@ async def create_analysis(request: AnalysisRequest):
     return AnalysisResponse(job_id=job.job_id, status="queued")
 
 
-@router.post("/analysis/{job_id}/cancel")
+@router.post("/analysis/{job_id}/cancel", responses=ERROR_RESPONSES)
 async def cancel_analysis(job_id: str):
     if not job_manager.cancel_job(job_id):
         raise HTTPException(status_code=404, detail="Job not found or already finished")
     return {"job_id": job_id, "status": "cancelling"}
 
 
-@router.get("/analysis/{job_id}/progress")
+@router.get("/analysis/{job_id}/progress", responses=ERROR_RESPONSES)
 async def analysis_progress(job_id: str):
     store = get_store()
     job = job_manager.get_job(job_id)

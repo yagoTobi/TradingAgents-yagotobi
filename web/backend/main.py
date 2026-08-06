@@ -7,12 +7,15 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse as FastAPIJSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from tradingagents.storage.store import get_store
 
 from .job_manager import job_manager
+from .models import ERROR_RESPONSES
 from .portfolio_scheduler import start_scheduled_refresh
 from .router_analysis import router as analysis_router
 from .router_config import router as config_router
@@ -65,14 +68,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    return FastAPIJSONResponse(
+        status_code=exc.status_code,
+        content={"detail": str(exc.detail), "code": None},
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_exception_handler(request: Request, exc: Exception):
+    return FastAPIJSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "code": None},
+    )
+
+
+# analysis_router's SSE route must stay untouched; its errors are documented per-route in router_analysis.py.
 app.include_router(analysis_router, prefix="/api")
-app.include_router(jobs_router, prefix="/api")
-app.include_router(config_router, prefix="/api")
-app.include_router(digest_router, prefix="/api")
-app.include_router(reports_router, prefix="/api")
-app.include_router(portfolio_router, prefix="/api")
-app.include_router(sven_carlin_router, prefix="/api")
-app.include_router(watchlist_router, prefix="/api")
+app.include_router(jobs_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(config_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(digest_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(reports_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(portfolio_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(sven_carlin_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(watchlist_router, prefix="/api", responses=ERROR_RESPONSES)
 
 
 @app.get("/api/health")

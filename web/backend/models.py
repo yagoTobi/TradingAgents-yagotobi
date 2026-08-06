@@ -33,3 +33,17 @@ class JobStatus(BaseModel):
     completed_at: float | None
     decision: str | None
     error: str | None
+
+
+class ErrorResponse(BaseModel):
+    """Standard error envelope: a strict superset of the historical {"detail": ...} body."""
+
+    detail: str
+    code: str | None = None
+
+
+ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
+    404: {"model": ErrorResponse},
+    409: {"model": ErrorResponse},
+    500: {"model": ErrorResponse},
+}
