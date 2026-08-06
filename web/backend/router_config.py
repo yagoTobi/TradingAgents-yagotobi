@@ -60,6 +60,7 @@ def _provider_availability(provider: str) -> tuple[bool, str | None]:
 
 @router.get("/config/models")
 async def get_models():
+    """Return the per-provider model catalogue, each annotated with its configured/availability status."""
     result = {}
     for provider, modes in MODEL_OPTIONS.items():
         configured, reason = _provider_availability(provider)

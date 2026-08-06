@@ -223,6 +223,7 @@ def run_backfill(
 
 
 def main() -> int:
+    """Re-summarise the OpenAI-fallback error reports via the fixed Bedrock path; return a shell exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--apply",

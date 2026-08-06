@@ -49,6 +49,7 @@ PORTFOLIO_FETCH_TIMEOUT_S = 10.0
 
 @router.get("/portfolio")
 async def get_portfolio(request: Request, account_id: str | None = None):
+    """Return the reconciled portfolio payload for an account; 503 on fetch timeout, empty payload on error."""
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     resolved = resolve_account_web(account_id)
@@ -135,6 +136,7 @@ async def get_portfolio_history(
     from_: str | None = Query(None, alias="from"),
     isin: str | None = Query(None),
 ):
+    """Return the price history for one instrument since ``from``; empty on timeout or error."""
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     try:

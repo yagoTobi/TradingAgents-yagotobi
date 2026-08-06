@@ -23,6 +23,7 @@ from tradingagents.storage.positions import build_snapshot  # noqa: E402  # load
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Rebuild ``positions_snapshot`` for one account/as-of by replaying the ledger; return a shell exit code."""
     parser = argparse.ArgumentParser(description="Rebuild positions_snapshot from ledger")
     parser.add_argument("--account", required=True, help="IBKR account id, e.g. U12126276")
     parser.add_argument("--as-of", required=True, help="As-of date (YYYY-MM-DD)")

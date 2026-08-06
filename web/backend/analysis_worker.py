@@ -33,6 +33,7 @@ from .sse_handler import TEAM_MAP, WebSSECallback, translate_chunk_to_events
 
 
 def run_analysis_worker(job: Job) -> None:
+    """Run one analysis graph to completion in a worker thread: stream events to SSE, persist the run, and upload artifacts."""
     callback = WebSSECallback(job, provider=job.request.llm_provider)
     stats_handler = StatsCallbackHandler(provider=job.request.llm_provider)
 

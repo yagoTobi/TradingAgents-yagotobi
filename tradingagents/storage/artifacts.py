@@ -16,6 +16,7 @@ from pathlib import Path
 
 
 def is_cloud_mode() -> bool:
+    """Return ``True`` when ``TRADINGAGENTS_STORAGE`` selects the cloud (S3/DynamoDB) backend."""
     return os.environ.get("TRADINGAGENTS_STORAGE", "local").lower() == "cloud"
 
 

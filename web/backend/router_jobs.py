@@ -24,11 +24,13 @@ def _row_to_status(row: dict, job_id: str) -> JobStatus:
 
 @router.get("/jobs", response_model=list[JobStatus])
 async def list_jobs():
+    """Return the status of every in-memory job on this replica."""
     return [j.to_status() for j in job_manager.list_jobs()]
 
 
 @router.get("/jobs/{job_id}", response_model=JobStatus)
 async def get_job(job_id: str):
+    """Return one job's status, falling back to the DB row when it is not in memory; 404 if unknown."""
     job = job_manager.get_job(job_id)
     if job:
         return job.to_status()

@@ -109,6 +109,7 @@ def _payload_to_row(
 
 
 def main() -> int:
+    """Scan filesystem-canonical state logs and upsert ``analyses`` rows; return a shell exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tickers", nargs="*", help="Restrict to these tickers.")
     parser.add_argument("--dry-run", action="store_true", help="Print what would be written.")

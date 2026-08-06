@@ -98,13 +98,16 @@ class WebSSECallback(BaseCallbackHandler):
                 self._run_models[run_id] = model
 
     def on_chat_model_start(self, serialized: dict, messages: list, *, run_id=None, **kwargs) -> None:
+        """LangChain hook: record the chat model id and emit an ``llm_calls`` increment."""
         self._record_start(serialized, run_id)
         self._emit({"type": "stats_update", "payload": {"llm_calls_delta": 1}})
 
     def on_llm_start(self, serialized: dict, prompts: list, *, run_id=None, **kwargs) -> None:
+        """LangChain hook: record the model id for a completion call so its cost can be priced at end."""
         self._record_start(serialized, run_id)
 
     def on_llm_end(self, response: LLMResult, *, run_id=None, **kwargs) -> None:
+        """LangChain hook: emit token counts and the computed cost for the finished call."""
         try:
             generation = response.generations[0][0]
         except (IndexError, TypeError):
@@ -134,6 +137,7 @@ class WebSSECallback(BaseCallbackHandler):
         })
 
     def on_tool_start(self, serialized: dict, input_str: str, **kwargs) -> None:
+        """LangChain hook: emit a ``tool_calls`` increment and a truncated tool-call event."""
         tool_name = serialized.get("name", "unknown")
         ts = datetime.datetime.now().strftime("%H:%M:%S")
         self._emit({"type": "stats_update", "payload": {"tool_calls_delta": 1}})

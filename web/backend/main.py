@@ -33,6 +33,7 @@ _portfolio_executor = ThreadPoolExecutor(max_workers=2)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """FastAPI lifespan: reconcile orphaned runs and start the scheduled refresh on startup; tear them down on shutdown."""
     app.state.portfolio_executor = _portfolio_executor
 
     # At startup the in-memory JobManager is empty, so any DB row still marked
@@ -71,6 +72,7 @@ app.add_middleware(
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Render an :class:`HTTPException` as the standard ``{"detail", "code"}`` error envelope."""
     return FastAPIJSONResponse(
         status_code=exc.status_code,
         content={"detail": str(exc.detail), "code": None},
@@ -79,6 +81,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
+    """Render any uncaught exception as a 500 in the standard error envelope, leaking no internals."""
     return FastAPIJSONResponse(
         status_code=500,
         content={"detail": "Internal server error", "code": None},
@@ -98,10 +101,12 @@ app.include_router(watchlist_router, prefix="/api", responses=ERROR_RESPONSES)
 
 @app.get("/api/health")
 async def health() -> dict:
+    """Liveness probe: always returns ``{"status": "ok"}``."""
     return {"status": "ok"}
 
 
 def start():
+    """Console-script entry point: launch the uvicorn server (reload scoped to source dirs)."""
     import os
 
     import uvicorn

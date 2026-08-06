@@ -21,6 +21,8 @@ __all__ = ["ANALYST_ORDER", "MessageBuffer"]
 
 
 class MessageBuffer:
+    """Mutable per-run state: messages, tool calls, agent statuses, and report sections."""
+
     FIXED_AGENTS = FIXED_TEAMS
     ANALYST_MAPPING = ANALYST_AGENTS
     REPORT_SECTIONS = SECTION_AGENT_MAP
@@ -75,19 +77,23 @@ class MessageBuffer:
         return count
 
     def add_message(self, message_type, content):
+        """Append a timestamped ``(type, content)`` message to the ring buffer."""
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
         self.messages.append((timestamp, message_type, content))
 
     def add_tool_call(self, tool_name, args):
+        """Append a timestamped ``(tool_name, args)`` entry to the tool-call ring buffer."""
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
         self.tool_calls.append((timestamp, tool_name, args))
 
     def update_agent_status(self, agent, status):
+        """Set ``agent``'s status and mark it current; unknown agents are ignored."""
         if agent in self.agent_status:
             self.agent_status[agent] = status
             self.current_agent = agent
 
     def update_report_section(self, section_name, content):
+        """Store ``content`` for a known report section and refresh the rolling report."""
         if section_name in self.report_sections:
             self.report_sections[section_name] = content
             self._update_current_report()

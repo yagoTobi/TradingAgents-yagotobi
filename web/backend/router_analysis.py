@@ -55,6 +55,7 @@ def _terminal_sse_event(row: dict) -> dict | None:
 
 @router.post("/analysis", response_model=AnalysisResponse, responses=ERROR_RESPONSES)
 async def create_analysis(request: AnalysisRequest):
+    """Accept an analysis request, register a queued job, dispatch the worker thread, and return the job id."""
     loop = asyncio.get_running_loop()
     job = job_manager.create_job(request, loop)
 
@@ -66,6 +67,7 @@ async def create_analysis(request: AnalysisRequest):
 
 @router.post("/analysis/{job_id}/cancel", responses=ERROR_RESPONSES)
 async def cancel_analysis(job_id: str):
+    """Request cancellation of a job; 404 if it is unknown or already finished."""
     if not job_manager.cancel_job(job_id):
         raise HTTPException(status_code=404, detail="Job not found or already finished")
     return {"job_id": job_id, "status": "cancelling"}
@@ -73,6 +75,7 @@ async def cancel_analysis(job_id: str):
 
 @router.get("/analysis/{job_id}/progress", responses=ERROR_RESPONSES)
 async def analysis_progress(job_id: str):
+    """Return the latest progress snapshot for a job, resolved from memory or the DB row."""
     store = get_store()
     job = job_manager.get_job(job_id)
     # When this replica owns the job its in-memory status is authoritative; the
@@ -102,6 +105,7 @@ async def analysis_progress(job_id: str):
 
 @router.get("/analysis/{job_id}/stream")
 async def stream_analysis(job_id: str):
+    """Stream the job's live SSE events; replay a terminal run as a single event when the job is not in memory."""
     # Cloud deploy: JobManager is per-replica in-memory. Browser must hit the
     # same Fargate task that owns the job. ALB sticky-cookie target group
     # (TA_STICKY) handles pinning; CloudFront forwards TA_STICKY/AWSALB on

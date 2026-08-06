@@ -136,6 +136,7 @@ class ClosedPosition:
     since_exit: dict | None = None  # filled by enrich_since_exit; else None
 
     def to_dict(self) -> dict:
+        """Serialise the closed round-trip to a JSON-ready dict, including ``since_exit`` when enriched."""
         d = {
             "account_id": self.account_id,
             "con_id": self.con_id,
@@ -191,6 +192,7 @@ class OpenEpisode:
     realized_pnl_base: float  # accrued on partial exits so far (net of fees)
 
     def to_dict(self) -> dict:
+        """Serialise the open episode to a JSON-ready dict."""
         return {
             "account_id": self.account_id,
             "con_id": self.con_id,
@@ -229,6 +231,7 @@ class UnmatchedTrade:
     reason: str
 
     def to_dict(self) -> dict:
+        """Serialise the unmatched-trade anomaly to a JSON-ready dict."""
         return {
             "account_id": self.account_id,
             "con_id": self.con_id,
@@ -259,9 +262,11 @@ class ReconstructionResult:
 
     @property
     def unmatched_count(self) -> int:
+        """Number of sells that could not be matched to a prior open buy."""
         return len(self.unmatched_trades)
 
     def to_dict(self) -> dict:
+        """Serialise the full reconstruction (closed, open, unmatched, count) to a JSON-ready dict."""
         return {
             "matching_rule": self.matching_rule,
             "view": self.view,

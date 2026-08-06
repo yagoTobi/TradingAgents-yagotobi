@@ -33,7 +33,9 @@ class AnalysisStoreBackend(Protocol):
         analysts: list[str] | None = None,
         research_depth: int | None = None,
         output_language: str | None = None,
-    ) -> None: ...
+    ) -> None:
+        """Persist a newly accepted run in the ``running`` state, keyed by ``run_id`` and linked to ``job_id``."""
+        ...
 
     def record_run_completed(
         self,
@@ -55,7 +57,9 @@ class AnalysisStoreBackend(Protocol):
         reports_dir: str | None,
         pretty_report_dir: str | None,
         state_summary: dict | None,
-    ) -> None: ...
+    ) -> None:
+        """Finalise a run: store the decision, horizon, token/cost metrics, and report paths."""
+        ...
 
     def record_run_failed(
         self,
@@ -63,7 +67,9 @@ class AnalysisStoreBackend(Protocol):
         run_id: str,
         failed_at: float,
         status: str = "error",
-    ) -> None: ...
+    ) -> None:
+        """Mark a run terminal with ``status`` of ``error`` or ``cancelled``."""
+        ...
 
     def record_run_progress(
         self,
@@ -71,15 +77,25 @@ class AnalysisStoreBackend(Protocol):
         run_id: str,
         progress_json: str,
         progress_updated_at: float,
-    ) -> None: ...
+    ) -> None:
+        """Persist the latest per-run progress snapshot for polling clients."""
+        ...
 
-    def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int: ...
+    def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int:
+        """Flip runs whose ``job_id`` is absent from ``live_job_ids`` to interrupted; return the count."""
+        ...
 
-    def get_run(self, run_id: str) -> dict | None: ...
+    def get_run(self, run_id: str) -> dict | None:
+        """Return the run row for ``run_id``, or ``None`` if there is no such run."""
+        ...
 
-    def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None: ...
+    def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None:
+        """Return the most-recent run for ``ticker`` on ``trade_date``, or ``None``."""
+        ...
 
-    def get_run_by_job_id(self, job_id: str) -> dict | None: ...
+    def get_run_by_job_id(self, job_id: str) -> dict | None:
+        """Return the run linked to ``job_id``, or ``None`` if none matches."""
+        ...
 
     def list_runs(
         self,
@@ -90,7 +106,9 @@ class AnalysisStoreBackend(Protocol):
         to_date: str | None = None,
         limit: int = 100,
         offset: int = 0,
-    ) -> list[dict]: ...
+    ) -> list[dict]:
+        """Return runs newest-first, filtered by ticker/bucket/date window and paged by limit/offset."""
+        ...
 
 
 _cached_store: AnalysisStoreBackend | None = None

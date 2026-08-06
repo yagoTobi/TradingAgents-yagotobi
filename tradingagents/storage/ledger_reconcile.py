@@ -61,6 +61,7 @@ def _positions_from_pull(db_path: str | None, run_id: str) -> list[Position]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Diff ledger-derived positions against broker-reported ones; return non-zero on a blocker."""
     parser = argparse.ArgumentParser(description="Reconcile ledger positions vs broker-reported positions")
     parser.add_argument("--account", required=True)
     parser.add_argument("--as-of", required=True, help="YYYY-MM-DD")

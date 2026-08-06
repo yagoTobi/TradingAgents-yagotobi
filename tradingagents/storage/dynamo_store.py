@@ -83,6 +83,7 @@ class DynamoAnalysisStore:
         research_depth: int | None = None,
         output_language: str | None = None,
     ) -> None:
+        """Put a new run item in the ``running`` state; floats are coerced to ``Decimal``."""
         item = _to_dynamo({
             "run_id": run_id,
             "job_id": job_id,
@@ -121,6 +122,7 @@ class DynamoAnalysisStore:
         pretty_report_dir: str | None,
         state_summary: dict | None,
     ) -> None:
+        """Update the run item with results, metrics, and computed duration on completion."""
         existing = self._table.get_item(Key={"run_id": run_id}).get("Item") or {}
         started_at = existing.get("started_at")
         duration = None
@@ -156,6 +158,7 @@ class DynamoAnalysisStore:
         failed_at: float,
         status: str = "error",
     ) -> None:
+        """Update the run item to terminal ``error`` or ``cancelled`` status."""
         if status not in ("error", "cancelled"):
             raise ValueError(f"invalid failure status: {status!r}")
         self._update(run_id, {"completed_at": int(failed_at), "status": status})
@@ -167,6 +170,7 @@ class DynamoAnalysisStore:
         progress_json: str,
         progress_updated_at: float,
     ) -> None:
+        """Update the run item's progress snapshot."""
         self._update(
             run_id,
             {
@@ -215,6 +219,7 @@ class DynamoAnalysisStore:
     # ---------- reads ----------
 
     def get_run(self, run_id: str) -> dict | None:
+        """Return the run item for ``run_id`` with Decimals decoded, or ``None``."""
         try:
             resp = self._table.get_item(Key={"run_id": run_id})
         except ClientError:
@@ -222,6 +227,7 @@ class DynamoAnalysisStore:
         return _from_dynamo(resp.get("Item"))
 
     def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None:
+        """Return the most-recent run for ``ticker`` on ``trade_date`` via the ticker GSI, or ``None``."""
         # Most-recent run for ticker+trade_date — query gsi-ticker-started
         # filtered by trade_date, ordered desc.
         resp = self._table.query(
@@ -235,6 +241,7 @@ class DynamoAnalysisStore:
         return _from_dynamo(items[0]) if items else None
 
     def get_run_by_job_id(self, job_id: str) -> dict | None:
+        """Return the run for ``job_id`` via a filtered scan (rare fallback path), or ``None``."""
         # No GSI on job_id; a filtered scan is fine on this rare fallback path
         # (backend restart / cross-replica miss), mirroring reconcile_orphaned_runs.
         items: list[dict] = []
@@ -261,6 +268,7 @@ class DynamoAnalysisStore:
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict]:
+        """Return runs newest-first via the narrowest matching GSI, filtered and paged."""
         # Pick the narrowest GSI available; fall back to scan when no key
         # filter supplied (rare — UI always supplies at least one).
         items: list[dict] = []

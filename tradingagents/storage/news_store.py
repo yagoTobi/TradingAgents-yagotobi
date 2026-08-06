@@ -234,6 +234,7 @@ def upsert_video(
 
 
 def get_video(conn: sqlite3.Connection, video_id: str) -> dict | None:
+    """Return the video row for ``video_id``, or ``None`` if not ingested."""
     row = conn.execute("SELECT * FROM videos WHERE video_id = ?", (video_id,)).fetchone()
     return dict(row) if row else None
 
@@ -246,6 +247,7 @@ def list_videos(
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
+    """Return videos newest-first, optionally filtered by channel and transcript status, paged."""
     where: list[str] = []
     params: list[Any] = []
     if channel_id:
@@ -308,6 +310,7 @@ def upsert_video_report(
 
 
 def get_video_report(conn: sqlite3.Connection, video_id: str) -> dict | None:
+    """Return the LLM summary row for ``video_id``, or ``None`` if not summarised."""
     row = conn.execute(
         "SELECT * FROM video_reports WHERE video_id = ?", (video_id,)
     ).fetchone()
@@ -355,6 +358,7 @@ def upsert_report_ticker(
 
 
 def list_report_tickers(conn: sqlite3.Connection, video_id: str) -> list[dict]:
+    """Return every per-ticker stance row for ``video_id``, ordered by ticker."""
     rows = conn.execute(
         "SELECT * FROM report_tickers WHERE video_id = ? ORDER BY ticker",
         (video_id,),
@@ -388,6 +392,7 @@ def upsert_analyst_view(
 
 
 def get_analyst_view(conn: sqlite3.Connection, channel_id: str) -> dict | None:
+    """Return the rolling per-channel analyst summary for ``channel_id``, or ``None``."""
     row = conn.execute(
         "SELECT * FROM analyst_views WHERE channel_id = ?", (channel_id,)
     ).fetchone()
@@ -438,6 +443,7 @@ def list_dataroma_snapshots(
     kind: str | None = None,
     investor_code: str | None = None,
 ) -> list[dict]:
+    """Return Dataroma snapshots newest-first, optionally filtered by kind and investor code."""
     where: list[str] = []
     params: list[Any] = []
     if kind:

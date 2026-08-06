@@ -34,6 +34,7 @@ _REFRESH_GUARD = threading.Lock()
 
 
 def refresh_in_progress() -> bool:
+    """Return ``True`` while the single-flight refresh guard is currently held."""
     return _REFRESH_GUARD.locked()
 
 # -- availability check ------------------------------------------------------
@@ -112,25 +113,30 @@ class RefreshJobStore:
         self._jobs: dict[str, RefreshJob] = {}
 
     def create(self) -> RefreshJob:
+        """Create, register, and return a new queued :class:`RefreshJob`."""
         job = RefreshJob(str(uuid.uuid4()))
         self._jobs[job.job_id] = job
         return job
 
     def get(self, job_id: str) -> RefreshJob | None:
+        """Return the refresh job for ``job_id``, or ``None`` if unknown."""
         return self._jobs.get(job_id)
 
     def set_running(self, job_id: str) -> None:
+        """Transition ``job_id`` to ``running`` (no-op if unknown)."""
         j = self._jobs.get(job_id)
         if j:
             j.status = "running"
 
     def set_done(self, job_id: str) -> None:
+        """Transition ``job_id`` to ``done`` and stamp completion (no-op if unknown)."""
         j = self._jobs.get(job_id)
         if j:
             j.status = "done"
             j.completed_at = time.time()
 
     def set_error(self, job_id: str, msg: str) -> None:
+        """Transition ``job_id`` to ``error`` with ``msg`` and stamp completion (no-op if unknown)."""
         j = self._jobs.get(job_id)
         if j:
             j.status = "error"
@@ -138,6 +144,7 @@ class RefreshJobStore:
             j.completed_at = time.time()
 
     def set_skipped(self, job_id: str) -> None:
+        """Transition ``job_id`` to ``skipped`` and stamp completion (no-op if unknown)."""
         j = self._jobs.get(job_id)
         if j:
             j.status = "skipped"

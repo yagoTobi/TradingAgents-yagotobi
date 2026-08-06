@@ -10,6 +10,8 @@ from .models import AnalysisRequest, JobStatus
 
 @dataclass
 class Job:
+    """In-memory handle for one analysis run: status, request, timing, decision/error, and its SSE event queue."""
+
     job_id: str
     status: str
     request: AnalysisRequest
@@ -23,6 +25,7 @@ class Job:
     cancelled: bool = False
 
     def to_status(self) -> JobStatus:
+        """Project the job into a serialisable :class:`JobStatus` for API responses."""
         return JobStatus(
             job_id=self.job_id,
             status=self.status,
@@ -36,10 +39,13 @@ class Job:
 
 
 class JobManager:
+    """In-memory registry of :class:`Job` objects, keyed by ``job_id`` (one per process)."""
+
     def __init__(self) -> None:
         self._jobs: dict[str, Job] = {}
 
     def create_job(self, request: AnalysisRequest, loop: asyncio.AbstractEventLoop) -> Job:
+        """Create and register a queued job bound to ``loop``; return the new :class:`Job`."""
         job_id = str(uuid.uuid4())
         job = Job(
             job_id=job_id,
@@ -52,12 +58,15 @@ class JobManager:
         return job
 
     def get_job(self, job_id: str) -> Job | None:
+        """Return the job for ``job_id``, or ``None`` if unknown."""
         return self._jobs.get(job_id)
 
     def list_jobs(self) -> list[Job]:
+        """Return every registered job in insertion order."""
         return list(self._jobs.values())
 
     def complete_job(self, job_id: str, decision: str) -> None:
+        """Mark ``job_id`` completed and store its final ``decision`` (no-op if unknown)."""
         job = self._jobs.get(job_id)
         if job:
             job.status = "completed"
@@ -65,6 +74,7 @@ class JobManager:
             job.decision = decision
 
     def fail_job(self, job_id: str, error_msg: str) -> None:
+        """Mark ``job_id`` errored and store ``error_msg`` (no-op if unknown)."""
         job = self._jobs.get(job_id)
         if job:
             job.status = "error"
@@ -72,6 +82,7 @@ class JobManager:
             job.error = error_msg
 
     def cancel_job(self, job_id: str) -> bool:
+        """Flag a queued/running job for cooperative cancellation; return ``True`` iff it was flagged."""
         job = self._jobs.get(job_id)
         if not job:
             return False

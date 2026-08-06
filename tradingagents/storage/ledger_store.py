@@ -275,10 +275,12 @@ def make_pull_run_id(query_id: int, period_from: str | None, period_to: str | No
 
 
 def make_trade_id(account_id: str, ib_exec_id: str) -> str:
+    """Build the deterministic trade PK from account id and broker execution id."""
     return f"{account_id}__{ib_exec_id}"
 
 
 def make_corp_action_id(account_id: str, con_id: int, ex_date: str, action_type: CorporateActionType) -> str:
+    """Build the deterministic corporate-action PK from account, contract, ex-date, and action type."""
     return f"{account_id}__{con_id}__{ex_date}__{action_type.value}"
 
 
@@ -333,6 +335,7 @@ def _init_schema(conn: sqlite3.Connection) -> None:
 
 
 def insert_trades(conn: sqlite3.Connection, trades: Iterable[TradeRow]) -> int:
+    """Insert trade rows idempotently (``INSERT OR IGNORE`` on ``trade_id``); return rows inserted."""
     rows = []
     for t in trades:
         trade_id = make_trade_id(t.account_id, t.ib_exec_id)
@@ -363,6 +366,7 @@ def insert_trades(conn: sqlite3.Connection, trades: Iterable[TradeRow]) -> int:
 
 
 def insert_corporate_actions(conn: sqlite3.Connection, actions: Iterable[CorporateAction]) -> int:
+    """Insert corporate-action rows idempotently (``INSERT OR IGNORE``); return rows inserted."""
     rows = []
     for a in actions:
         action_id = make_corp_action_id(a.account_id, a.con_id, a.ex_date, a.action_type)
@@ -389,6 +393,7 @@ def insert_corporate_actions(conn: sqlite3.Connection, actions: Iterable[Corpora
 
 
 def insert_cash_flows(conn: sqlite3.Connection, flows: Iterable[CashFlow]) -> int:
+    """Insert cash-flow rows idempotently (``INSERT OR IGNORE`` on ``flow_id``); return rows inserted."""
     rows = [
         (
             f.flow_id, f.account_id, f.currency, f.amount, f.flow_type.value,
@@ -449,6 +454,7 @@ def upsert_cash_report_snapshots(
 
 
 def upsert_fx_rates(conn: sqlite3.Connection, rates: Iterable[FxRate]) -> int:
+    """Upsert daily FX rates keyed by ``(date, currency, base_currency)``; return rows written."""
     rows = [(r.date, r.currency, r.base_currency, r.rate) for r in rates]
     cur = conn.executemany(
         """
@@ -486,6 +492,7 @@ def upsert_instruments(conn: sqlite3.Connection, infos: Iterable, now_ts: float 
 
 
 def record_flex_pull(conn: sqlite3.Connection, result: FlexPullResult) -> None:
+    """Record (or replace) the audit row for one Flex pull, keyed by ``run_id``."""
     conn.execute(
         """
         INSERT OR REPLACE INTO flex_pulls (
@@ -563,6 +570,7 @@ def replace_positions_snapshot(conn: sqlite3.Connection, as_of_date: str, accoun
 
 
 def write_reconciliation(conn: sqlite3.Connection, rows: list[dict]) -> int:
+    """Append reconciliation diff rows for an as-of comparison; return rows written."""
     payload = [
         (
             r["reconciled_at"], r["as_of_date"], r["account_id"], r["con_id"],
@@ -595,6 +603,7 @@ def list_trades(
     from_date: str | None = None,
     to_date: str | None = None,
 ) -> list[dict]:
+    """Return trades in execution order, filtered by account/contract/symbol/date window."""
     where: list[str] = []
     params: list = []
     if account_id:
@@ -620,6 +629,7 @@ def list_trades(
 
 
 def get_instrument(conn: sqlite3.Connection, *, con_id: int | None = None, symbol: str | None = None) -> dict | None:
+    """Look up an instrument by ``con_id`` (preferred) or latest-seen ``symbol``; return the row or ``None``."""
     if con_id is not None:
         row = conn.execute("SELECT * FROM instruments WHERE con_id = ?", (con_id,)).fetchone()
     elif symbol:
@@ -967,6 +977,7 @@ def create_watchlist_entry(
 
 
 def get_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> dict | None:
+    """Return the watchlist row for ``watchlist_id``, or ``None`` if absent."""
     row = conn.execute(
         "SELECT * FROM watchlist WHERE watchlist_id = ?", (watchlist_id,)
     ).fetchone()
@@ -1054,5 +1065,6 @@ class LedgerStore:
 
     @contextmanager
     def conn(self) -> Iterator[sqlite3.Connection]:
+        """Yield an open connection to the ledger database as a context manager."""
         with open_db(self._path) as c:
             yield c

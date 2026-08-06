@@ -40,6 +40,7 @@ def _iter_csv_files(p: Path):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Bootstrap the ledger from IBKR Activity Statement CSVs; return a shell exit code."""
     parser = argparse.ArgumentParser(description="Bootstrap ledger.db from IBKR Activity Statement CSVs")
     parser.add_argument("--path", required=True, help="CSV file or directory of CSVs")
     parser.add_argument("--db", default=None, help="Override ledger DB path")

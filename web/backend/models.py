@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 
 class AnalysisRequest(BaseModel):
+    """Request body to start an analysis: ticker, date, analyst selection, and LLM configuration."""
+
     ticker: str
     analysis_date: str
     analysts: list[Literal["market", "social", "news", "fundamentals"]]
@@ -20,11 +22,15 @@ class AnalysisRequest(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
+    """Response returned when an analysis job is accepted: its ``job_id`` and ``status``."""
+
     job_id: str
     status: str
 
 
 class JobStatus(BaseModel):
+    """Serialisable snapshot of a job's lifecycle for status and polling endpoints."""
+
     job_id: str
     status: str
     ticker: str

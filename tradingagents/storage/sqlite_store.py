@@ -30,6 +30,7 @@ class SqliteAnalysisStore:
         research_depth: int | None = None,
         output_language: str | None = None,
     ) -> None:
+        """Insert the run row in the ``running`` state via a short-lived SQLite connection."""
         with _legacy.open_db() as conn:
             _legacy.record_run_started(
                 conn,
@@ -68,6 +69,7 @@ class SqliteAnalysisStore:
         pretty_report_dir: str | None,
         state_summary: dict | None,
     ) -> None:
+        """Finalise the run with results and metrics via a short-lived SQLite connection."""
         with _legacy.open_db() as conn:
             _legacy.record_run_completed(
                 conn,
@@ -97,6 +99,7 @@ class SqliteAnalysisStore:
         failed_at: float,
         status: str = "error",
     ) -> None:
+        """Mark the run ``error`` or ``cancelled`` via a short-lived SQLite connection."""
         with _legacy.open_db() as conn:
             _legacy.record_run_failed(
                 conn, run_id=run_id, failed_at=failed_at, status=status
@@ -109,6 +112,7 @@ class SqliteAnalysisStore:
         progress_json: str,
         progress_updated_at: float,
     ) -> None:
+        """Persist the progress snapshot via a short-lived SQLite connection."""
         with _legacy.open_db() as conn:
             _legacy.update_run_progress(
                 conn,
@@ -118,18 +122,22 @@ class SqliteAnalysisStore:
             )
 
     def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int:
+        """Interrupt orphaned runs and return the count, via a short-lived SQLite connection."""
         with _legacy.open_db() as conn:
             return _legacy.reconcile_orphaned_runs(conn, live_job_ids=live_job_ids)
 
     def get_run(self, run_id: str) -> dict | None:
+        """Return the run row for ``run_id`` (SQLite), or ``None``."""
         with _legacy.open_db() as conn:
             return _legacy.get_run(conn, run_id)
 
     def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None:
+        """Return the most-recent run for ``ticker`` on ``trade_date`` (SQLite), or ``None``."""
         with _legacy.open_db() as conn:
             return _legacy.get_run_by_key(conn, ticker, trade_date)
 
     def get_run_by_job_id(self, job_id: str) -> dict | None:
+        """Return the run linked to ``job_id`` (SQLite), or ``None``."""
         with _legacy.open_db() as conn:
             return _legacy.get_run_by_job_id(conn, job_id)
 
@@ -143,6 +151,7 @@ class SqliteAnalysisStore:
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict]:
+        """Return runs newest-first for the given filters (SQLite), paged by limit/offset."""
         with _legacy.open_db() as conn:
             return _legacy.list_runs(
                 conn,

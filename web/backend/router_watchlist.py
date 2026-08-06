@@ -39,6 +39,8 @@ _TRIGGER_DIRECTIONS = ledger_store.WATCHLIST_TRIGGER_DIRECTIONS
 
 
 class LocalOnlyUnavailable(BaseModel):
+    """Response body signalling the watchlist is disabled in cloud mode."""
+
     available: bool = False
     reason: str = "local-only"
 
@@ -68,6 +70,8 @@ def _normalized_direction(value: str | None) -> str | None:
 
 
 class WatchlistEntry(BaseModel):
+    """One watchlist row as returned by the API: instrument, subcategory, thesis note, and optional trigger."""
+
     watchlist_id: int
     instrument_key: str
     symbol: str
@@ -82,11 +86,15 @@ class WatchlistEntry(BaseModel):
 
 
 class WatchlistListResponse(BaseModel):
+    """Response envelope for a watchlist listing: the ``entries`` plus their ``total`` count."""
+
     entries: list[WatchlistEntry]
     total: int
 
 
 class OkResponse(BaseModel):
+    """Minimal success envelope: ``{"ok": true}``."""
+
     ok: bool = True
 
 

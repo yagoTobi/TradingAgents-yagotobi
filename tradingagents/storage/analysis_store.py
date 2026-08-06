@@ -179,6 +179,7 @@ def record_run_started(
     research_depth: int | None = None,
     output_language: str | None = None,
 ) -> None:
+    """Insert a run row in the ``running`` state, keyed by ``run_id`` and linked to ``job_id``."""
     conn.execute(
         """
         INSERT OR REPLACE INTO analyses (
@@ -216,6 +217,7 @@ def record_run_completed(
     state_summary: dict | None,
     cost_usd: float = 0.0,
 ) -> None:
+    """Finalise a run: store the decision, horizon, token/cost metrics, report paths, and computed duration."""
     row = conn.execute(
         "SELECT started_at FROM analyses WHERE run_id = ?", (run_id,)
     ).fetchone()
@@ -408,6 +410,7 @@ def attach_outcome(
     major_news_count: int,
     was_correct: int | None,
 ) -> None:
+    """Insert or replace the realised-outcome row (returns, alpha, correctness) for ``run_id``."""
     conn.execute(
         """
         INSERT OR REPLACE INTO outcomes (
@@ -441,6 +444,7 @@ def list_runs(
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
+    """Return runs newest-first joined with their outcomes, filtered by ticker/bucket/date window and paged."""
     where: list[str] = []
     params: list[Any] = []
     if ticker:
@@ -473,6 +477,7 @@ def list_runs(
 
 
 def get_run(conn: sqlite3.Connection, run_id: str) -> dict | None:
+    """Return one run joined with its outcome for ``run_id``, or ``None`` if unknown."""
     row = conn.execute(
         """
         SELECT a.*,
@@ -586,5 +591,6 @@ class AnalysisStore:
 
     @contextmanager
     def conn(self) -> Iterator[sqlite3.Connection]:
+        """Yield an open connection to the analyses database as a context manager."""
         with open_db(self._path) as c:
             yield c

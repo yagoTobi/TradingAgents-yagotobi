@@ -33,11 +33,15 @@ _INFLIGHT_RESUMMARIZE: Final[set[str]] = set()
 
 
 class LocalOnlyUnavailable(BaseModel):
+    """Response body signalling the digest is disabled in cloud mode."""
+
     available: bool = False
     reason: str = "local-only"
 
 
 class DigestVideoTicker(BaseModel):
+    """A per-ticker stance extracted from a digest video."""
+
     ticker: str
     ticker_unverified: bool | None = None
     stance: str | None = None
@@ -47,6 +51,8 @@ class DigestVideoTicker(BaseModel):
 
 
 class DigestVideoReport(BaseModel):
+    """The LLM summary of a digest video: prose, bullets, stance, and cost provenance."""
+
     summary: str | None = None
     bullets: JsonValue | None = None
     overall_stance: str | None = None
@@ -58,11 +64,15 @@ class DigestVideoReport(BaseModel):
 
 
 class DigestVideoFreshness(BaseModel):
+    """When a digest video was last fetched and last summarised."""
+
     fetched_at: str | None = None
     summarized_at: str | None = None
 
 
 class DigestVideoItem(BaseModel):
+    """One digest video with its report, per-ticker stances, wallet relevance, and freshness."""
+
     video_id: str
     channel_id: str | None = None
     channel_name: str | None = None
@@ -79,6 +89,8 @@ class DigestVideoItem(BaseModel):
 
 
 class DigestVideosResponse(BaseModel):
+    """Paged listing of digest videos with total and generation timestamp."""
+
     items: list[DigestVideoItem]
     total: int
     limit: int
@@ -87,6 +99,8 @@ class DigestVideosResponse(BaseModel):
 
 
 class DigestAnalystView(BaseModel):
+    """A channel's rolling analyst summary over its recent videos."""
+
     channel_id: str
     channel_name: str | None = None
     rolling_summary: str | None = None
@@ -95,12 +109,16 @@ class DigestAnalystView(BaseModel):
 
 
 class DigestAnalystsResponse(BaseModel):
+    """Listing of per-channel analyst views with total and generation timestamp."""
+
     items: list[DigestAnalystView]
     total: int
     generated_at: str
 
 
 class DigestDataromaItem(BaseModel):
+    """One derived Dataroma snapshot with its as-of date and staleness note."""
+
     kind: str
     investor_code: str
     derived_summary: str | None = None
@@ -111,6 +129,8 @@ class DigestDataromaItem(BaseModel):
 
 
 class DigestDataromaResponse(BaseModel):
+    """Listing of Dataroma snapshots sharing an as-of date and staleness note."""
+
     items: list[DigestDataromaItem]
     total: int
     as_of: str | None = None
@@ -119,12 +139,16 @@ class DigestDataromaResponse(BaseModel):
 
 
 class DigestRefreshCreatedResponse(BaseModel):
+    """Response when a digest refresh is accepted: the new ``job_id`` and its status."""
+
     available: bool = True
     job_id: str
     status: str
 
 
 class DigestRefreshStatusResponse(BaseModel):
+    """Poll response for a digest refresh job: status, sources, per-stage counts, and errors."""
+
     job_id: str
     status: str
     sources: list[str]
@@ -327,6 +351,7 @@ def _read_dataroma() -> DigestDataromaResponse:
 
 
 def reap_stale_jobs(conn, *, now: datetime, stale_after: timedelta) -> list[str]:
+    """Fail any digest-refresh job stuck ``running`` past ``stale_after``; return the reaped job ids."""
     cutoff = now - stale_after
     rows = conn.execute(
         "SELECT job_id, started_at FROM digest_refresh_jobs WHERE status = 'running'"
@@ -368,10 +393,13 @@ def _load_refresh_status(row: dict[str, Any]) -> DigestRefreshStatusResponse:
 
 
 class DigestRefreshRunner:
+    """Background runner for one digest refresh: claims the job, then runs each ingest stage."""
+
     def __init__(self, job_id: str):
         self.job_id = job_id
 
     def run(self) -> None:
+        """Claim the job, run the ingest stages in order (persisting per-stage counts and errors), then mark it done."""
         counts: dict[str, JsonValue] = {}
         errors: dict[str, JsonValue] = {}
         with news_store.open_db() as conn:
@@ -427,6 +455,7 @@ async def list_digest_videos(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> DigestVideosResponse | LocalOnlyUnavailable:
+    """List digest videos (paged, optionally filtered by channel and wallet-relevance); unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
@@ -438,6 +467,7 @@ async def list_digest_videos(
 
 @router.get("/digest/analysts", response_model=DigestAnalystsResponse | LocalOnlyUnavailable)
 async def list_digest_analysts(request: Request) -> DigestAnalystsResponse | LocalOnlyUnavailable:
+    """List per-channel analyst views; unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
@@ -446,6 +476,7 @@ async def list_digest_analysts(request: Request) -> DigestAnalystsResponse | Loc
 
 @router.get("/digest/dataroma", response_model=DigestDataromaResponse | LocalOnlyUnavailable)
 async def list_digest_dataroma(request: Request) -> DigestDataromaResponse | LocalOnlyUnavailable:
+    """List derived Dataroma snapshots; unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
@@ -454,6 +485,7 @@ async def list_digest_dataroma(request: Request) -> DigestDataromaResponse | Loc
 
 @router.post("/digest/refresh", response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable)
 async def create_digest_refresh(request: Request) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
+    """Reap stale jobs, enqueue a new digest refresh, and dispatch its runner; 409 if one is already active."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
@@ -477,6 +509,7 @@ async def create_digest_refresh(request: Request) -> DigestRefreshCreatedRespons
     response_model=DigestRefreshStatusResponse | LocalOnlyUnavailable,
 )
 async def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | LocalOnlyUnavailable:
+    """Return a digest-refresh job's status by id; 404 if unknown, unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
@@ -494,6 +527,7 @@ async def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | Local
 async def resummarize_digest_video(
     request: Request, video_id: str
 ) -> DigestVideoItem | LocalOnlyUnavailable:
+    """Re-run the LLM summary for one video; 409 if a re-summarise is already in flight for it."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable

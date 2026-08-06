@@ -29,10 +29,12 @@ console = Console()
 
 
 def get_ticker():
+    """Prompt for the ticker symbol, defaulting to ``SPY``."""
     return typer.prompt("", default="SPY")
 
 
 def get_analysis_date():
+    """Prompt for the analysis date (YYYY-MM-DD), re-asking until it is valid and not in the future."""
     while True:
         date_str = typer.prompt(
             "", default=datetime.datetime.now().strftime("%Y-%m-%d")

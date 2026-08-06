@@ -220,6 +220,7 @@ def _evaluate_one(conn, run: dict, horizon_override: int | None, default_horizon
 
 
 def main() -> int:
+    """Compute realised outcomes for eligible runs and write outcome rows; return a shell exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--since", help="Only evaluate runs with trade_date >= this (YYYY-MM-DD).")
     parser.add_argument("--run-id", help="Evaluate exactly this run.")

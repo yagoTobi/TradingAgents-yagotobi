@@ -271,6 +271,7 @@ def run_analysis(
     preset_ticker: str | None = None,
     use_defaults: bool = False,
 ):
+    """Run one interactive CLI analysis end to end: gather selections, build the graph, stream progress live, and persist the report."""
     selections = get_user_selections(preset_ticker=preset_ticker, use_defaults=use_defaults)
     config = _build_config(selections, checkpoint)
 

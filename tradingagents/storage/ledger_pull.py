@@ -84,6 +84,7 @@ def _parse(kind: str, fetch: flex_client.FlexFetchResult) -> FlexPullResult:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Pull an IBKR Flex Query, parse it, and persist to ledger.db; return a shell exit code."""
     parser = argparse.ArgumentParser(description="Pull an IBKR Flex Query and write to ledger.db")
     parser.add_argument("--kind", required=True, choices=sorted(_KIND_TO_CONFIG_KEY.keys()))
     parser.add_argument("--query-id", type=int, default=None, help="Override the configured query id")

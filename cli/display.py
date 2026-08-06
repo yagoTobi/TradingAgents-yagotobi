@@ -21,6 +21,7 @@ from tradingagents.roster import ANALYST_AGENTS, ANALYST_ORDER, FIXED_TEAMS
 
 
 def create_layout():
+    """Build the Rich ``Layout`` tree (header, progress, messages, analysis, footer) for the live view."""
     layout = Layout()
     layout.split_column(
         Layout(name="header", size=3),
@@ -37,6 +38,7 @@ def create_layout():
 
 
 def format_tokens(n):
+    """Format a token count compactly, abbreviating thousands (``1234`` -> ``1.2k``)."""
     if n >= 1000:
         return f"{n/1000:.1f}k"
     return str(n)
@@ -197,6 +199,7 @@ def _render_footer(layout, message_buffer, stats_handler, start_time):
 
 
 def update_display(layout, message_buffer, spinner_text=None, stats_handler=None, start_time=None):
+    """Repaint every panel (header, progress, messages, analysis, footer) from the buffer's state."""
     _render_header(layout)
     _render_progress(layout, message_buffer)
     _render_messages(layout, message_buffer)
