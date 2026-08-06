@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const VIEWPORTS = [
   { width: 1280, height: 800 },
@@ -33,7 +33,22 @@ const PORTFOLIO_DATA = {
   allocation_by_asset_class: [{ asset_class: 'Equity', value: 1_850 }],
 }
 
-test('responsive layout: 4-viewport matrix — overflow, max-width, column proportion, no header overlap', async ({ page }) => {
+const WATCHLIST_ENTRY = {
+  watchlist_id: 1,
+  instrument_key: 'AAPL-STK-USD',
+  symbol: 'AAPL',
+  isin: null,
+  subcategory_id: 0,
+  thesis_note: 'Regression test entry',
+  trigger_price: null,
+  trigger_direction: null,
+  created_at: 1_700_000_000,
+  updated_at: 1_700_000_000,
+  archived_at: null,
+}
+
+/** Stub all portfolio and config API routes used across tests. */
+async function stubRoutes(page: Page) {
   await page.route('**/api/portfolio/refresh', (route) => {
     if (route.request().method() === 'GET') {
       return route.fulfill({ status: 200, json: { available: false, reason: 'not configured' } })
@@ -46,6 +61,12 @@ test('responsive layout: 4-viewport matrix — overflow, max-width, column propo
   await page.route('**/api/portfolio/closed-positions', (route) =>
     route.fulfill({ status: 200, json: { positions: [], unmatched_count: 0 } }),
   )
+  await page.route('**/api/portfolio/watchlist', (route) =>
+    route.fulfill({ status: 200, json: { entries: [] } }),
+  )
+  await page.route('**/api/portfolio/returns**', (route) =>
+    route.fulfill({ status: 200, json: { latest_close: null, windows: {} } }),
+  )
   await page.route('**/api/portfolio', (route) =>
     route.fulfill({ status: 200, json: PORTFOLIO_DATA }),
   )
@@ -55,6 +76,10 @@ test('responsive layout: 4-viewport matrix — overflow, max-width, column propo
   await page.route('**/api/config/models', (route) =>
     route.fulfill({ status: 200, json: { providers: [] } }),
   )
+}
+
+test('responsive layout: 4-viewport matrix — overflow, max-width, column proportion, no header overlap', async ({ page }) => {
+  await stubRoutes(page)
 
   for (const { width, height } of VIEWPORTS) {
     await page.setViewportSize({ width, height })
@@ -105,4 +130,54 @@ test('responsive layout: 4-viewport matrix — overflow, max-width, column propo
     })
     expect(hasOverlap).toBe(false)
   }
+})
+
+test('action columns: Holdings and Watchlist buttons fit without clipping at 1280×800', async ({ page }) => {
+  await stubRoutes(page)
+  // Override watchlist stub to return one entry so the table renders buttons.
+  await page.route('**/api/portfolio/watchlist', (route) =>
+    route.fulfill({ status: 200, json: { entries: [WATCHLIST_ENTRY] } }),
+  )
+  await page.route('**/api/portfolio/returns**', (route) =>
+    route.fulfill({ status: 200, json: { latest_close: 150.0, windows: {} } }),
+  )
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await expect(page.getByTestId('portfolio-page')).toBeVisible()
+  await expect(page.getByText('Apple Inc.')).toBeVisible({ timeout: 10_000 })
+
+  // Holdings: "Analyse →" button must not overflow its <td>.
+  const holdingsResult = await page.evaluate(() => {
+    const btn = document.querySelector(
+      'table[aria-label="Portfolio holdings"] button[aria-label^="Analyse"]',
+    ) as HTMLElement | null
+    if (!btn) return null
+    const td = btn.closest('td') as HTMLElement | null
+    if (!td) return null
+    return {
+      btnWidth: btn.getBoundingClientRect().width,
+      tdWidth: td.getBoundingClientRect().width,
+    }
+  })
+  expect(holdingsResult).not.toBeNull()
+  expect(holdingsResult!.btnWidth).toBeLessThanOrEqual(holdingsResult!.tdWidth)
+
+  // Watchlist: all 5 action buttons' combined content must fit inside their <td>.
+  await page.getByTestId('tab-watchlist').click()
+  await page.waitForTimeout(400)
+
+  const watchlistResult = await page.evaluate(() => {
+    const table = document.querySelector('table[aria-label="Watchlist"]') as HTMLElement | null
+    if (!table) return null
+    const tds = Array.from(table.querySelectorAll('tbody td')) as HTMLElement[]
+    const actionsTd = tds.find((td) => td.querySelectorAll('button').length >= 4) ?? null
+    if (!actionsTd) return null
+    return {
+      scrollWidth: actionsTd.scrollWidth,
+      tdWidth: Math.round(actionsTd.getBoundingClientRect().width),
+    }
+  })
+  expect(watchlistResult).not.toBeNull()
+  expect(watchlistResult!.scrollWidth).toBeLessThanOrEqual(watchlistResult!.tdWidth + 1)
 })

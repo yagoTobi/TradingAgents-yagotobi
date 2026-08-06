@@ -19,7 +19,7 @@ const WATCHLIST_COLS: readonly ColSpec[] = [
   { width: '9%',   align: 'right' },
   { width: '25%',  align: 'left' },
   { width: '15%',  align: 'left' },
-  { width: '3rem', align: 'right' },
+  { width: '11.5rem', align: 'right' },
 ]
 
 interface Props {

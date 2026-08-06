@@ -152,10 +152,10 @@
           "test.skip": 0,
           "test.todo": 0
         },
-        "expectCount": 8,
+        "expectCount": 14,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
         "file": "e2e/responsive.spec.ts",
-        "testCount": 1,
+        "testCount": 2,
         "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
       }
     ],
@@ -301,15 +301,15 @@
         "testCount": 2,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
-       {
-         "expectCount": 34,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/pages/__tests__/DashboardPage.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 8,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
+      {
+        "expectCount": 34,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/pages/__tests__/DashboardPage.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 8,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
       {
         "expectCount": 15,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
@@ -328,114 +328,114 @@
         "testCount": 2,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
-       {
-         "expectCount": 45,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/pages/__tests__/SvenCarlinPage.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 24,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 6,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/digest/__tests__/DigestVideoRetry.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 2,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 29,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/instrument/__tests__/InstrumentPanels.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 17,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-          "expectCount": 41,
-          "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-          "file": "src/components/portfolio/__tests__/ClosedPositionsTable.test.tsx",
-          "skippedTodoCount": 0,
-          "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-          "testCount": 18,
-          "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-        },
-       {
-         "expectCount": 13,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/portfolio/__tests__/PortfolioCashSummary.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 4,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 19,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/portfolio/__tests__/PortfolioFreshness.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 8,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 20,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/portfolio/__tests__/WatchlistTab.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 12,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 10,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/portfolio/__tests__/allocationWithCash.test.ts",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 5,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 43,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/components/report/__tests__/PriceLevelBar.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 16,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 19,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/hooks/__tests__/useSSE.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 8,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 10,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/lib/__tests__/sanitizeInstrumentKey.test.ts",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 5,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
-       {
-         "expectCount": 21,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/pages/__tests__/InstrumentPage.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 15,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       }
+      {
+        "expectCount": 45,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/pages/__tests__/SvenCarlinPage.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 24,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 6,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/digest/__tests__/DigestVideoRetry.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 2,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 29,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/instrument/__tests__/InstrumentPanels.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 17,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 41,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/portfolio/__tests__/ClosedPositionsTable.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 18,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 13,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/portfolio/__tests__/PortfolioCashSummary.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 4,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 19,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/portfolio/__tests__/PortfolioFreshness.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 8,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 20,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/portfolio/__tests__/WatchlistTab.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 12,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 10,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/portfolio/__tests__/allocationWithCash.test.ts",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 5,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 43,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/report/__tests__/PriceLevelBar.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 16,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 19,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/hooks/__tests__/useSSE.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 8,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 10,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/lib/__tests__/sanitizeInstrumentKey.test.ts",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 5,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 21,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/pages/__tests__/InstrumentPage.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 15,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      }
     ],
     "fileCount": 12,
     "fileDiscovery": "npx vitest run --reporter=json output filtered to reported testResults",
@@ -485,15 +485,15 @@
         "testCount": 6,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
-       {
-         "expectCount": 19,
-         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
-         "file": "src/pages/__tests__/PortfolioEnrichment.test.tsx",
-         "skippedTodoCount": 0,
-         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-         "testCount": 6,
-         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
-       },
+      {
+        "expectCount": 19,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/pages/__tests__/PortfolioEnrichment.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 6,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
       {
         "expectCount": 11,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",

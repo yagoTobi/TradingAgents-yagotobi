@@ -20,7 +20,7 @@ const HOLDINGS_COLS: readonly ColSpec[] = [
   { width: '7%',    align: 'center' },
   { width: '10%',   align: 'right' },
   { width: '13%',   align: 'right' },
-  { width: '3rem',  align: 'right' },
+  { width: '5.5rem', align: 'right' },
 ]
 
 interface Props {
