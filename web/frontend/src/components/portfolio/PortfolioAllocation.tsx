@@ -1,6 +1,13 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useChartColors } from '../../hooks/useChartColors'
 import type { PieSlice } from './portfolioTypes'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
+
+const ALLOCATION_COLS: readonly ColSpec[] = [
+  { width: '70%', align: 'left' },
+  { width: '30%', align: 'right' },
+]
 
 interface Props {
   data: PieSlice[]
@@ -27,10 +34,7 @@ export function PortfolioAllocation({ data, heading }: Props) {
 
         {/* Category breakdown legend table */}
         <div className="md:w-2/5 min-w-0">
-          <table
-            className="w-full border-collapse"
-            aria-label={heading}
-          >
+          <DenseTable cols={ALLOCATION_COLS} aria-label={heading}>
             <thead className="sr-only">
               <tr>
                 <th scope="col">Category</th>
@@ -39,7 +43,7 @@ export function PortfolioAllocation({ data, heading }: Props) {
             </thead>
             <tbody>
               {sorted.map((d, i) => (
-                <tr key={d.name} className="border-b border-border/40">
+                <tr key={d.name} className="[&>td]:border-b [&>td]:border-border/40">
                   <td className="py-1 pr-2">
                     <span className="inline-flex items-center gap-2 min-w-0">
                       {/* Decorative colour swatch — hidden from AT */}
@@ -57,7 +61,7 @@ export function PortfolioAllocation({ data, heading }: Props) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DenseTable>
         </div>
 
         {/* Donut chart — purely visual, data already in the legend table above */}

@@ -8,6 +8,19 @@ import { WatchlistRow } from './WatchlistRow'
 import { WatchlistEntryModal } from './WatchlistEntryModal'
 import type { WatchlistEntry, WatchlistCreateParams, WatchlistUpdateParams } from '../../hooks/useWatchlist'
 import type { SubcatBucket, Position } from './portfolioTypes'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
+
+const WATCHLIST_COLS: readonly ColSpec[] = [
+  { width: '22%',  align: 'left' },
+  { width: '11%',  align: 'right' },
+  { width: '9%',   align: 'right' },
+  { width: '9%',   align: 'right' },
+  { width: '9%',   align: 'right' },
+  { width: '25%',  align: 'left' },
+  { width: '15%',  align: 'left' },
+  { width: '3rem', align: 'right' },
+]
 
 interface Props {
   taxonomy: SubcatBucket[]
@@ -80,8 +93,7 @@ export function WatchlistTab({ taxonomy, positions }: Props) {
           <p className="text-muted text-sm">Your watchlist is empty. Add instruments to track here.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-separate border-spacing-0" aria-label="Watchlist">
+        <DenseTable cols={WATCHLIST_COLS} aria-label="Watchlist">
             <thead>
               <tr className="text-left text-xs text-muted [&>th]:border-b [&>th]:border-border [&>th]:py-2">
                 <th className="pr-3">Instrument</th>
@@ -127,8 +139,7 @@ export function WatchlistTab({ taxonomy, positions }: Props) {
                 ]
               })}
             </tbody>
-          </table>
-        </div>
+          </DenseTable>
       )}
 
       {modalOpen && (

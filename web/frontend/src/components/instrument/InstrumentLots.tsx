@@ -4,6 +4,15 @@
 // Renders nothing (no empty-section noise) when there are no lots.
 
 import type { Position, LotGroup, Lot } from '../portfolio/portfolioTypes'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
+
+const LOTS_COLS: readonly ColSpec[] = [
+  { width: '28%', align: 'left' },
+  { width: '22%', align: 'right' },
+  { width: '25%', align: 'right' },
+  { width: '25%', align: 'right' },
+]
 
 function groupLotsByDate(lots: Lot[]): LotGroup[] {
   const byDate = new Map<string, { qty: number; cost: number; currency: string }>()
@@ -37,6 +46,10 @@ export function InstrumentLots({ position }: Props) {
   const priceFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
   const costFmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
 
+  const totalQty = groups.reduce((s, g) => s + g.quantity, 0)
+  const totalCost = groups.reduce((s, g) => s + g.quantity * g.avgPrice, 0)
+  const ccy = groups[0]?.currency ?? ''
+
   return (
     <section
       data-testid="instrument-lots"
@@ -47,47 +60,42 @@ export function InstrumentLots({ position }: Props) {
 
       {groups.length === 0 ? (
         <span className="text-xs text-muted">No lot detail available.</span>
-      ) : (() => {
-        const totalQty = groups.reduce((s, g) => s + g.quantity, 0)
-        const totalCost = groups.reduce((s, g) => s + g.quantity * g.avgPrice, 0)
-        const ccy = groups[0]?.currency ?? ''
-        return (
-          <table className="w-full border-collapse text-xs">
-            <thead>
-              <tr className="text-left uppercase tracking-wider text-muted border-b border-border">
-                <th className="py-1 pr-3 font-medium">Date</th>
-                <th className="py-1 pr-3 font-medium text-right">Qty</th>
-                <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
-                <th className="py-1 font-medium text-right">Cost</th>
+      ) : (
+        <DenseTable cols={LOTS_COLS} aria-label="Lot detail">
+          <thead>
+            <tr className="text-left uppercase tracking-wider text-muted [&>th]:border-b [&>th]:border-border">
+              <th className="py-1 pr-3 font-medium">Date</th>
+              <th className="py-1 pr-3 font-medium text-right">Qty</th>
+              <th className="py-1 pr-3 font-medium text-right">Avg Price</th>
+              <th className="py-1 font-medium text-right">Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g.date} className="[&>td]:border-b [&>td]:border-border/40">
+                <td className="py-1 pr-3 text-fg">{g.date}</td>
+                <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
+                <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
+                <td className="py-1 text-right text-fg">
+                  {costFmt(g.quantity * g.avgPrice)} {g.currency}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.date} className="border-b border-border/40">
-                  <td className="py-1 pr-3 text-fg">{g.date}</td>
-                  <td className="py-1 pr-3 text-right text-fg">{qtyFmt(g.quantity)}</td>
-                  <td className="py-1 pr-3 text-right text-fg">{priceFmt(g.avgPrice)}</td>
-                  <td className="py-1 text-right text-fg">
-                    {costFmt(g.quantity * g.avgPrice)} {g.currency}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            {groups.length > 1 && (
-              <tfoot>
-                <tr className="text-fg font-semibold">
-                  <td className="py-1 pr-3">Total</td>
-                  <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
-                  <td className="py-1 pr-3 text-right">
-                    {priceFmt(totalQty ? totalCost / totalQty : 0)}
-                  </td>
-                  <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        )
-      })()}
+            ))}
+          </tbody>
+          {groups.length > 1 && (
+            <tfoot>
+              <tr className="text-fg font-semibold [&>td]:border-t [&>td]:border-border">
+                <td className="py-1 pr-3">Total</td>
+                <td className="py-1 pr-3 text-right">{qtyFmt(totalQty)}</td>
+                <td className="py-1 pr-3 text-right">
+                  {priceFmt(totalQty ? totalCost / totalQty : 0)}
+                </td>
+                <td className="py-1 text-right">{costFmt(totalCost)} {ccy}</td>
+              </tr>
+            </tfoot>
+          )}
+        </DenseTable>
+      )}
     </section>
   )
 }

@@ -10,8 +10,27 @@ import type {
   InstrumentTrade,
   InstrumentCorporateAction,
 } from '../portfolio/portfolioTypes'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+
+const TRADES_COLS: readonly ColSpec[] = [
+  { width: '18%', align: 'left' },
+  { width: '10%', align: 'left' },
+  { width: '14%', align: 'right' },
+  { width: '16%', align: 'right' },
+  { width: '21%', align: 'right' },
+  { width: '21%', align: 'right' },
+]
+
+const CORP_ACTIONS_COLS: readonly ColSpec[] = [
+  { width: '16%', align: 'left' },
+  { width: '16%', align: 'left' },
+  { width: '36%', align: 'left' },
+  { width: '16%', align: 'right' },
+  { width: '16%', align: 'right' },
+]
 
 interface Props {
   readonly instrumentKey: string
@@ -22,9 +41,9 @@ function TradesTable({ trades }: { readonly trades: InstrumentTrade[] }) {
   return (
     <div>
       <h3 className="text-xs text-muted uppercase tracking-wide mb-1">Trades</h3>
-      <table className="w-full border-collapse text-xs" data-testid="trades-table">
+      <DenseTable cols={TRADES_COLS} aria-label="Trades" data-testid="trades-table">
         <thead>
-          <tr className="text-left uppercase tracking-wider text-muted border-b border-border">
+          <tr className="text-left uppercase tracking-wider text-muted [&>th]:border-b [&>th]:border-border">
             <th className="py-1 pr-3 font-medium">Date</th>
             <th className="py-1 pr-3 font-medium">Side</th>
             <th className="py-1 pr-3 font-medium text-right">Qty</th>
@@ -35,7 +54,7 @@ function TradesTable({ trades }: { readonly trades: InstrumentTrade[] }) {
         </thead>
         <tbody>
           {trades.map((t, i) => (
-            <tr key={i} className="border-b border-border/40">
+            <tr key={i} className="[&>td]:border-b [&>td]:border-border/40">
               <td className="py-1 pr-3 text-fg">{t.trade_dt}</td>
               <td
                 className="py-1 pr-3 font-medium"
@@ -50,7 +69,7 @@ function TradesTable({ trades }: { readonly trades: InstrumentTrade[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </DenseTable>
     </div>
   )
 }
@@ -61,9 +80,9 @@ function CorporateActionsTable({ actions }: { readonly actions: InstrumentCorpor
   return (
     <div>
       <h3 className="text-xs text-muted uppercase tracking-wide mb-1">Corporate actions</h3>
-      <table className="w-full border-collapse text-xs" data-testid="corporate-actions-table">
+      <DenseTable cols={CORP_ACTIONS_COLS} aria-label="Corporate actions" data-testid="corporate-actions-table">
         <thead>
-          <tr className="text-left uppercase tracking-wider text-muted border-b border-border">
+          <tr className="text-left uppercase tracking-wider text-muted [&>th]:border-b [&>th]:border-border">
             <th className="py-1 pr-3 font-medium">Ex-Date</th>
             <th className="py-1 pr-3 font-medium">Type</th>
             <th className="py-1 pr-3 font-medium">Description</th>
@@ -73,7 +92,7 @@ function CorporateActionsTable({ actions }: { readonly actions: InstrumentCorpor
         </thead>
         <tbody>
           {actions.map((a, i) => (
-            <tr key={i} className="border-b border-border/40">
+            <tr key={i} className="[&>td]:border-b [&>td]:border-border/40">
               <td className="py-1 pr-3 text-fg">{a.ex_date}</td>
               <td className="py-1 pr-3 text-fg">{a.action_type}</td>
               <td className="py-1 pr-3 text-muted max-w-[16rem] truncate">{a.description ?? '—'}</td>
@@ -84,7 +103,7 @@ function CorporateActionsTable({ actions }: { readonly actions: InstrumentCorpor
             </tr>
           ))}
         </tbody>
-      </table>
+      </DenseTable>
     </div>
   )
 }

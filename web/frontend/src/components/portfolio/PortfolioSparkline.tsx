@@ -124,7 +124,7 @@ export function PortfolioSparkline({ analystTicker, from, isin, buyPrices }: Pro
               stroke={chartColors.referenceLine}
               strokeDasharray="4 3"
               strokeWidth={1}
-              label={{ value: `buy ${lvl.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, position: 'insideTopRight', fill: chartColors.referenceLine, fontSize: 9 }}
+              label={{ value: `buy ${lvl.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, position: 'insideBottomRight', fill: chartColors.referenceLine, fontSize: 9 }}
             />
           ))}
           <Line type="monotone" dataKey="close" stroke={lineColor} strokeWidth={1.5} dot={false} isAnimationActive={false} />

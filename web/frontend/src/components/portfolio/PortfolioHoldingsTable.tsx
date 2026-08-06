@@ -1,5 +1,5 @@
 // PortfolioHoldingsTable — holdings grouped by subcategory (table-grouped pattern).
-// Uses native <table> structure so tests can query thead tr with sticky/top-0 classes.
+// Uses DenseTable shell so tests can query thead tr with sticky/top-0 classes.
 // Group headers are collapsible with data-testid="section-header-{id}".
 
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
@@ -7,6 +7,21 @@ import { ArrowUp, ArrowDown, ChevronRight, ChevronDown, ArrowRight } from 'lucid
 import { useNavigate } from 'react-router-dom'
 import { PortfolioHoldingDetail } from './PortfolioHoldingDetail'
 import type { GroupedSection, SortKey, SortState, SubcatBucket, Position } from './portfolioTypes'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
+
+const HOLDINGS_COLS: readonly ColSpec[] = [
+  { width: '2.5rem', align: 'center' },
+  { width: '26%',   align: 'left' },
+  { width: '9%',    align: 'left' },
+  { width: '10%',   align: 'right' },
+  { width: '12%',   align: 'right' },
+  { width: '13%',   align: 'right' },
+  { width: '7%',    align: 'center' },
+  { width: '10%',   align: 'right' },
+  { width: '13%',   align: 'right' },
+  { width: '3rem',  align: 'right' },
+]
 
 interface Props {
   grouped: GroupedSection[]
@@ -64,7 +79,7 @@ export function PortfolioHoldingsTable({
   }, [])
 
   return (
-    <table className="w-full text-sm border-separate border-spacing-0" aria-label="Portfolio holdings">
+    <DenseTable cols={HOLDINGS_COLS} aria-label="Portfolio holdings">
       <thead ref={theadRef}>
         <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border text-left text-xs text-muted">
           {/* Decorative expand-toggle column — hidden from AT */}
@@ -193,6 +208,6 @@ export function PortfolioHoldingsTable({
           )
         })}
       </tbody>
-    </table>
+    </DenseTable>
   )
 }

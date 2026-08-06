@@ -117,7 +117,7 @@ export function ClosedPositionSinceExitChart({ symbol, exitDate, exitPrice, isin
               stroke={chartColors.referenceLine}
               strokeDasharray="4 3"
               strokeWidth={1}
-              label={{ value: 'exit', position: 'insideTopRight', fill: chartColors.referenceLine, fontSize: 8 }}
+              label={{ value: 'exit', position: 'insideBottomRight', fill: chartColors.referenceLine, fontSize: 8 }}
             />
             <Line
               type="monotone"

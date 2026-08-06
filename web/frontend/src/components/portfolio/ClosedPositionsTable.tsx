@@ -7,6 +7,17 @@ import { AlertTriangle } from 'lucide-react'
 import { SEMANTIC_COLOR_CSS_VARIABLES } from '../../theme/semanticColors'
 import { ClosedPositionSinceExitChart } from './ClosedPositionSinceExitChart'
 import type { SinceExit } from './ClosedPositionSinceExitChart'
+import { DenseTable } from '../common/DenseTable'
+import type { ColSpec } from '../common/DenseTable'
+
+const CLOSED_POSITIONS_COLS: readonly ColSpec[] = [
+  { width: '28%', align: 'left' },
+  { width: '13%', align: 'left' },
+  { width: '13%', align: 'left' },
+  { width: '14%', align: 'right' },
+  { width: '8%',  align: 'right' },
+  { width: '24%', align: 'right' },
+]
 
 export interface ClosedPosition {
   symbol: string
@@ -97,8 +108,8 @@ export function ClosedPositionsTable({ payload }: Props) {
         )}
       </div>
 
-      <table
-        className="w-full text-sm border-separate border-spacing-0"
+      <DenseTable
+        cols={CLOSED_POSITIONS_COLS}
         aria-label="Closed positions"
       >
         <thead>
@@ -190,7 +201,7 @@ export function ClosedPositionsTable({ payload }: Props) {
             </Fragment>
           ))}
         </tbody>
-      </table>
+      </DenseTable>
     </div>
   )
 }
