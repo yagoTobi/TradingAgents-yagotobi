@@ -1,10 +1,11 @@
 import os
 import socket
 import time
-import requests
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+
+import requests
 
 
 class _MLStripper(HTMLParser):

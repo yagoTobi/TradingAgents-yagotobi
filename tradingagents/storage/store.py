@@ -11,7 +11,8 @@ Selection: ``TRADINGAGENTS_STORAGE`` env var. Default = ``local``.
 from __future__ import annotations
 
 import os
-from typing import Iterable, Optional, Protocol
+from collections.abc import Iterable
+from typing import Protocol
 
 
 class AnalysisStoreBackend(Protocol):
@@ -24,14 +25,14 @@ class AnalysisStoreBackend(Protocol):
         ticker: str,
         trade_date: str,
         started_at: float,
-        job_id: Optional[str] = None,
+        job_id: str | None = None,
         source: str = "web",
-        llm_provider: Optional[str] = None,
-        deep_think_llm: Optional[str] = None,
-        quick_think_llm: Optional[str] = None,
-        analysts: Optional[list[str]] = None,
-        research_depth: Optional[int] = None,
-        output_language: Optional[str] = None,
+        llm_provider: str | None = None,
+        deep_think_llm: str | None = None,
+        quick_think_llm: str | None = None,
+        analysts: list[str] | None = None,
+        research_depth: int | None = None,
+        output_language: str | None = None,
     ) -> None: ...
 
     def record_run_completed(
@@ -39,21 +40,21 @@ class AnalysisStoreBackend(Protocol):
         *,
         run_id: str,
         completed_at: float,
-        rating_raw: Optional[str],
-        decision_bucket: Optional[str],
-        price_target: Optional[float],
-        horizon_days_min: Optional[int],
-        horizon_days_max: Optional[int],
-        horizon_raw: Optional[str],
+        rating_raw: str | None,
+        decision_bucket: str | None,
+        price_target: float | None,
+        horizon_days_min: int | None,
+        horizon_days_max: int | None,
+        horizon_raw: str | None,
         llm_calls: int,
         tool_calls: int,
         tokens_in: int,
         tokens_out: int,
         cost_usd: float,
-        state_log_path: Optional[str],
-        reports_dir: Optional[str],
-        pretty_report_dir: Optional[str],
-        state_summary: Optional[dict],
+        state_log_path: str | None,
+        reports_dir: str | None,
+        pretty_report_dir: str | None,
+        state_summary: dict | None,
     ) -> None: ...
 
     def record_run_failed(
@@ -74,25 +75,25 @@ class AnalysisStoreBackend(Protocol):
 
     def reconcile_orphaned_runs(self, *, live_job_ids: Iterable[str]) -> int: ...
 
-    def get_run(self, run_id: str) -> Optional[dict]: ...
+    def get_run(self, run_id: str) -> dict | None: ...
 
-    def get_run_by_key(self, ticker: str, trade_date: str) -> Optional[dict]: ...
+    def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None: ...
 
-    def get_run_by_job_id(self, job_id: str) -> Optional[dict]: ...
+    def get_run_by_job_id(self, job_id: str) -> dict | None: ...
 
     def list_runs(
         self,
         *,
-        ticker: Optional[str] = None,
-        decision_bucket: Optional[str] = None,
-        from_date: Optional[str] = None,
-        to_date: Optional[str] = None,
+        ticker: str | None = None,
+        decision_bucket: str | None = None,
+        from_date: str | None = None,
+        to_date: str | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict]: ...
 
 
-_cached_store: Optional[AnalysisStoreBackend] = None
+_cached_store: AnalysisStoreBackend | None = None
 
 
 def get_store() -> AnalysisStoreBackend:

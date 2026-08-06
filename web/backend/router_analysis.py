@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import asyncio
 import json
 
@@ -7,9 +8,9 @@ from fastapi.responses import StreamingResponse
 
 from tradingagents.storage.store import get_store
 
-from .models import AnalysisRequest, AnalysisResponse, JobStatus
-from .job_manager import job_manager
 from .analysis_worker import run_analysis_worker
+from .job_manager import job_manager
+from .models import AnalysisRequest, AnalysisResponse
 
 router = APIRouter()
 

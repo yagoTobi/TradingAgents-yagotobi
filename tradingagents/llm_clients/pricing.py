@@ -14,12 +14,9 @@ Sources:
 
 from __future__ import annotations
 
-from typing import Dict, Tuple
-
-
 # (input_per_1M, output_per_1M) USD. Keys are matched against
 # (provider_lower, model_id_lower) using longest-substring match on the model.
-_PRICING: Dict[Tuple[str, str], Tuple[float, float]] = {
+_PRICING: dict[tuple[str, str], tuple[float, float]] = {
     # --- Anthropic Claude (direct API + Bedrock + Vertex; same base rates) ---
     # Newer Opus generations (4.5/4.6/4.7) are cheaper than 4/4.1.
     ("anthropic", "claude-opus-4-7"):   (5.00, 25.00),
@@ -109,7 +106,7 @@ def compute_cost(
     provider_l = provider.lower()
     model_l = model_id.lower()
 
-    best: Tuple[float, float] | None = None
+    best: tuple[float, float] | None = None
     best_len = -1
     for (prov_key, model_key), prices in _PRICING.items():
         if prov_key != provider_l:

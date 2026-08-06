@@ -28,7 +28,6 @@ import re
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from typing import Optional
 
 import yfinance as yf
 
@@ -39,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 
 _PRICE_TTL_S = 900.0
-_PRICE_CACHE: dict[tuple[str, str], tuple[Optional[float], float]] = {}
+_PRICE_CACHE: dict[tuple[str, str], tuple[float | None, float]] = {}
 _PRICE_CACHE_LOCK = threading.Lock()  # guards _PRICE_CACHE writes; reads stay lock-free (GIL-atomic dict get)
 # One shared deadline (now + this) bounds the price AND sector phases together, keeping combined wall clock < router's 10s.
 _PRICE_BUDGET_S = 8.5
@@ -47,7 +46,7 @@ _PRICE_MAX_WORKERS = 10
 
 # Sector cache is process-wide, keyed by TICKER.upper() (not as-of-dated — sectors are stable), with a 24h TTL.
 _SECTOR_TTL_S = 86400.0
-_SECTOR_CACHE: dict[str, tuple[Optional[str], float]] = {}
+_SECTOR_CACHE: dict[str, tuple[str | None, float]] = {}
 _SECTOR_CACHE_LOCK = threading.Lock()
 _SECTOR_BUDGET_S = 4.0
 _SECTOR_MAX_WORKERS = 8
@@ -58,7 +57,7 @@ def _is_cache_fresh(ticker: str, as_of: str, now: float) -> bool:
     return hit is not None and hit[1] > now
 
 
-def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> Optional[float]:
+def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> float | None:
     key = (ticker.upper(), as_of)
     hit = _PRICE_CACHE.get(key)
     now = time.monotonic()
@@ -73,7 +72,7 @@ def _cached_price(prices, ticker: str, asset_class: str, as_of: str) -> Optional
 
 def _get_price_budgeted(
     prices, ticker: str, asset_class: str, as_of: str, deadline: float
-) -> Optional[float]:
+) -> float | None:
     key = (ticker.upper(), as_of)
     hit = _PRICE_CACHE.get(key)
     now = time.monotonic()
@@ -141,7 +140,7 @@ def _prime_prices_parallel(
 # first, then the same ordered keyword-rule style as ``_SECTOR_RULES``. Feeds
 # ``seed_auto_subcategories``, which is override-safe (leaves ``source='user'``).
 
-_AUTO_SEED_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+_AUTO_SEED_RULES: list[tuple[str, re.Pattern[str]]] = [
     # Order matters — first match wins.
     ("Cash / Liquidity", re.compile(
         r"MONEY\s?MARKET|\bMMF\b|\bXEON\b|\bCSH2?\b|ULTRASHORT|OVERNIGHT|LIQUID")),
@@ -238,7 +237,7 @@ def seed_auto_subcategories(conn) -> int:
 # patterns are deliberately narrow ("EUR CORP", "CORP BOND", iBonds
 # "MAT SEP29") so company names like "MICROSOFT CORP" never match.
 
-_SECTOR_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+_SECTOR_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("Cash & Money Market", re.compile(
         r"MONEY\s?MARKET|\bMMF\b|ULTRASHORT|OVERNIGHT|\bXEON\b|\bCSH2?\b")),
     ("Crypto", re.compile(
@@ -269,10 +268,10 @@ _SECTOR_RULES: list[tuple[str, "re.Pattern[str]"]] = [
 
 
 def classify_sector(
-    name: Optional[str],
+    name: str | None,
     symbol: str,
     asset_class: str,
-    yf_sector: Optional[str],
+    yf_sector: str | None,
 ) -> str:
     """Group a position into a portfolio-meaningful sector bucket."""
     if asset_class == "CASH":
@@ -286,7 +285,7 @@ def classify_sector(
     return "Other"
 
 
-def _fetch_sector(ticker: str) -> Optional[str]:
+def _fetch_sector(ticker: str) -> str | None:
     try:
         info = yf.Ticker(ticker).get_info() or {}
         s = info.get("sector") or info.get("category")
@@ -300,7 +299,7 @@ def _is_sector_cache_fresh(ticker: str, now: float) -> bool:
     return hit is not None and hit[1] > now
 
 
-def _cached_sector(ticker: str) -> Optional[str]:
+def _cached_sector(ticker: str) -> str | None:
     hit = _SECTOR_CACHE.get(ticker.upper())
     if hit is not None and hit[1] > time.monotonic():
         return hit[0]
@@ -367,7 +366,7 @@ _EXCHANGE_SUFFIX: dict[str, str] = {
 }
 
 
-def map_analyst_ticker(symbol: str, listing_exchange: Optional[str]) -> tuple[str, bool]:
+def map_analyst_ticker(symbol: str, listing_exchange: str | None) -> tuple[str, bool]:
     """Map an IBKR symbol + listingExchange to a yfinance-safe (analyst_ticker, ticker_unverified).
 
     Returns (symbol + suffix, False) for known exchanges.
@@ -385,7 +384,7 @@ def map_analyst_ticker(symbol: str, listing_exchange: Optional[str]) -> tuple[st
     return f"{symbol}{suffix}", False
 
 
-def resolve_account_web(account_id: Optional[str] = None) -> Optional[str]:
+def resolve_account_web(account_id: str | None = None) -> str | None:
     """Resolve the account id for a web request; return ``None`` on any failure.
 
     Resolution order (mirrors ``cli.utils._resolve_account`` minus the abort):
@@ -420,7 +419,7 @@ def resolve_account_web(account_id: Optional[str] = None) -> Optional[str]:
     return None
 
 
-def latest_snapshot_date(account_id: str) -> Optional[str]:
+def latest_snapshot_date(account_id: str) -> str | None:
     """Most recent positions_snapshot date for the account, or None if no snapshot exists."""
     try:
         with ledger_store.open_db() as conn:
@@ -497,7 +496,7 @@ def _parse_lots(lots_json, currency) -> list[dict]:
 
 
 def build_portfolio_payload(
-    account_id: Optional[str], as_of_date: Optional[str] = None
+    account_id: str | None, as_of_date: str | None = None
 ) -> dict:
     """Assemble the /api/portfolio payload with full valuation.
 
@@ -795,7 +794,7 @@ def _rank_candidates(symbols: list[str], exclude: str) -> list[str]:
     return sorted(deduped, key=rank)
 
 
-def _resolve_candidates(analyst_ticker: str, isin: Optional[str]) -> list[str]:
+def _resolve_candidates(analyst_ticker: str, isin: str | None) -> list[str]:
     """Ordered fallback symbols (ISIN search first, then bare-ticker search). Cached 24h."""
     import time
 
@@ -816,15 +815,16 @@ def _resolve_candidates(analyst_ticker: str, isin: Optional[str]) -> list[str]:
 def _load_points(symbol: str, from_date: str, today: str) -> list[dict]:
     """Daily [{date, close}] for one Yahoo symbol; [] on any failure (web-safe)."""
     try:
-        from tradingagents.dataflows.stockstats_utils import load_ohlcv
         import pandas as pd
+
+        from tradingagents.dataflows.stockstats_utils import load_ohlcv
         df = load_ohlcv(symbol, today)
         if df is not None and not df.empty and "Close" in df.columns and "Date" in df.columns:
             frm = pd.to_datetime(from_date)
             sub = df[df["Date"] >= frm]
             return [
                 {"date": pd.to_datetime(d).strftime("%Y-%m-%d"), "close": round(float(c), 4)}
-                for d, c in zip(sub["Date"], sub["Close"])
+                for d, c in zip(sub["Date"], sub["Close"])  # noqa: B905  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
                 if pd.notna(c)
             ]
     except Exception as exc:   # NoMarketDataError, network, parse — all degrade to []
@@ -833,7 +833,7 @@ def _load_points(symbol: str, from_date: str, today: str) -> list[dict]:
 
 
 def fetch_price_history(
-    analyst_ticker: str, from_date: Optional[str] = None, isin: Optional[str] = None
+    analyst_ticker: str, from_date: str | None = None, isin: str | None = None
 ) -> list[dict]:
     """Daily [{date, close}] from `from_date`..today. [] on any failure (web-safe).
 
@@ -841,7 +841,8 @@ def fetch_price_history(
     ``U3O8`` that needs an exchange suffix), falls back to symbols resolved from
     the ISIN, then from a bare-ticker search, taking the first that returns data.
     """
-    import datetime, time
+    import datetime
+    import time
     if from_date is None:
         from_date = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
     key = (analyst_ticker.upper(), from_date)

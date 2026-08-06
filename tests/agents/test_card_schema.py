@@ -32,7 +32,6 @@ from tradingagents.agents.schemas import (
     render_pm_decision,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fixtures derived from real runs in reports/
 # ---------------------------------------------------------------------------
@@ -215,7 +214,7 @@ class TestRenderPmDecisionMarkdown:
 
 
 def _baseline_card(decision: PortfolioDecision, **overrides):
-    kwargs = dict(
+    kwargs = dict(  # noqa: C408  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         ticker="META",
         trade_date="2026-06-01",
         run_id="META_2026-06-01_1717280000",

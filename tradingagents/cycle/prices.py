@@ -16,7 +16,6 @@ Invariants:
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from tradingagents.dataflows.stockstats_utils import load_ohlcv
 
@@ -30,10 +29,10 @@ class PriceCache:
 
     def __init__(self, as_of_date: str) -> None:
         self.as_of_date = as_of_date
-        self._cache: dict[tuple[str, str], Optional[float]] = {}
+        self._cache: dict[tuple[str, str], float | None] = {}
         self._missing: list[str] = []
 
-    def get(self, symbol: str, asset_class: str) -> Optional[float]:
+    def get(self, symbol: str, asset_class: str) -> float | None:
         """Return last close on/before as_of_date, or None.
 
         None paths (per D-04/D-07/D-09):

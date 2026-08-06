@@ -18,14 +18,11 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
 from pathlib import Path
-from typing import Iterable, Iterator, Optional
 
 from tradingagents.dataflows.ibkr.models import (
-    AssetClass,
-    BuySell,
     CashFlow,
     CashFlowType,
     CashReportEntry,
@@ -33,13 +30,11 @@ from tradingagents.dataflows.ibkr.models import (
     CorporateActionType,
     FlexPullResult,
     FxRate,
-    OpenClose,
-    Position,
     TradeRow,
 )
 
 
-def make_instrument_key(isin: Optional[str], symbol: str) -> str:
+def make_instrument_key(isin: str | None, symbol: str) -> str:
     """Stable key for subcategory mapping: ISIN when present, else 'SYM:<symbol>'.
 
     Handles cash/forex positions (EUR.USD, etc.) that have no ISIN.
@@ -271,7 +266,7 @@ def _default_db_path() -> Path:
     return Path.home() / ".tradingagents" / "db" / "ledger.db"
 
 
-def make_pull_run_id(query_id: int, period_from: Optional[str], period_to: Optional[str], started_at: float) -> str:
+def make_pull_run_id(query_id: int, period_from: str | None, period_to: str | None, started_at: float) -> str:
     """Human-readable pull id, greppable in ``flex_pulls`` and as XML filename."""
     pf = (period_from or "today").replace("-", "")
     pt = (period_to or pf).replace("-", "")
@@ -286,7 +281,7 @@ def make_corp_action_id(account_id: str, con_id: int, ex_date: str, action_type:
     return f"{account_id}__{con_id}__{ex_date}__{action_type.value}"
 
 
-def make_cash_flow_id(account_id: str, currency: str, flow_dt: str, amount: float, flow_type: CashFlowType, native_id: Optional[str] = None) -> str:
+def make_cash_flow_id(account_id: str, currency: str, flow_dt: str, amount: float, flow_type: CashFlowType, native_id: str | None = None) -> str:
     """Prefer broker-provided native id; fall back to deterministic composite."""
     if native_id:
         return f"{account_id}__{native_id}"
@@ -295,7 +290,7 @@ def make_cash_flow_id(account_id: str, currency: str, flow_dt: str, amount: floa
 
 
 @contextmanager
-def open_db(path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
+def open_db(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """Open ledger DB with sane pragmas; init schema on first use."""
     path = path or _default_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -474,7 +469,7 @@ def upsert_fx_rates(conn: sqlite3.Connection, rates: Iterable[FxRate]) -> int:
     return cur.rowcount
 
 
-def upsert_instruments(conn: sqlite3.Connection, infos: Iterable, now_ts: Optional[float] = None) -> int:
+def upsert_instruments(conn: sqlite3.Connection, infos: Iterable, now_ts: float | None = None) -> int:
     """Idempotent symbol -> conid + ISIN map. Latest row wins."""
     now_ts = now_ts or time.time()
     rows = []
@@ -603,11 +598,11 @@ def write_reconciliation(conn: sqlite3.Connection, rows: list[dict]) -> int:
 def list_trades(
     conn: sqlite3.Connection,
     *,
-    account_id: Optional[str] = None,
-    con_id: Optional[int] = None,
-    symbol: Optional[str] = None,
-    from_date: Optional[str] = None,
-    to_date: Optional[str] = None,
+    account_id: str | None = None,
+    con_id: int | None = None,
+    symbol: str | None = None,
+    from_date: str | None = None,
+    to_date: str | None = None,
 ) -> list[dict]:
     where: list[str] = []
     params: list = []
@@ -633,7 +628,7 @@ def list_trades(
     return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
-def get_instrument(conn: sqlite3.Connection, *, con_id: Optional[int] = None, symbol: Optional[str] = None) -> Optional[dict]:
+def get_instrument(conn: sqlite3.Connection, *, con_id: int | None = None, symbol: str | None = None) -> dict | None:
     if con_id is not None:
         row = conn.execute("SELECT * FROM instruments WHERE con_id = ?", (con_id,)).fetchone()
     elif symbol:
@@ -718,7 +713,7 @@ def get_cash_flows(
     conn: sqlite3.Connection,
     *,
     account_id: str,
-    as_of_date: Optional[str] = None,
+    as_of_date: str | None = None,
 ) -> list[dict]:
     """Return ``ledger_cash_flows`` rows for an account, oldest first.
 
@@ -749,7 +744,7 @@ def get_cash_report_snapshot(
     conn: sqlite3.Connection,
     *,
     account_id: str,
-    as_of_date: Optional[str] = None,
+    as_of_date: str | None = None,
 ) -> list[dict]:
     """Return IBKR CashReport ending-cash rows for the most recent snapshot.
 
@@ -785,7 +780,7 @@ def get_cash_report_snapshot(
     return [dict(r) for r in rows]
 
 
-def get_base_currency(conn: sqlite3.Connection, *, account_id: str) -> Optional[str]:
+def get_base_currency(conn: sqlite3.Connection, *, account_id: str) -> str | None:
     """Resolve the reporting base currency for an account — derived, never hardcoded.
 
     The base currency is whatever IBKR stamped on this account's trades
@@ -823,7 +818,7 @@ def list_subcategories(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def get_subcategory(conn: sqlite3.Connection, id: int) -> Optional[dict]:
+def get_subcategory(conn: sqlite3.Connection, id: int) -> dict | None:
     """Return a single subcategory by id, or None."""
     row = conn.execute(
         "SELECT id, label, color_hex, sort_order, is_seed, deletable "
@@ -832,7 +827,7 @@ def get_subcategory(conn: sqlite3.Connection, id: int) -> Optional[dict]:
     return dict(row) if row else None
 
 
-def get_subcategory_by_label(conn: sqlite3.Connection, label: str) -> Optional[dict]:
+def get_subcategory_by_label(conn: sqlite3.Connection, label: str) -> dict | None:
     """Return a single subcategory by label (case-sensitive), or None."""
     row = conn.execute(
         "SELECT id, label, color_hex, sort_order, is_seed, deletable "
@@ -871,10 +866,10 @@ def update_subcategory(
     conn: sqlite3.Connection,
     id: int,
     *,
-    label: Optional[str] = None,
-    color_hex: Optional[str] = None,
-    sort_order: Optional[int] = None,
-) -> Optional[dict]:
+    label: str | None = None,
+    color_hex: str | None = None,
+    sort_order: int | None = None,
+) -> dict | None:
     """Update label / color_hex / sort_order on an existing bucket. Returns updated row or None."""
     parts: list[str] = []
     params: list = []
@@ -948,11 +943,11 @@ def create_watchlist_entry(
     *,
     instrument_key: str,
     symbol: str,
-    isin: Optional[str] = None,
-    subcategory_id: Optional[int] = None,
+    isin: str | None = None,
+    subcategory_id: int | None = None,
     thesis_note: str = "",
-    trigger_price: Optional[float] = None,
-    trigger_direction: Optional[str] = None,
+    trigger_price: float | None = None,
+    trigger_direction: str | None = None,
 ) -> dict:
     """Insert a watchlist row and return it.
 
@@ -980,7 +975,7 @@ def create_watchlist_entry(
     return get_watchlist_entry(conn, cur.lastrowid)  # type: ignore[return-value]
 
 
-def get_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> Optional[dict]:
+def get_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> dict | None:
     row = conn.execute(
         "SELECT * FROM watchlist WHERE watchlist_id = ?", (watchlist_id,)
     ).fetchone()
@@ -990,7 +985,7 @@ def get_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> Optional
 def list_watchlist(
     conn: sqlite3.Connection,
     *,
-    subcategory_id: Optional[int] = None,
+    subcategory_id: int | None = None,
     include_archived: bool = False,
 ) -> list[dict]:
     """Return watchlist rows, newest first. Active-only unless ``include_archived``."""
@@ -1017,7 +1012,7 @@ def update_watchlist_entry(
     trigger_price: object = _UNSET,
     trigger_direction: object = _UNSET,
     archived_at: object = _UNSET,
-) -> Optional[dict]:
+) -> dict | None:
     """Partial update: only fields passed (not ``_UNSET``) are written.
 
     Column names come from a fixed whitelist; every user value is bound as a
@@ -1063,7 +1058,7 @@ def delete_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> bool:
 class LedgerStore:
     """Optional stateful wrapper for callers that prefer OO style."""
 
-    def __init__(self, path: Optional[Path] = None) -> None:
+    def __init__(self, path: Path | None = None) -> None:
         self._path = path or _default_db_path()
 
     @contextmanager

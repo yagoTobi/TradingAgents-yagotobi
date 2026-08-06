@@ -17,13 +17,12 @@ import datetime
 import json
 import logging
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich import box
 from rich.table import Table
 
-from cli.utils import console, _fmt_eur, _fmt_qty, _resolve_account
+from cli.utils import _fmt_eur, _fmt_qty, _resolve_account, console
 from tradingagents.cycle import build_cycle_context
 from tradingagents.storage.ledger_store import _default_db_path
 
@@ -36,7 +35,7 @@ cycle_app = typer.Typer(
 )
 
 
-def _parse_date(date: Optional[str]) -> Optional[str]:
+def _parse_date(date: str | None) -> str | None:
     """Parse user-supplied --date strictly via fromisoformat (T-02-02 mitigation).
 
     Returns None when caller passed nothing (factory will default via BDay rollback).
@@ -51,7 +50,7 @@ def _parse_date(date: Optional[str]) -> Optional[str]:
             f"[red]error: invalid --date '{date}'. "
             "Expected YYYY-MM-DD (e.g. 2026-05-15).[/red]"
         )
-        raise typer.Exit(code=2)
+        raise typer.Exit(code=2)  # noqa: B904  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
     return date  # D-11: passthrough literal — no walkback
 
 
@@ -68,11 +67,11 @@ def _check_db_exists() -> None:
 
 @cycle_app.command("show")
 def show(
-    date: Optional[str] = typer.Option(
+    date: str | None = typer.Option(
         None, "--date", "-d",
         help="ISO date YYYY-MM-DD; default: most recent business day",
     ),
-    account: Optional[str] = typer.Option(
+    account: str | None = typer.Option(
         None, "--account", "-a",
         help="IBKR account id; default: env or DB inference",
     ),

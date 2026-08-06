@@ -6,25 +6,25 @@ translate_chunk_to_events: ports cli/main.py:1056-1153 state machine, returning
 """
 
 from __future__ import annotations
+
 import ast
 import datetime
 import json
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import LLMResult
 
 from cli.buffer import (
-    MessageBuffer,
-    ANALYST_ORDER,
     ANALYST_AGENT_NAMES,
+    ANALYST_ORDER,
     ANALYST_REPORT_MAP,
+    MessageBuffer,
 )
 from cli.stats_handler import _model_from_serialized
 from tradingagents.llm_clients.pricing import compute_cost
-
 
 SECTION_TITLES = {
     "market_report": "Market Analysis",
@@ -66,7 +66,7 @@ def _is_empty(val) -> bool:
     return not bool(val)
 
 
-def _extract_content_string(content) -> Optional[str]:
+def _extract_content_string(content) -> str | None:
     if _is_empty(content):
         return None
     if isinstance(content, str):
@@ -99,13 +99,13 @@ def _classify_message(message):
 class WebSSECallback(BaseCallbackHandler):
     """LangChain callback that emits SSE events onto the job's asyncio queue."""
 
-    def __init__(self, job, provider: Optional[str] = None) -> None:
+    def __init__(self, job, provider: str | None = None) -> None:
         super().__init__()
         self._job = job
         self._provider = provider
         self._lock = threading.Lock()
         # run_id -> model_id captured at start so end-of-call can price it.
-        self._run_models: Dict[Any, str] = {}
+        self._run_models: dict[Any, str] = {}
 
     def _emit(self, event: dict) -> None:
         json_str = json.dumps(event)
@@ -119,11 +119,11 @@ class WebSSECallback(BaseCallbackHandler):
             with self._lock:
                 self._run_models[run_id] = model
 
-    def on_chat_model_start(self, serialized: Dict, messages: List, *, run_id=None, **kwargs) -> None:
+    def on_chat_model_start(self, serialized: dict, messages: list, *, run_id=None, **kwargs) -> None:
         self._record_start(serialized, run_id)
         self._emit({"type": "stats_update", "payload": {"llm_calls_delta": 1}})
 
-    def on_llm_start(self, serialized: Dict, prompts: List, *, run_id=None, **kwargs) -> None:
+    def on_llm_start(self, serialized: dict, prompts: list, *, run_id=None, **kwargs) -> None:
         self._record_start(serialized, run_id)
 
     def on_llm_end(self, response: LLMResult, *, run_id=None, **kwargs) -> None:
@@ -155,7 +155,7 @@ class WebSSECallback(BaseCallbackHandler):
             },
         })
 
-    def on_tool_start(self, serialized: Dict, input_str: str, **kwargs) -> None:
+    def on_tool_start(self, serialized: dict, input_str: str, **kwargs) -> None:
         tool_name = serialized.get("name", "unknown")
         ts = datetime.datetime.now().strftime("%H:%M:%S")
         self._emit({"type": "stats_update", "payload": {"tool_calls_delta": 1}})
@@ -390,7 +390,7 @@ def translate_chunk_to_events(
             content = f"### Neutral Analyst Analysis\n{neu}"
             buffer.update_report_section("final_trade_decision", content)
             emit_report("final_trade_decision", content)
-        if judge:
+        if judge:  # noqa: SIM102  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             if buffer.agent_status.get("Portfolio Manager") != "completed":
                 content = f"### Portfolio Manager Decision\n{judge}"
                 buffer.update_report_section("final_trade_decision", content)

@@ -68,9 +68,9 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import date as date_cls, datetime
-from typing import Callable, Iterable, Optional
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -93,9 +93,9 @@ _EPS = 1e-9  # quantity tolerance: treat |qty| below this as zero.
 
 # ``Callable`` signature that mirrors ``web.backend.portfolio.fetch_price_history``:
 # (analyst_ticker, from_date "YYYY-MM-DD", isin | None) -> [{"date", "close"}, ...]
-PriceFetcher = Callable[[str, str, Optional[str]], list[dict]]
+PriceFetcher = Callable[[str, str, str | None], list[dict]]
 # (symbol, listing_exchange | None) -> (analyst_ticker, ticker_unverified)
-TickerMapper = Callable[[str, Optional[str]], "tuple[str, bool]"]
+TickerMapper = Callable[[str, str | None], "tuple[str, bool]"]
 
 
 # ─────────────────────────── returned data shapes ────────────────────────────
@@ -113,11 +113,11 @@ class ClosedPosition:
     account_id: str
     con_id: int
     symbol: str
-    isin: Optional[str]
-    listing_exchange: Optional[str]
+    isin: str | None
+    listing_exchange: str | None
     asset_class: str
     currency: str
-    base_currency: Optional[str]
+    base_currency: str | None
     matching_rule: str  # always "FIFO"
     view: str  # always "management" — not tax reporting
     episode_index: int  # 1-based, per instrument (1st round-trip, 2nd, ...)
@@ -133,7 +133,7 @@ class ClosedPosition:
     fees_base: float  # buy + sell fees (ib_commission + taxes + other_fees)
     realized_pnl_base: float  # proceeds - cost basis; net of ALL fees
     holding_period_days: int
-    since_exit: Optional[dict] = None  # filled by enrich_since_exit; else None
+    since_exit: dict | None = None  # filled by enrich_since_exit; else None
 
     def to_dict(self) -> dict:
         d = {
@@ -178,11 +178,11 @@ class OpenEpisode:
     account_id: str
     con_id: int
     symbol: str
-    isin: Optional[str]
-    listing_exchange: Optional[str]
+    isin: str | None
+    listing_exchange: str | None
     asset_class: str
     currency: str
-    base_currency: Optional[str]
+    base_currency: str | None
     matching_rule: str
     view: str
     episode_index: int
@@ -294,11 +294,11 @@ class _Episode:
     account_id: str
     con_id: int
     symbol: str
-    isin: Optional[str]
-    listing_exchange: Optional[str]
+    isin: str | None
+    listing_exchange: str | None
     asset_class: str
     currency: str
-    base_currency: Optional[str]
+    base_currency: str | None
     episode_index: int
     lots: list[_Lot] = field(default_factory=list)
     entry_dt: str = ""
@@ -317,13 +317,13 @@ class _Episode:
     realized_pnl_base: float = 0.0
 
     def open_qty(self) -> float:
-        return sum(l.qty_remaining for l in self.lots)
+        return sum(l.qty_remaining for l in self.lots)  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
 
 # ─────────────────────────────── helpers ─────────────────────────────────────
 
 
-def _to_float(v) -> Optional[float]:
+def _to_float(v) -> float | None:
     if v is None:
         return None
     try:
@@ -347,7 +347,7 @@ def _fees_native(trade: dict) -> float:
     return fee
 
 
-def _date10(s: Optional[str]) -> str:
+def _date10(s: str | None) -> str:
     """First 10 chars (YYYY-MM-DD) of a possibly ``YYYY-MM-DD HH:MM:SS`` value."""
     return (s or "")[:10]
 
@@ -362,7 +362,7 @@ def _holding_days(entry_dt: str, exit_dt: str) -> int:
     return (d1 - d0).days
 
 
-def _split_factor(ca: dict, current_qty: float) -> Optional[float]:
+def _split_factor(ca: dict, current_qty: float) -> float | None:
     """Multiplicative share-count factor for a SPLIT / reverse-split.
 
     Prefers an explicit ``ratio`` (2:1 forward -> 2.0; 1:2 reverse -> 0.5).
@@ -482,7 +482,7 @@ def _open_episode_view(ep: _Episode) -> OpenEpisode:
 
 def reconstruct_closed_positions(
     trades: Iterable[dict],
-    corporate_actions: Optional[Iterable[dict]] = None,
+    corporate_actions: Iterable[dict] | None = None,
     *,
     matching_rule: str = MATCHING_RULE,
 ) -> ReconstructionResult:
@@ -553,7 +553,7 @@ def reconstruct_closed_positions(
     return result
 
 
-def _apply_corporate_action(ca: dict, ep: Optional[_Episode]) -> None:
+def _apply_corporate_action(ca: dict, ep: _Episode | None) -> None:
     """Rescale the open-lot queue for a SPLIT; skip anything else.
 
     Cost basis is preserved: quantity scales by ``factor`` and price by
@@ -678,8 +678,8 @@ def _apply_sell(
 def enrich_since_exit(
     result: ReconstructionResult,
     *,
-    price_fetcher: Optional[PriceFetcher] = None,
-    ticker_mapper: Optional[TickerMapper] = None,
+    price_fetcher: PriceFetcher | None = None,
+    ticker_mapper: TickerMapper | None = None,
 ) -> ReconstructionResult:
     """Populate each closed position's ``since_exit`` block, in place.
 

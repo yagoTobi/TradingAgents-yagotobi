@@ -18,7 +18,6 @@ from tradingagents.storage import ledger_store
 from web.backend import portfolio_instrument_transactions as pit
 from web.backend.main import app
 
-
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 

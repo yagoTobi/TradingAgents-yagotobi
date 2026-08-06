@@ -1,9 +1,9 @@
 from __future__ import annotations
+
 import asyncio
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Optional
 
 from .models import AnalysisRequest, JobStatus
 
@@ -14,12 +14,12 @@ class Job:
     status: str
     request: AnalysisRequest
     created_at: float
-    completed_at: Optional[float] = None
-    decision: Optional[str] = None
-    error: Optional[str] = None
-    run_id: Optional[str] = None  # storage layer run_id; set by worker on start
+    completed_at: float | None = None
+    decision: str | None = None
+    error: str | None = None
+    run_id: str | None = None  # storage layer run_id; set by worker on start
     _event_queue: asyncio.Queue = field(default_factory=asyncio.Queue)
-    _loop: Optional[asyncio.AbstractEventLoop] = field(default=None)
+    _loop: asyncio.AbstractEventLoop | None = field(default=None)
     cancelled: bool = False
 
     def to_status(self) -> JobStatus:
@@ -51,7 +51,7 @@ class JobManager:
         self._jobs[job_id] = job
         return job
 
-    def get_job(self, job_id: str) -> Optional[Job]:
+    def get_job(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)
 
     def list_jobs(self) -> list[Job]:

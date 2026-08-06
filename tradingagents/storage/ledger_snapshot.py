@@ -13,18 +13,16 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
-from typing import Optional
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from tradingagents.storage import ledger_store
-from tradingagents.storage.positions import build_snapshot
+from tradingagents.storage import ledger_store  # noqa: E402, I001  # load_dotenv() must run first
+from tradingagents.storage.positions import build_snapshot  # noqa: E402  # load_dotenv() must run first
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Rebuild positions_snapshot from ledger")
     parser.add_argument("--account", required=True, help="IBKR account id, e.g. U12126276")
     parser.add_argument("--as-of", required=True, help="As-of date (YYYY-MM-DD)")

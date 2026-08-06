@@ -22,7 +22,6 @@ import argparse
 import logging
 import os
 import sys
-from typing import Optional
 
 from dotenv import load_dotenv
 
@@ -30,11 +29,10 @@ from dotenv import load_dotenv
 # IBKR_FLEX_TOKEN and the three query IDs.
 load_dotenv()
 
-from tradingagents.dataflows.ibkr import flex_client, flex_parser
-from tradingagents.dataflows.ibkr.models import FlexPullResult
-from tradingagents.default_config import DEFAULT_CONFIG
-from tradingagents.storage import ledger_store
-
+from tradingagents.dataflows.ibkr import flex_client, flex_parser  # noqa: E402, I001  # load_dotenv() must run first
+from tradingagents.dataflows.ibkr.models import FlexPullResult  # noqa: E402  # load_dotenv() must run first
+from tradingagents.default_config import DEFAULT_CONFIG  # noqa: E402  # load_dotenv() must run first
+from tradingagents.storage import ledger_store  # noqa: E402  # load_dotenv() must run first
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +44,7 @@ _KIND_TO_CONFIG_KEY = {
 }
 
 
-def _resolve_query_id(kind: str, override: Optional[int]) -> tuple[int, str]:
+def _resolve_query_id(kind: str, override: int | None) -> tuple[int, str]:
     """Returns (query_id, parser_kind). parser_kind is 'tcf' or 'activity'."""
     if kind not in _KIND_TO_CONFIG_KEY:
         raise SystemExit(f"unknown --kind {kind!r}. Choose: {', '.join(_KIND_TO_CONFIG_KEY)}")
@@ -85,7 +83,7 @@ def _parse(kind: str, fetch: flex_client.FlexFetchResult) -> FlexPullResult:
     )
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pull an IBKR Flex Query and write to ledger.db")
     parser.add_argument("--kind", required=True, choices=sorted(_KIND_TO_CONFIG_KEY.keys()))
     parser.add_argument("--query-id", type=int, default=None, help="Override the configured query id")

@@ -1,6 +1,7 @@
 """Background worker that runs TradingAgentsGraph.graph.stream() in a thread."""
 
 from __future__ import annotations
+
 import json
 import time
 import traceback
@@ -8,6 +9,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from cli.buffer import MessageBuffer
+from cli.stats_handler import StatsCallbackHandler
 from tradingagents.agents.schemas import PortfolioDecision, render_card
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.graph.trading_graph import TradingAgentsGraph
@@ -24,12 +27,9 @@ from tradingagents.storage.parsing import (
 )
 from tradingagents.storage.store import get_store
 
-from cli.buffer import MessageBuffer
-from cli.stats_handler import StatsCallbackHandler
-
 from .job_manager import Job, job_manager
 from .progress_snapshot import ProgressSnapshotter
-from .sse_handler import WebSSECallback, translate_chunk_to_events, TEAM_MAP
+from .sse_handler import TEAM_MAP, WebSSECallback, translate_chunk_to_events
 
 
 def run_analysis_worker(job: Job) -> None:
@@ -291,7 +291,7 @@ def run_analysis_worker(job: Job) -> None:
                     "payload": {"agent": agent, "team": team, "status": "completed"},
                 })
 
-        for section in buffer.report_sections.keys():
+        for section in buffer.report_sections.keys():  # noqa: SIM118  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             if section in final_state and final_state[section]:
                 callback._emit({
                     "type": "report_update",

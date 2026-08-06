@@ -43,7 +43,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "ruff>=0.15",
+    "ruff==0.15.20",
     "pytest>=8.0",
     "pytest-subtests>=0.13",
 ]
@@ -90,6 +90,12 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]   # intentional re-exports
+"cli/main.py" = ["E402", "UP045"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
+"cli/stats_handler.py" = ["I001", "UP006", "UP035", "UP045"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
+"tests/conftest.py" = ["SIM103"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
+"tradingagents/agents/schemas.py" = ["UP006", "UP035", "UP045"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
+"tradingagents/agents/utils/structured.py" = ["UP006", "UP035", "UP045"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
+"tradingagents/dataflows/interface.py" = ["I001"]   # upstream-inherited; see docs/MAINTAINABILITY-AUDIT.md
 
 [tool.ruff.lint.isort]
 # Keep multiple aliased names from one module in a single combined import block

@@ -2,8 +2,8 @@ from fastapi import APIRouter, HTTPException
 
 from tradingagents.storage.store import get_store
 
-from .models import JobStatus
 from .job_manager import job_manager
+from .models import JobStatus
 
 router = APIRouter()
 

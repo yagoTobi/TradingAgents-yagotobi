@@ -14,14 +14,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from tradingagents.storage import ledger_store
-
 from tradingagents.storage.artifacts import is_cloud_mode
 
 from .portfolio import build_portfolio_payload, fetch_price_history, resolve_account_web
@@ -50,7 +48,7 @@ PORTFOLIO_FETCH_TIMEOUT_S = 10.0
 
 
 @router.get("/portfolio")
-async def get_portfolio(request: Request, account_id: Optional[str] = None):
+async def get_portfolio(request: Request, account_id: str | None = None):
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     resolved = resolve_account_web(account_id)
@@ -91,7 +89,7 @@ async def get_refresh_availability():
 
 
 @router.post("/portfolio/refresh")
-async def trigger_portfolio_refresh(request: Request, account_id: Optional[str] = None):
+async def trigger_portfolio_refresh(request: Request, account_id: str | None = None):
     """Queue a background Flex pull → snapshot → reconcile. Returns 200 {available:false} when unconfigured."""
     available, reason = is_refresh_available()
     if not available:
@@ -134,8 +132,8 @@ async def get_refresh_status(job_id: str):
 async def get_portfolio_history(
     request: Request,
     ticker: str,
-    from_: Optional[str] = Query(None, alias="from"),
-    isin: Optional[str] = Query(None),
+    from_: str | None = Query(None, alias="from"),
+    isin: str | None = Query(None),
 ):
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
@@ -187,9 +185,9 @@ class _SubcatCreate(BaseModel):
 
 
 class _SubcatUpdate(BaseModel):
-    label: Optional[str] = None
-    color_hex: Optional[str] = None
-    sort_order: Optional[int] = None
+    label: str | None = None
+    color_hex: str | None = None
+    sort_order: int | None = None
 
 
 class _AssignBody(BaseModel):
@@ -343,7 +341,7 @@ async def delete_portfolio_subcategory(subcategory_id: int, request: Request):
 
 
 @router.get("/portfolio/closed-positions")
-async def get_closed_positions(request: Request, account_id: Optional[str] = None):
+async def get_closed_positions(request: Request, account_id: str | None = None):
     """Closed-position history (FIFO, management view). Local-only — 200 {available:false} in cloud."""
     if is_cloud_mode():
         return JSONResponse(
@@ -374,7 +372,7 @@ async def get_closed_positions(request: Request, account_id: Optional[str] = Non
 async def get_instrument_transactions(
     instrument_key: str,
     request: Request,
-    account_id: Optional[str] = None,
+    account_id: str | None = None,
 ):
     """Trades + corporate actions for one instrument, from the ledger (T24).
 

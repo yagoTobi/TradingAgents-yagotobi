@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -45,12 +45,12 @@ class PortfolioContext:
     # Native per-currency totals are FX-independent (always complete); the base
     # roll-up may be a lower bound when cash_degraded is True.
     cash_by_ccy: dict[str, float] = field(default_factory=dict)
-    cash_base_currency: Optional[str] = None
+    cash_base_currency: str | None = None
     cash_total_base: float = 0.0
     cash_degraded: bool = False
     cash_degraded_currencies: tuple[str, ...] = ()
 
-    def nav_eur(self, prices: "PriceCache") -> float:
+    def nav_eur(self, prices: PriceCache) -> float:
         """Sum total_cost_basis_base across positions as M2 NAV proxy.
 
         M2 ships cost-basis NAV (mirrors cli/ledger.py:show_summary). When
@@ -69,7 +69,7 @@ class MemoryView:
     when reflection actually needs structured access. M2 ships read-only.
     """
 
-    def __init__(self, config: Optional[dict] = None) -> None:
+    def __init__(self, config: dict | None = None) -> None:
         cfg = config if config is not None else DEFAULT_CONFIG
         self._log = TradingMemoryLog(config=cfg)
 
@@ -89,7 +89,7 @@ class MemoryView:
 class CycleContext:
     """Single ephemeral per-process bundle. Not persisted, not hashed."""
     portfolio: PortfolioContext
-    prices: "PriceCache"   # forward ref — plan 02-02 ships PriceCache
+    prices: PriceCache   # forward ref — plan 02-02 ships PriceCache
     memory: MemoryView
     reconciled: bool
 
@@ -140,8 +140,8 @@ def _compute_reconciled(
 
 
 def build_cycle_context(
-    as_of_date: Optional[str] = None,
-    account_id: Optional[str] = None,
+    as_of_date: str | None = None,
+    account_id: str | None = None,
 ) -> CycleContext:
     """Assemble a fresh CycleContext from ledger.db. Never raises on reconcile failure.
 
@@ -158,11 +158,11 @@ def build_cycle_context(
         as_of_date = _default_as_of_date()
 
     # Late import to avoid Plan-02-02 dependency at module-import time.
-    from tradingagents.cycle.prices import PriceCache  # noqa: WPS433
     from tradingagents.cycle.cash import (
         aggregate_cash_by_currency,
         cash_from_report_snapshot,
     )
+    from tradingagents.cycle.prices import PriceCache  # noqa: WPS433
 
     with ledger_store.open_db() as conn:
         positions = ledger_store.get_positions_snapshot(

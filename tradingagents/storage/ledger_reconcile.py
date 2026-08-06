@@ -23,18 +23,16 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
 from pathlib import Path
-from typing import Optional
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from tradingagents.dataflows.ibkr import activity_csv_parser, flex_parser
-from tradingagents.dataflows.ibkr.models import Position
-from tradingagents.storage import ledger_store
-from tradingagents.storage.reconcile import reconcile_positions
+from tradingagents.dataflows.ibkr import activity_csv_parser, flex_parser  # noqa: E402, I001  # load_dotenv() must run first
+from tradingagents.dataflows.ibkr.models import Position  # noqa: E402  # load_dotenv() must run first
+from tradingagents.storage import ledger_store  # noqa: E402  # load_dotenv() must run first
+from tradingagents.storage.reconcile import reconcile_positions  # noqa: E402  # load_dotenv() must run first
 
 
 def _positions_from_csv(path: str) -> list[Position]:
@@ -42,7 +40,7 @@ def _positions_from_csv(path: str) -> list[Position]:
     return result.positions
 
 
-def _positions_from_pull(db_path: Optional[str], run_id: str) -> list[Position]:
+def _positions_from_pull(db_path: str | None, run_id: str) -> list[Position]:
     with ledger_store.open_db(db_path) as conn:
         row = conn.execute(
             "SELECT xml_path, query_id, pulled_at, period_from, period_to FROM flex_pulls WHERE run_id = ?",
@@ -62,7 +60,7 @@ def _positions_from_pull(db_path: Optional[str], run_id: str) -> list[Position]:
     return parsed.positions
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Reconcile ledger positions vs broker-reported positions")
     parser.add_argument("--account", required=True)
     parser.add_argument("--as-of", required=True, help="YYYY-MM-DD")

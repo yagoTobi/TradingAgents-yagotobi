@@ -19,10 +19,10 @@ import json
 import os
 import sqlite3
 import time
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Optional
-
+from typing import Any
 
 SCHEMA_VERSION = 3
 
@@ -127,7 +127,7 @@ def make_run_id(ticker: str, trade_date: str, started_at: float) -> str:
 
 
 @contextmanager
-def open_db(path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
+def open_db(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """Open a connection with sane pragmas; init schema on first use."""
     path = path or _default_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,18 +150,18 @@ def _init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(_SCHEMA_SQL)
     if current < 2:
         # Older DBs were created before cost_usd existed; add it idempotently.
-        try:
+        try:  # noqa: SIM105  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             conn.execute("ALTER TABLE analyses ADD COLUMN cost_usd REAL DEFAULT 0")
         except sqlite3.OperationalError:
             pass  # column already present (fresh install via _SCHEMA_SQL above)
     if current < 3:
         # v2 DBs predate the in-flight progress snapshot columns; add them
         # idempotently (fresh installs already have them via _SCHEMA_SQL above).
-        try:
+        try:  # noqa: SIM105  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             conn.execute("ALTER TABLE analyses ADD COLUMN progress_json TEXT")
         except sqlite3.OperationalError:
             pass  # column already present (fresh install via _SCHEMA_SQL above)
-        try:
+        try:  # noqa: SIM105  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             conn.execute("ALTER TABLE analyses ADD COLUMN progress_updated_at INTEGER")
         except sqlite3.OperationalError:
             pass  # column already present (fresh install via _SCHEMA_SQL above)
@@ -178,14 +178,14 @@ def record_run_started(
     ticker: str,
     trade_date: str,
     started_at: float,
-    job_id: Optional[str] = None,
+    job_id: str | None = None,
     source: str = "web",
-    llm_provider: Optional[str] = None,
-    deep_think_llm: Optional[str] = None,
-    quick_think_llm: Optional[str] = None,
-    analysts: Optional[list[str]] = None,
-    research_depth: Optional[int] = None,
-    output_language: Optional[str] = None,
+    llm_provider: str | None = None,
+    deep_think_llm: str | None = None,
+    quick_think_llm: str | None = None,
+    analysts: list[str] | None = None,
+    research_depth: int | None = None,
+    output_language: str | None = None,
 ) -> None:
     conn.execute(
         """
@@ -208,20 +208,20 @@ def record_run_completed(
     *,
     run_id: str,
     completed_at: float,
-    rating_raw: Optional[str],
-    decision_bucket: Optional[str],
-    price_target: Optional[float],
-    horizon_days_min: Optional[int],
-    horizon_days_max: Optional[int],
-    horizon_raw: Optional[str],
+    rating_raw: str | None,
+    decision_bucket: str | None,
+    price_target: float | None,
+    horizon_days_min: int | None,
+    horizon_days_max: int | None,
+    horizon_raw: str | None,
     llm_calls: int,
     tool_calls: int,
     tokens_in: int,
     tokens_out: int,
-    state_log_path: Optional[str],
-    reports_dir: Optional[str],
-    pretty_report_dir: Optional[str],
-    state_summary: Optional[dict],
+    state_log_path: str | None,
+    reports_dir: str | None,
+    pretty_report_dir: str | None,
+    state_summary: dict | None,
     cost_usd: float = 0.0,
 ) -> None:
     row = conn.execute(
@@ -340,30 +340,30 @@ def upsert_full_run(
     ticker: str,
     trade_date: str,
     started_at: float,
-    completed_at: Optional[float],
+    completed_at: float | None,
     status: str,
-    rating_raw: Optional[str] = None,
-    decision_bucket: Optional[str] = None,
-    price_target: Optional[float] = None,
-    horizon_days_min: Optional[int] = None,
-    horizon_days_max: Optional[int] = None,
-    horizon_raw: Optional[str] = None,
-    llm_provider: Optional[str] = None,
-    deep_think_llm: Optional[str] = None,
-    quick_think_llm: Optional[str] = None,
-    analysts: Optional[list[str]] = None,
-    research_depth: Optional[int] = None,
-    output_language: Optional[str] = None,
+    rating_raw: str | None = None,
+    decision_bucket: str | None = None,
+    price_target: float | None = None,
+    horizon_days_min: int | None = None,
+    horizon_days_max: int | None = None,
+    horizon_raw: str | None = None,
+    llm_provider: str | None = None,
+    deep_think_llm: str | None = None,
+    quick_think_llm: str | None = None,
+    analysts: list[str] | None = None,
+    research_depth: int | None = None,
+    output_language: str | None = None,
     source: str = "backfill",
     llm_calls: int = 0,
     tool_calls: int = 0,
     tokens_in: int = 0,
     tokens_out: int = 0,
-    state_log_path: Optional[str] = None,
-    reports_dir: Optional[str] = None,
-    pretty_report_dir: Optional[str] = None,
-    state_summary: Optional[dict] = None,
-    job_id: Optional[str] = None,
+    state_log_path: str | None = None,
+    reports_dir: str | None = None,
+    pretty_report_dir: str | None = None,
+    state_summary: dict | None = None,
+    job_id: str | None = None,
     cost_usd: float = 0.0,
 ) -> None:
     """Single-shot upsert used by the backfill path (no started/completed split)."""
@@ -404,17 +404,17 @@ def attach_outcome(
     *,
     run_id: str,
     horizon_days: int,
-    entry_price: Optional[float],
-    exit_price: Optional[float],
-    return_pct: Optional[float],
-    benchmark_return: Optional[float],
-    sector_return: Optional[float],
-    sector_etf: Optional[str],
-    alpha_vs_market: Optional[float],
-    alpha_vs_sector: Optional[float],
+    entry_price: float | None,
+    exit_price: float | None,
+    return_pct: float | None,
+    benchmark_return: float | None,
+    sector_return: float | None,
+    sector_etf: str | None,
+    alpha_vs_market: float | None,
+    alpha_vs_sector: float | None,
     earnings_in_window: int,
     major_news_count: int,
-    was_correct: Optional[int],
+    was_correct: int | None,
 ) -> None:
     conn.execute(
         """
@@ -442,10 +442,10 @@ def attach_outcome(
 def list_runs(
     conn: sqlite3.Connection,
     *,
-    ticker: Optional[str] = None,
-    decision_bucket: Optional[str] = None,
-    from_date: Optional[str] = None,
-    to_date: Optional[str] = None,
+    ticker: str | None = None,
+    decision_bucket: str | None = None,
+    from_date: str | None = None,
+    to_date: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
@@ -480,7 +480,7 @@ def list_runs(
     return [dict(r) for r in rows]
 
 
-def get_run(conn: sqlite3.Connection, run_id: str) -> Optional[dict]:
+def get_run(conn: sqlite3.Connection, run_id: str) -> dict | None:
     row = conn.execute(
         """
         SELECT a.*,
@@ -498,7 +498,7 @@ def get_run(conn: sqlite3.Connection, run_id: str) -> Optional[dict]:
 
 def get_run_by_key(
     conn: sqlite3.Connection, ticker: str, trade_date: str
-) -> Optional[dict]:
+) -> dict | None:
     """Most recent run for a given ticker+trade_date (back-compat URL pattern)."""
     row = conn.execute(
         """
@@ -517,7 +517,7 @@ def get_run_by_key(
     return dict(row) if row else None
 
 
-def get_run_by_job_id(conn: sqlite3.Connection, job_id: str) -> Optional[dict]:
+def get_run_by_job_id(conn: sqlite3.Connection, job_id: str) -> dict | None:
     """Resolve the most recent run for an in-memory ``job_id``.
 
     The web layer keys its HTTP routes on the ``job_id`` (the per-process
@@ -547,7 +547,7 @@ def get_run_by_job_id(conn: sqlite3.Connection, job_id: str) -> Optional[dict]:
 def runs_needing_outcomes(
     conn: sqlite3.Connection,
     *,
-    today_unix: Optional[int] = None,
+    today_unix: int | None = None,
     default_horizon_days: int = 30,
     refresh: bool = False,
 ) -> list[dict]:
@@ -589,7 +589,7 @@ def runs_needing_outcomes(
 class AnalysisStore:
     """Optional stateful wrapper around an open connection."""
 
-    def __init__(self, path: Optional[Path] = None) -> None:
+    def __init__(self, path: Path | None = None) -> None:
         self._path = path or _default_db_path()
 
     @contextmanager

@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime
 import json
 from pathlib import Path
-from typing import Optional
 
 from pydantic import ValidationError
 from rich.console import Console
@@ -23,8 +22,8 @@ def _write_card_json(
     ticker: str,
     portfolio_dir: Path,
     *,
-    run_meta: Optional[dict] = None,
-) -> Optional[Path]:
+    run_meta: dict | None = None,
+) -> Path | None:
     """Project the structured PortfolioDecision into card.json next to decision.md.
 
     No-op when the PM ran in free-text fallback mode (``portfolio_decision``
@@ -58,7 +57,7 @@ def _write_card_json(
     return card_path
 
 
-def save_report_to_disk(final_state, ticker: str, save_path: Path, *, run_meta: Optional[dict] = None):
+def save_report_to_disk(final_state, ticker: str, save_path: Path, *, run_meta: dict | None = None):
     """Save complete analysis report to disk with organized subfolders."""
     save_path.mkdir(parents=True, exist_ok=True)
     sections = []

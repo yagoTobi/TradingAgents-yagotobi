@@ -51,7 +51,7 @@ def test_open_db_creates_all_tables_and_sets_schema_version(db_path: Path):
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        assert EXPECTED_TABLES <= tables
+        assert tables >= EXPECTED_TABLES
 
 
 @pytest.mark.unit
@@ -96,11 +96,10 @@ def test_open_db_idempotent_second_open_keeps_version(db_path: Path):
 
 @pytest.mark.unit
 def test_transcript_status_check_constraint_rejects_bad_value(db_path: Path):
-    with news_store.open_db(db_path) as conn:
-        with pytest.raises(sqlite3.IntegrityError):
-            conn.execute(
-                "INSERT INTO videos (video_id, transcript_status) VALUES ('v1', 'not_a_status')"
-            )
+    with news_store.open_db(db_path) as conn, pytest.raises(sqlite3.IntegrityError):
+        conn.execute(
+            "INSERT INTO videos (video_id, transcript_status) VALUES ('v1', 'not_a_status')"
+        )
 
 
 # ---------- report_tickers: two opposite stances for ONE video ----------
@@ -142,9 +141,8 @@ def test_report_ticker_upsert_updates_same_video_ticker_in_place(db_path: Path):
 @pytest.mark.unit
 def test_report_ticker_requires_existing_video_fk(db_path: Path):
     """foreign_keys pragma is ON → a dangling video_id is rejected."""
-    with news_store.open_db(db_path) as conn:
-        with pytest.raises(sqlite3.IntegrityError):
-            news_store.upsert_report_ticker(conn, video_id="ghost", ticker="AAPL", stance="bullish")
+    with news_store.open_db(db_path) as conn, pytest.raises(sqlite3.IntegrityError):
+        news_store.upsert_report_ticker(conn, video_id="ghost", ticker="AAPL", stance="bullish")
 
 
 # ---------- dataroma dedup on (kind, investor_code, as_of) ----------

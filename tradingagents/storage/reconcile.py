@@ -20,11 +20,10 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from typing import Iterable
+from collections.abc import Iterable
 
 from tradingagents.dataflows.ibkr.models import AssetClass, Position
 from tradingagents.storage import ledger_store
-
 
 # Position quantity tolerance — float rounding noise on equities is well below
 # this. Forex/cash positions can carry sub-cent residuals from rate conversions

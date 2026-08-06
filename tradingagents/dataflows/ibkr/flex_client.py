@@ -18,11 +18,9 @@ import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 from xml.etree import ElementTree as ET
 
 import requests
-
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +118,7 @@ def fetch_xml(
     poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
     max_poll_attempts: int = DEFAULT_MAX_POLL_ATTEMPTS,
     version: str = DEFAULT_VERSION,
-    xml_dir: Optional[Path] = None,
+    xml_dir: Path | None = None,
 ) -> FlexFetchResult:
     """End-to-end Flex pull: SendRequest -> poll GetStatement -> persist XML.
 
@@ -133,8 +131,8 @@ def fetch_xml(
     started_at = time.time()
     reference_code = _send_request(token, query_id, version=version)
 
-    last_err: Optional[Exception] = None
-    xml_bytes: Optional[bytes] = None
+    last_err: Exception | None = None
+    xml_bytes: bytes | None = None
     for attempt in range(1, max_poll_attempts + 1):
         try:
             xml_bytes = _get_statement(token, reference_code, version=version)

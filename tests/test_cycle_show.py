@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-
 runner = CliRunner()
 
 
@@ -144,6 +143,7 @@ def _patch_db(monkeypatch, db_path: Path) -> None:
 def _patch_prices(monkeypatch, price: float = 175.0) -> None:
     """Stub yfinance — Wave 1 already imports load_ohlcv at module top."""
     import pandas as pd
+
     from tradingagents.cycle import prices as prices_mod
 
     monkeypatch.setattr(
@@ -248,8 +248,8 @@ def test_json_output_schema(db_path, monkeypatch):
 
 @pytest.mark.unit
 def test_exit_2_on_missing_db(tmp_path, monkeypatch):
-    from tradingagents.cycle.show import cycle_app
     from tradingagents.cycle import show as show_mod
+    from tradingagents.cycle.show import cycle_app
 
     nonexistent = tmp_path / "absent" / "ledger.db"
     monkeypatch.setattr(show_mod, "_default_db_path", lambda: nonexistent)

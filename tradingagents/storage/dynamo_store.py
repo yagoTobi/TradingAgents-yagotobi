@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable
 from decimal import Decimal
-from typing import Any, Iterable, Optional
+from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
@@ -33,7 +34,7 @@ def _to_dynamo(value: Any) -> Any:
     return value
 
 
-def _from_dynamo(item: Optional[dict]) -> Optional[dict]:
+def _from_dynamo(item: dict | None) -> dict | None:
     """Coerce Decimal → int/float for JSON serialization downstream."""
     if item is None:
         return None
@@ -56,7 +57,7 @@ def _from_dynamo(item: Optional[dict]) -> Optional[dict]:
 class DynamoAnalysisStore:
     """boto3-backed implementation. Table name from ``TRADINGAGENTS_DDB_TABLE``."""
 
-    def __init__(self, table_name: Optional[str] = None) -> None:
+    def __init__(self, table_name: str | None = None) -> None:
         name = table_name or os.environ.get("TRADINGAGENTS_DDB_TABLE")
         if not name:
             raise RuntimeError(
@@ -73,14 +74,14 @@ class DynamoAnalysisStore:
         ticker: str,
         trade_date: str,
         started_at: float,
-        job_id: Optional[str] = None,
+        job_id: str | None = None,
         source: str = "web",
-        llm_provider: Optional[str] = None,
-        deep_think_llm: Optional[str] = None,
-        quick_think_llm: Optional[str] = None,
-        analysts: Optional[list[str]] = None,
-        research_depth: Optional[int] = None,
-        output_language: Optional[str] = None,
+        llm_provider: str | None = None,
+        deep_think_llm: str | None = None,
+        quick_think_llm: str | None = None,
+        analysts: list[str] | None = None,
+        research_depth: int | None = None,
+        output_language: str | None = None,
     ) -> None:
         item = _to_dynamo({
             "run_id": run_id,
@@ -104,21 +105,21 @@ class DynamoAnalysisStore:
         *,
         run_id: str,
         completed_at: float,
-        rating_raw: Optional[str],
-        decision_bucket: Optional[str],
-        price_target: Optional[float],
-        horizon_days_min: Optional[int],
-        horizon_days_max: Optional[int],
-        horizon_raw: Optional[str],
+        rating_raw: str | None,
+        decision_bucket: str | None,
+        price_target: float | None,
+        horizon_days_min: int | None,
+        horizon_days_max: int | None,
+        horizon_raw: str | None,
         llm_calls: int,
         tool_calls: int,
         tokens_in: int,
         tokens_out: int,
         cost_usd: float,
-        state_log_path: Optional[str],
-        reports_dir: Optional[str],
-        pretty_report_dir: Optional[str],
-        state_summary: Optional[dict],
+        state_log_path: str | None,
+        reports_dir: str | None,
+        pretty_report_dir: str | None,
+        state_summary: dict | None,
     ) -> None:
         existing = self._table.get_item(Key={"run_id": run_id}).get("Item") or {}
         started_at = existing.get("started_at")
@@ -213,14 +214,14 @@ class DynamoAnalysisStore:
 
     # ---------- reads ----------
 
-    def get_run(self, run_id: str) -> Optional[dict]:
+    def get_run(self, run_id: str) -> dict | None:
         try:
             resp = self._table.get_item(Key={"run_id": run_id})
         except ClientError:
             return None
         return _from_dynamo(resp.get("Item"))
 
-    def get_run_by_key(self, ticker: str, trade_date: str) -> Optional[dict]:
+    def get_run_by_key(self, ticker: str, trade_date: str) -> dict | None:
         # Most-recent run for ticker+trade_date — query gsi-ticker-started
         # filtered by trade_date, ordered desc.
         resp = self._table.query(
@@ -233,7 +234,7 @@ class DynamoAnalysisStore:
         items = resp.get("Items") or []
         return _from_dynamo(items[0]) if items else None
 
-    def get_run_by_job_id(self, job_id: str) -> Optional[dict]:
+    def get_run_by_job_id(self, job_id: str) -> dict | None:
         # No GSI on job_id; a filtered scan is fine on this rare fallback path
         # (backend restart / cross-replica miss), mirroring reconcile_orphaned_runs.
         items: list[dict] = []
@@ -253,10 +254,10 @@ class DynamoAnalysisStore:
     def list_runs(
         self,
         *,
-        ticker: Optional[str] = None,
-        decision_bucket: Optional[str] = None,
-        from_date: Optional[str] = None,
-        to_date: Optional[str] = None,
+        ticker: str | None = None,
+        decision_bucket: str | None = None,
+        from_date: str | None = None,
+        to_date: str | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict]:

@@ -1,7 +1,8 @@
 import logging
 import os
-import requests
 from datetime import datetime, timedelta, timezone
+
+import requests
 
 logger = logging.getLogger(__name__)
 

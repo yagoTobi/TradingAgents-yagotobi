@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
 
 
 class AssetClass(str, Enum):
@@ -23,7 +22,7 @@ class AssetClass(str, Enum):
     OTHER = "OTHER"
 
     @classmethod
-    def from_ibkr(cls, raw: Optional[str]) -> "AssetClass":
+    def from_ibkr(cls, raw: str | None) -> AssetClass:
         if not raw:
             return cls.OTHER
         m = {
@@ -50,7 +49,7 @@ class BuySell(str, Enum):
     SELL = "SELL"
 
     @classmethod
-    def from_signed_qty(cls, qty: float) -> "BuySell":
+    def from_signed_qty(cls, qty: float) -> BuySell:
         return cls.BUY if qty >= 0 else cls.SELL
 
 
@@ -103,17 +102,17 @@ class TradeRow:
     source_run_id: str
     ingested_at: float
     # Optional / nullable
-    ib_order_id: Optional[str] = None
-    isin: Optional[str] = None
-    listing_exchange: Optional[str] = None
-    executing_exchange: Optional[str] = None
+    ib_order_id: str | None = None
+    isin: str | None = None
+    listing_exchange: str | None = None
+    executing_exchange: str | None = None
     taxes: float = 0.0
     other_fees: float = 0.0
-    settle_dt: Optional[str] = None
-    order_dt: Optional[str] = None
-    open_close: Optional[OpenClose] = None
-    lot_id: Optional[str] = None
-    notes: Optional[str] = None
+    settle_dt: str | None = None
+    order_dt: str | None = None
+    open_close: OpenClose | None = None
+    lot_id: str | None = None
+    notes: str | None = None
 
 
 @dataclass
@@ -128,14 +127,14 @@ class CorporateAction:
     source: str
     source_run_id: str
     ingested_at: float
-    isin: Optional[str] = None
-    pay_date: Optional[str] = None
-    ratio: Optional[float] = None
-    cash_per_share: Optional[float] = None
-    currency: Optional[str] = None
-    quantity_delta: Optional[float] = None
-    cash_delta: Optional[float] = None
-    fx_rate_to_base: Optional[float] = None
+    isin: str | None = None
+    pay_date: str | None = None
+    ratio: float | None = None
+    cash_per_share: float | None = None
+    currency: str | None = None
+    quantity_delta: float | None = None
+    cash_delta: float | None = None
+    fx_rate_to_base: float | None = None
 
 
 @dataclass
@@ -150,8 +149,8 @@ class CashFlow:
     source: str
     source_run_id: str
     ingested_at: float
-    description: Optional[str] = None
-    fx_rate_to_base: Optional[float] = None
+    description: str | None = None
+    fx_rate_to_base: float | None = None
 
 
 @dataclass
@@ -172,12 +171,12 @@ class Position:
     asset_class: AssetClass
     currency: str
     quantity: float
-    cost_price: Optional[float] = None
-    cost_basis: Optional[float] = None
-    close_price: Optional[float] = None
-    market_value: Optional[float] = None
-    unrealized_pnl: Optional[float] = None
-    report_date: Optional[str] = None
+    cost_price: float | None = None
+    cost_basis: float | None = None
+    close_price: float | None = None
+    market_value: float | None = None
+    unrealized_pnl: float | None = None
+    report_date: str | None = None
 
 
 @dataclass
@@ -211,7 +210,7 @@ class CashReportEntry:
     source: str
     source_run_id: str
     ingested_at: float
-    level_of_detail: Optional[str] = None
+    level_of_detail: str | None = None
 
 
 @dataclass
@@ -224,11 +223,11 @@ class InstrumentInfo:
     """
     symbol: str
     asset_class: AssetClass
-    description: Optional[str] = None
-    con_id: Optional[int] = None
-    isin: Optional[str] = None
-    listing_exchange: Optional[str] = None
-    multiplier: Optional[float] = None
+    description: str | None = None
+    con_id: int | None = None
+    isin: str | None = None
+    listing_exchange: str | None = None
+    multiplier: float | None = None
 
 
 @dataclass
@@ -240,8 +239,8 @@ class FlexPullResult:
     run_id: str
     query_id: int
     pulled_at: float
-    period_from: Optional[str]
-    period_to: Optional[str]
+    period_from: str | None
+    period_to: str | None
     xml_path: str
     xml_sha256: str
     trades: list[TradeRow] = field(default_factory=list)
@@ -252,4 +251,4 @@ class FlexPullResult:
     instruments: list[InstrumentInfo] = field(default_factory=list)
     cash_reports: list[CashReportEntry] = field(default_factory=list)
     status: str = "ok"
-    error_message: Optional[str] = None
+    error_message: str | None = None

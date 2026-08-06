@@ -19,7 +19,6 @@ import os
 import threading
 import time
 import uuid
-from typing import Optional
 
 from tradingagents.default_config import DEFAULT_CONFIG
 
@@ -64,7 +63,7 @@ def is_refresh_available() -> tuple[bool, str]:
 
 
 def has_recent_successful_pull(
-    interval_seconds: float, *, now: Optional[float] = None
+    interval_seconds: float, *, now: float | None = None
 ) -> bool:
     """True if the newest ``status='ok'`` row in ``flex_pulls`` is within the window.
 
@@ -101,9 +100,9 @@ class RefreshJob:
     def __init__(self, job_id: str):
         self.job_id = job_id
         self.status = "queued"
-        self.error: Optional[str] = None
+        self.error: str | None = None
         self.created_at = time.time()
-        self.completed_at: Optional[float] = None
+        self.completed_at: float | None = None
 
 
 class RefreshJobStore:
@@ -117,7 +116,7 @@ class RefreshJobStore:
         self._jobs[job.job_id] = job
         return job
 
-    def get(self, job_id: str) -> Optional[RefreshJob]:
+    def get(self, job_id: str) -> RefreshJob | None:
         return self._jobs.get(job_id)
 
     def set_running(self, job_id: str) -> None:
@@ -156,8 +155,8 @@ refresh_job_store = RefreshJobStore()
 def run_portfolio_refresh_worker(
     job_id: str,
     store: RefreshJobStore,
-    account_id: Optional[str],
-    as_of: Optional[str],
+    account_id: str | None,
+    as_of: str | None,
     *,
     on_conflict: str = "wait",
 ) -> None:
@@ -181,8 +180,8 @@ def run_portfolio_refresh_worker(
 def _run_refresh_chain(
     job_id: str,
     store: RefreshJobStore,
-    account_id: Optional[str],
-    as_of: Optional[str],
+    account_id: str | None,
+    as_of: str | None,
 ) -> None:
     """Runs on a thread. Executes pull -> snapshot -> reconcile.
 
@@ -190,10 +189,12 @@ def _run_refresh_chain(
     ``main(argv)`` call that logs through its own logger. The token value is
     never logged or surfaced -- only step return codes and token-free messages.
     """
-    from tradingagents.storage import ledger_pull as _pull_mod
-    from tradingagents.storage import ledger_snapshot as _snap_mod
-    from tradingagents.storage import ledger_reconcile as _rec_mod
-    from tradingagents.storage import ledger_store
+    from tradingagents.storage import (
+        ledger_pull as _pull_mod,
+        ledger_reconcile as _rec_mod,
+        ledger_snapshot as _snap_mod,
+        ledger_store,
+    )
 
     store.set_running(job_id)
     try:
@@ -250,7 +251,7 @@ def _run_refresh_chain(
         except ValueError:
             daily_qid = None
 
-        run_id: Optional[str] = None
+        run_id: str | None = None
         try:
             with ledger_store.open_db() as conn:
                 q = "SELECT run_id FROM flex_pulls WHERE status = 'ok'"

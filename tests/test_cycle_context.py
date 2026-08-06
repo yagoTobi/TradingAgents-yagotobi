@@ -6,9 +6,9 @@ in lock-step with the production code.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import fields, is_dataclass
 from pathlib import Path
-import time
 
 import pandas as pd
 import pytest
@@ -20,7 +20,6 @@ from tradingagents.dataflows.ibkr.models import (
     TradeRow,
 )
 from tradingagents.storage import ledger_store
-
 
 # ---------- shared helpers ----------
 

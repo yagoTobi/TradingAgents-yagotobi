@@ -27,7 +27,8 @@ import threading
 import time
 import traceback
 import uuid
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 # Mirror of useAnalysisState.ts buildInitialTeams()/TEAM_ORDER/SECTION_TITLES.
 # Kept local (not imported from sse_handler) so this module owns its own copy
@@ -99,7 +100,7 @@ class ProgressSnapshotter:
         analysts: list[str],
         ticker: str,
         analysis_date: str,
-        job_id: Optional[str],
+        job_id: str | None,
         *,
         interval: float = DEFAULT_INTERVAL_SECONDS,
         time_fn: Callable[[], float] = time.time,
@@ -107,7 +108,7 @@ class ProgressSnapshotter:
         self._interval = float(interval)
         self._time_fn = time_fn
         self._lock = threading.Lock()
-        self._last_write_at: Optional[float] = None
+        self._last_write_at: float | None = None
 
         teams = _build_initial_teams(list(analysts))
         agents_total = sum(len(t["agents"]) for t in teams)

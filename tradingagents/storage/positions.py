@@ -21,11 +21,9 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import time
-from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date as date_cls, datetime
-from typing import Iterable, Optional
 
 from tradingagents.storage import ledger_store
 
@@ -38,7 +36,7 @@ class _Lot:
     fx_rate_to_base: float
     commission_native: float  # commission attributed to the lot, prorated
     trade_dt: str
-    lot_id: Optional[str] = None
+    lot_id: str | None = None
 
     def cost_native(self) -> float:
         return self.qty_remaining * self.price_native + self.commission_native
@@ -53,21 +51,21 @@ class _PositionState:
     symbol: str
     asset_class: str
     currency: str
-    listing_exchange: Optional[str] = None
-    isin: Optional[str] = None
+    listing_exchange: str | None = None
+    isin: str | None = None
     lots: list[_Lot] = field(default_factory=list)
     realized_pnl_base: float = 0.0
     realized_pnl_ytd_base: float = 0.0
     last_trade_dt: str = ""
 
     def total_quantity(self) -> float:
-        return sum(l.qty_remaining for l in self.lots)
+        return sum(l.qty_remaining for l in self.lots)  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
     def total_cost_basis_base(self) -> float:
-        return sum(l.cost_base() for l in self.lots)
+        return sum(l.cost_base() for l in self.lots)  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
     def total_cost_basis_native(self) -> float:
-        return sum(l.cost_native() for l in self.lots)
+        return sum(l.cost_native() for l in self.lots)  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
     def avg_cost_native(self) -> float:
         qty = self.total_quantity()
@@ -92,7 +90,7 @@ class _PositionState:
                     "trade_dt": l.trade_dt,
                     "lot_id": l.lot_id,
                 }
-                for l in self.lots
+                for l in self.lots  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             ]
         )
 
@@ -116,7 +114,7 @@ def _consume_fifo(state: _PositionState, sell_qty: float, sell_price: float, sel
         lot = state.lots[0]
         take = min(lot.qty_remaining, qty_to_close)
         # Prorate this lot's commission to the take fraction
-        if lot.qty_remaining > 0:
+        if lot.qty_remaining > 0:  # noqa: SIM108  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             take_frac = take / lot.qty_remaining
         else:
             take_frac = 0.0
@@ -224,7 +222,7 @@ def build_snapshot(
     rows = ledger_store.list_trades(conn, account_id=account_id, to_date=as_of_date + " 23:59:59")
     states = replay_ledger(rows, as_of_date=as_of_date)
     payload = []
-    for (acc, con_id), s in states.items():
+    for (acc, con_id), s in states.items():  # noqa: B007  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         if abs(s.total_quantity()) < 1e-9:
             continue
         payload.append(

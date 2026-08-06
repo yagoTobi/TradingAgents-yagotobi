@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
 
 from tradingagents.storage import ledger_store
 
@@ -49,12 +48,12 @@ def _valid_key(instrument_key: str) -> bool:
         return False
     if not _KEY_RE.match(instrument_key):
         return False
-    if re.match(r"^\.+$", instrument_key):
+    if re.match(r"^\.+$", instrument_key):  # noqa: SIM103  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         return False
     return True
 
 
-def _parse_key(instrument_key: str) -> tuple[Optional[str], Optional[str]]:
+def _parse_key(instrument_key: str) -> tuple[str | None, str | None]:
     """Return ``(isin, symbol)`` — exactly one is non-None."""
     if instrument_key.startswith("SYM:"):
         return None, instrument_key[4:]
@@ -64,9 +63,9 @@ def _parse_key(instrument_key: str) -> tuple[Optional[str], Optional[str]]:
 def _fetch_trades(
     conn,
     *,
-    isin: Optional[str],
-    symbol: Optional[str],
-    account_id: Optional[str],
+    isin: str | None,
+    symbol: str | None,
+    account_id: str | None,
 ) -> list[dict]:
     where: list[str] = []
     params: list = []
@@ -89,9 +88,9 @@ def _fetch_trades(
 def _fetch_corporate_actions(
     conn,
     *,
-    isin: Optional[str],
-    symbol: Optional[str],
-    account_id: Optional[str],
+    isin: str | None,
+    symbol: str | None,
+    account_id: str | None,
 ) -> list[dict]:
     where: list[str] = []
     params: list = []
@@ -122,7 +121,7 @@ def empty_instrument_transactions(instrument_key: str) -> dict:
 
 def fetch_instrument_transactions(
     instrument_key: str,
-    account_id: Optional[str] = None,
+    account_id: str | None = None,
 ) -> dict:
     """Return trades + corporate actions for one instrument.
 

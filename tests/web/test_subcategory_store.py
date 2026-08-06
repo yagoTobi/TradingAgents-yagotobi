@@ -135,9 +135,8 @@ def test_delete_subcategory_reassigns_holdings(tmp_path):
 
 
 def test_delete_unassigned_raises(tmp_path):
-    with open_db(tmp_path / "ledger.db") as conn:
-        with pytest.raises(ValueError):
-            delete_subcategory(conn, get_unassigned_id(conn))
+    with open_db(tmp_path / "ledger.db") as conn, pytest.raises(ValueError):
+        delete_subcategory(conn, get_unassigned_id(conn))
 
 
 def test_set_instrument_subcategory_upsert(tmp_path):

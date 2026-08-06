@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.align import Align
@@ -58,7 +57,7 @@ def _question_box(title, prompt, default=None):
 
 
 def get_user_selections(
-    preset_ticker: Optional[str] = None,
+    preset_ticker: str | None = None,
     use_defaults: bool = False,
 ):
     """Drive all interactive prompts and return the selection dict.

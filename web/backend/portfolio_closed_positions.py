@@ -9,7 +9,6 @@ the ledger (append-only).
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from tradingagents.storage import ledger_store
 
@@ -28,7 +27,7 @@ def empty_closed_positions_payload() -> dict:
     return dict(_EMPTY)
 
 
-def build_closed_positions_payload(account_id: Optional[str]) -> dict:
+def build_closed_positions_payload(account_id: str | None) -> dict:
     """Reconstruct closed positions for *account_id* and return the API payload.
 
     Returns an empty payload (never raises) when *account_id* is ``None``, the
@@ -84,7 +83,7 @@ def build_closed_positions_payload(account_id: Optional[str]) -> dict:
     for cp in result.closed_positions:
         instrument_key = ledger_store.make_instrument_key(cp.isin, cp.symbol)
         mapping = subcat_map.get(instrument_key)
-        subcat: Optional[dict] = None
+        subcat: dict | None = None
         if mapping:
             bucket = buckets.get(mapping["subcategory_id"])
             if bucket:

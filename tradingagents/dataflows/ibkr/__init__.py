@@ -8,15 +8,15 @@ historical periods that predate the Flex token. See ``docs/ROADMAP.md`` (M1) and
 from tradingagents.dataflows.ibkr.models import (
     AssetClass,
     BuySell,
-    CorporateAction,
-    CorporateActionType,
     CashFlow,
     CashFlowType,
+    CorporateAction,
+    CorporateActionType,
+    FxRate,
     InstrumentInfo,
     OpenClose,
     Position,
     TradeRow,
-    FxRate,
 )
 
 __all__ = [

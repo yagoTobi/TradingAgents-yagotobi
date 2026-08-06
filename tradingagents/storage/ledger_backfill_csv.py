@@ -19,15 +19,13 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from tradingagents.dataflows.ibkr import activity_csv_parser
-from tradingagents.storage import ledger_store
-
+from tradingagents.dataflows.ibkr import activity_csv_parser  # noqa: E402, I001  # load_dotenv() must run first
+from tradingagents.storage import ledger_store  # noqa: E402  # load_dotenv() must run first
 
 logger = logging.getLogger(__name__)
 
@@ -37,11 +35,11 @@ def _iter_csv_files(p: Path):
         if p.suffix.lower() == ".csv":
             yield p
         return
-    for child in sorted(p.glob("**/*.csv")):
+    for child in sorted(p.glob("**/*.csv")):  # noqa: UP028  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         yield child
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Bootstrap ledger.db from IBKR Activity Statement CSVs")
     parser.add_argument("--path", required=True, help="CSV file or directory of CSVs")
     parser.add_argument("--db", default=None, help="Override ledger DB path")

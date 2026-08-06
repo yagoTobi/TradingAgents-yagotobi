@@ -31,7 +31,6 @@ from tradingagents.dataflows.ibkr.models import (
 )
 from tradingagents.storage import ledger_store
 
-
 # ---------- helpers ----------
 
 
@@ -171,7 +170,7 @@ def test_included_and_excluded_sets_partition_the_enum():
     """Every CashFlowType is classified exactly once — guards future enum additions."""
     all_types = {t.value for t in CashFlowType}
     assert INCLUDED_CASH_FLOW_TYPES.isdisjoint(EXCLUDED_CASH_FLOW_TYPES)
-    assert INCLUDED_CASH_FLOW_TYPES | EXCLUDED_CASH_FLOW_TYPES == all_types
+    assert all_types == INCLUDED_CASH_FLOW_TYPES | EXCLUDED_CASH_FLOW_TYPES
 
 
 # ---------- pure aggregation: null-FX policy ----------

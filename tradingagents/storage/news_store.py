@@ -33,10 +33,10 @@ import json
 import os
 import sqlite3
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Optional
-
+from typing import Any
 
 SCHEMA_VERSION = 1
 
@@ -160,7 +160,7 @@ def _now_iso() -> str:
 
 
 @contextmanager
-def open_db(path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
+def open_db(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """Open a connection with sane pragmas; init schema on first use."""
     path = path or _default_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,7 +184,7 @@ def _init_schema(conn: sqlite3.Connection) -> None:
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
-def _as_bool_int(value: Optional[bool]) -> Optional[int]:
+def _as_bool_int(value: bool | None) -> int | None:
     """Store Python bools as 0/1 ints; pass None through untouched."""
     return None if value is None else int(bool(value))
 
@@ -196,19 +196,19 @@ def upsert_video(
     conn: sqlite3.Connection,
     *,
     video_id: str,
-    channel_id: Optional[str] = None,
-    channel_name: Optional[str] = None,
-    lang: Optional[str] = None,
-    title: Optional[str] = None,
-    published_at: Optional[str] = None,
-    url: Optional[str] = None,
-    transcript: Optional[str] = None,
-    transcript_type: Optional[str] = None,
+    channel_id: str | None = None,
+    channel_name: str | None = None,
+    lang: str | None = None,
+    title: str | None = None,
+    published_at: str | None = None,
+    url: str | None = None,
+    transcript: str | None = None,
+    transcript_type: str | None = None,
     transcript_status: str = "pending",
     attempt_count: int = 0,
-    next_retry_at: Optional[str] = None,
-    last_error: Optional[str] = None,
-    fetched_at: Optional[str] = None,
+    next_retry_at: str | None = None,
+    last_error: str | None = None,
+    fetched_at: str | None = None,
 ) -> None:
     """Insert or fully replace a video row (idempotent on ``video_id`` PK)."""
     conn.execute(
@@ -241,7 +241,7 @@ def upsert_video(
     )
 
 
-def get_video(conn: sqlite3.Connection, video_id: str) -> Optional[dict]:
+def get_video(conn: sqlite3.Connection, video_id: str) -> dict | None:
     row = conn.execute("SELECT * FROM videos WHERE video_id = ?", (video_id,)).fetchone()
     return dict(row) if row else None
 
@@ -249,8 +249,8 @@ def get_video(conn: sqlite3.Connection, video_id: str) -> Optional[dict]:
 def list_videos(
     conn: sqlite3.Connection,
     *,
-    channel_id: Optional[str] = None,
-    transcript_status: Optional[str] = None,
+    channel_id: str | None = None,
+    transcript_status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict]:
@@ -277,14 +277,14 @@ def upsert_video_report(
     conn: sqlite3.Connection,
     *,
     video_id: str,
-    summary: Optional[str] = None,
-    bullets: Optional[list] = None,
-    overall_stance: Optional[str] = None,
-    summary_model: Optional[str] = None,
-    summary_provider: Optional[str] = None,
-    summary_cost_usd: Optional[float] = None,
-    cost_estimated: Optional[bool] = None,
-    summarized_at: Optional[str] = None,
+    summary: str | None = None,
+    bullets: list | None = None,
+    overall_stance: str | None = None,
+    summary_model: str | None = None,
+    summary_provider: str | None = None,
+    summary_cost_usd: float | None = None,
+    cost_estimated: bool | None = None,
+    summarized_at: str | None = None,
 ) -> None:
     """Insert or replace the LLM summary for a video (idempotent on ``video_id``).
 
@@ -315,7 +315,7 @@ def upsert_video_report(
     )
 
 
-def get_video_report(conn: sqlite3.Connection, video_id: str) -> Optional[dict]:
+def get_video_report(conn: sqlite3.Connection, video_id: str) -> dict | None:
     row = conn.execute(
         "SELECT * FROM video_reports WHERE video_id = ?", (video_id,)
     ).fetchone()
@@ -330,10 +330,10 @@ def upsert_report_ticker(
     *,
     video_id: str,
     ticker: str,
-    ticker_unverified: Optional[bool] = None,
-    stance: Optional[str] = None,
-    held: Optional[bool] = None,
-    matched_symbol: Optional[str] = None,
+    ticker_unverified: bool | None = None,
+    stance: str | None = None,
+    held: bool | None = None,
+    matched_symbol: str | None = None,
     cross_ref_status: str = "ok",
 ) -> None:
     """Insert or update one per-ticker stance row for a video.
@@ -377,9 +377,9 @@ def upsert_analyst_view(
     conn: sqlite3.Connection,
     *,
     channel_id: str,
-    rolling_summary: Optional[str] = None,
-    window_n: Optional[int] = None,
-    updated_at: Optional[str] = None,
+    rolling_summary: str | None = None,
+    window_n: int | None = None,
+    updated_at: str | None = None,
 ) -> None:
     """Insert or replace the rolling summary for a channel (idempotent on PK)."""
     conn.execute(
@@ -395,7 +395,7 @@ def upsert_analyst_view(
     )
 
 
-def get_analyst_view(conn: sqlite3.Connection, channel_id: str) -> Optional[dict]:
+def get_analyst_view(conn: sqlite3.Connection, channel_id: str) -> dict | None:
     row = conn.execute(
         "SELECT * FROM analyst_views WHERE channel_id = ?", (channel_id,)
     ).fetchone()
@@ -411,9 +411,9 @@ def upsert_dataroma_snapshot(
     kind: str,
     as_of: str,
     investor_code: str = AGG_INVESTOR_CODE,
-    derived_summary: Optional[str] = None,
-    source_url: Optional[str] = None,
-    last_checked_at: Optional[str] = None,
+    derived_summary: str | None = None,
+    source_url: str | None = None,
+    last_checked_at: str | None = None,
 ) -> None:
     """Upsert a derived Dataroma snapshot, deduped on ``(kind, investor_code, as_of)``.
 
@@ -443,8 +443,8 @@ def upsert_dataroma_snapshot(
 def list_dataroma_snapshots(
     conn: sqlite3.Connection,
     *,
-    kind: Optional[str] = None,
-    investor_code: Optional[str] = None,
+    kind: str | None = None,
+    investor_code: str | None = None,
 ) -> list[dict]:
     where: list[str] = []
     params: list[Any] = []
@@ -514,7 +514,7 @@ def claim_refresh_job(conn: sqlite3.Connection, job_id: str) -> bool:
     return cur.rowcount == 1
 
 
-def get_refresh_job(conn: sqlite3.Connection, job_id: str) -> Optional[dict]:
+def get_refresh_job(conn: sqlite3.Connection, job_id: str) -> dict | None:
     """Poll a refresh job by id; return its row as a dict, or ``None``."""
     row = conn.execute(
         "SELECT * FROM digest_refresh_jobs WHERE job_id = ?", (job_id,)
@@ -526,10 +526,10 @@ def update_refresh_job(
     conn: sqlite3.Connection,
     job_id: str,
     *,
-    status: Optional[str] = None,
-    counts: Optional[dict] = None,
-    errors: Optional[dict] = None,
-    ended_at: Optional[str] = None,
+    status: str | None = None,
+    counts: dict | None = None,
+    errors: dict | None = None,
+    ended_at: str | None = None,
 ) -> None:
     """Partial update of a refresh job's status / counts / errors / ended_at.
 

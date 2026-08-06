@@ -20,7 +20,6 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Optional
 
 from tradingagents.storage.analysis_store import (
     make_run_id,
@@ -77,7 +76,7 @@ def _payload_to_row(
         "top_risks": None,
     }
 
-    return dict(
+    return dict(  # noqa: C408  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         run_id=make_run_id(ticker, trade_date, started_at),
         ticker=ticker.upper(),
         trade_date=trade_date,
@@ -123,7 +122,7 @@ def main() -> int:
         print(f"results dir not found: {root}", file=sys.stderr)
         return 1
 
-    selected: Optional[set[str]] = (
+    selected: set[str] | None = (
         {t.upper() for t in args.tickers} if args.tickers else None
     )
 

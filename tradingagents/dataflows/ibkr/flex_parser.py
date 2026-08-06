@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Iterable, Iterator, Optional
 from xml.etree import ElementTree as ET
 
 from tradingagents.dataflows.ibkr.models import (
@@ -43,14 +42,13 @@ from tradingagents.dataflows.ibkr.models import (
     TradeRow,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
 # ---------- low-level helpers ----------
 
 
-def _get(elem: ET.Element, attr: str) -> Optional[str]:
+def _get(elem: ET.Element, attr: str) -> str | None:
     v = elem.get(attr)
     if v is None:
         return None
@@ -60,7 +58,7 @@ def _get(elem: ET.Element, attr: str) -> Optional[str]:
     return v
 
 
-def _get_float(elem: ET.Element, attr: str) -> Optional[float]:
+def _get_float(elem: ET.Element, attr: str) -> float | None:
     raw = _get(elem, attr)
     if raw is None:
         return None
@@ -70,7 +68,7 @@ def _get_float(elem: ET.Element, attr: str) -> Optional[float]:
         return None
 
 
-def _get_int(elem: ET.Element, attr: str) -> Optional[int]:
+def _get_int(elem: ET.Element, attr: str) -> int | None:
     raw = _get(elem, attr)
     if raw is None:
         return None
@@ -83,7 +81,7 @@ def _get_int(elem: ET.Element, attr: str) -> Optional[int]:
             return None
 
 
-def _parse_dt(elem: ET.Element, *attrs: str) -> Optional[str]:
+def _parse_dt(elem: ET.Element, *attrs: str) -> str | None:
     """Pick first present attr, normalize to ISO 8601 best-effort.
 
     IBKR may emit ``yyyyMMdd;HHmmss`` or ``yyyy-MM-dd;HH:mm:ss`` depending on
@@ -132,7 +130,7 @@ def _trade_confirm_to_row(
     source: str,
     source_run_id: str,
     ingested_at: float,
-) -> Optional[TradeRow]:
+) -> TradeRow | None:
     try:
         account_id = _get(elem, "accountId") or ""
         ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or ""
@@ -204,7 +202,7 @@ def _trade_to_row(
     source: str,
     source_run_id: str,
     ingested_at: float,
-) -> Optional[TradeRow]:
+) -> TradeRow | None:
     try:
         account_id = _get(elem, "accountId") or ""
         ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or _get(elem, "transactionID") or ""
@@ -260,7 +258,7 @@ def _trade_to_row(
         return None
 
 
-def _open_position_to_model(elem: ET.Element) -> Optional[Position]:
+def _open_position_to_model(elem: ET.Element) -> Position | None:
     try:
         account_id = _get(elem, "accountId") or ""
         con_id = _get_int(elem, "conid")
@@ -291,7 +289,7 @@ def _open_position_to_model(elem: ET.Element) -> Optional[Position]:
         return None
 
 
-def _classify_cash_flow(t: Optional[str], description: Optional[str]) -> CashFlowType:
+def _classify_cash_flow(t: str | None, description: str | None) -> CashFlowType:
     desc = (description or "").lower()
     raw = (t or "").lower()
     if "deposit" in raw or "deposit" in desc:
@@ -317,7 +315,7 @@ def _cash_tx_to_flow(
     source: str,
     source_run_id: str,
     ingested_at: float,
-) -> Optional[CashFlow]:
+) -> CashFlow | None:
     try:
         account_id = _get(elem, "accountId") or ""
         amount = _get_float(elem, "amount")
@@ -355,7 +353,7 @@ def _cash_report_to_model(
     source: str,
     source_run_id: str,
     ingested_at: float,
-) -> Optional[CashReportEntry]:
+) -> CashReportEntry | None:
     """Parse one ``<CashReportCurrency>`` into a :class:`CashReportEntry`.
 
     Extracts ``endingCash`` specifically — the point-in-time ending balance,
@@ -388,7 +386,7 @@ def _cash_report_to_model(
         return None
 
 
-def _classify_corp_action(t: Optional[str], description: Optional[str]) -> CorporateActionType:
+def _classify_corp_action(t: str | None, description: str | None) -> CorporateActionType:
     raw = (t or "").lower()
     desc = (description or "").lower()
     if "split" in raw or "split" in desc:
@@ -414,7 +412,7 @@ def _corp_action_to_model(
     source: str,
     source_run_id: str,
     ingested_at: float,
-) -> Optional[CorporateAction]:
+) -> CorporateAction | None:
     try:
         account_id = _get(elem, "accountId") or ""
         con_id = _get_int(elem, "conid")
@@ -448,7 +446,7 @@ def _corp_action_to_model(
         return None
 
 
-def _conversion_rate_to_model(elem: ET.Element, base_currency: str) -> Optional[FxRate]:
+def _conversion_rate_to_model(elem: ET.Element, base_currency: str) -> FxRate | None:
     try:
         date = _parse_dt(elem, "reportDate", "date")
         currency = _get(elem, "fromCurrency") or _get(elem, "currency")
@@ -462,7 +460,7 @@ def _conversion_rate_to_model(elem: ET.Element, base_currency: str) -> Optional[
         return None
 
 
-def _sec_info_to_model(elem: ET.Element) -> Optional[InstrumentInfo]:
+def _sec_info_to_model(elem: ET.Element) -> InstrumentInfo | None:
     try:
         symbol = _get(elem, "symbol")
         con_id = _get_int(elem, "conid")

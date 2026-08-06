@@ -7,9 +7,9 @@ Integration tests: real calls — skipped when API key env var is absent.
 
 import os
 from datetime import datetime, timezone
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -298,8 +298,8 @@ class TestTwitterUnit:
         mock_response.raise_for_status = MagicMock()
 
         # Patch datetime.now so the date range falls within 7 days
+        from datetime import datetime, timezone
         from unittest.mock import patch as _patch
-        from datetime import datetime, timezone, timedelta
         fake_now = datetime(2024, 1, 8, tzinfo=timezone.utc)
         with _patch("tradingagents.dataflows.twitter_data.datetime") as mock_dt:
             mock_dt.strptime.side_effect = lambda *a, **kw: datetime.strptime(*a, **kw)
@@ -345,13 +345,11 @@ class TestVendorRouting:
         mock_fn = MagicMock(return_value="reddit result")
         with patch("tradingagents.dataflows.interface.VENDOR_METHODS", {
             "get_reddit_sentiment": {"reddit": mock_fn}
-        }):
-            with patch("tradingagents.dataflows.interface.TOOLS_CATEGORIES", {
-                "social_media": {"tools": ["get_reddit_sentiment"]}
-            }):
-                with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit"):
-                    from tradingagents.dataflows.interface import route_to_vendor
-                    result = route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
+        }), patch("tradingagents.dataflows.interface.TOOLS_CATEGORIES", {
+            "social_media": {"tools": ["get_reddit_sentiment"]}
+        }), patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit"):
+            from tradingagents.dataflows.interface import route_to_vendor
+            result = route_to_vendor("get_reddit_sentiment", "AAPL", "2024-01-01", "2024-01-07")
         assert result == "reddit result"
 
     def test_no_key_raises_value_error_not_silent_failure(self, monkeypatch):
@@ -384,12 +382,13 @@ class TestFallbackRouting:
     def test_network_error_falls_through_configured_chain(self, monkeypatch):
         """ConnectionError on the primary falls through to the next vendor in the CONFIGURED chain."""
         import requests as req
+
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
         primary = MagicMock(side_effect=req.exceptions.ConnectionError("down"))
         fallback = MagicMock(return_value="fallback result")
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_news": {"primary_vendor": primary, "fallback_vendor": fallback}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor,fallback_vendor"):
@@ -400,12 +399,13 @@ class TestFallbackRouting:
     def test_timeout_falls_through_configured_chain(self, monkeypatch):
         """Timeout on the primary falls through to the next vendor in the CONFIGURED chain."""
         import requests as req
+
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
         primary = MagicMock(side_effect=req.exceptions.Timeout("timeout"))
         fallback = MagicMock(return_value="fallback after timeout")
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_news": {"primary_vendor": primary, "fallback_vendor": fallback}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="primary_vendor,fallback_vendor"):
@@ -416,11 +416,12 @@ class TestFallbackRouting:
     def test_optional_category_all_vendors_fail_returns_string(self, monkeypatch):
         """Optional category (social_media): an exhausted chain degrades to a sentinel string, not an exception."""
         import requests as req
+
         from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
         failing = MagicMock(side_effect=req.exceptions.ConnectionError("all down"))
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_reddit_sentiment": {"vendor_a": failing, "vendor_b": failing}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="vendor_a,vendor_b"):
@@ -435,7 +436,7 @@ class TestFallbackRouting:
 
         raises_value_error = MagicMock(side_effect=ValueError("Missing API key"))
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_news": {"vendor_a": raises_value_error}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="vendor_a"):
@@ -525,7 +526,7 @@ class TestRedditThreadFetch:
                 {"kind": "t1", "data": {"body": "Disagree, bearish.", "score": 50, "author": "user2"}},
             ]}},
         ]
-        with patch("tradingagents.dataflows.reddit_data.requests.get", return_value=mock_resp):
+        with patch("tradingagents.dataflows.reddit_data.requests.get", return_value=mock_resp):  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             with patch("tradingagents.dataflows.reddit_data.time.sleep"):
                 from tradingagents.dataflows.reddit_data import _fetch_thread
                 result = _fetch_thread("https://reddit.com/r/stocks/test")
@@ -538,7 +539,7 @@ class TestRedditThreadFetch:
 
     def test_fetch_thread_returns_none_on_network_error(self):
         import requests as req
-        with patch("tradingagents.dataflows.reddit_data.requests.get", side_effect=req.exceptions.ConnectionError("down")):
+        with patch("tradingagents.dataflows.reddit_data.requests.get", side_effect=req.exceptions.ConnectionError("down")):  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             with patch("tradingagents.dataflows.reddit_data.time.sleep"):
                 from tradingagents.dataflows.reddit_data import _fetch_thread
                 result = _fetch_thread("https://reddit.com/r/stocks/test")
@@ -556,7 +557,7 @@ class TestRedditThreadFetch:
             }}]}},
             {"data": {"children": []}},
         ]
-        with patch("tradingagents.dataflows.reddit_data.requests.get", return_value=mock_resp):
+        with patch("tradingagents.dataflows.reddit_data.requests.get", return_value=mock_resp):  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             with patch("tradingagents.dataflows.reddit_data.time.sleep"):
                 from tradingagents.dataflows.reddit_data import _fetch_thread
                 result = _fetch_thread("https://reddit.com/r/stocks/test")
@@ -827,13 +828,14 @@ class TestRedditPrawRouting:
         assert "reddit_praw" in VENDOR_LIST
 
     def test_praw_failure_falls_back_to_rss(self):
-        from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
         import requests as req
+
+        from tradingagents.dataflows.interface import VENDOR_METHODS, route_to_vendor
 
         praw_fn = MagicMock(side_effect=req.exceptions.ConnectionError("praw down"))
         rss_fn = MagicMock(return_value="rss result")
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_reddit_sentiment": {"reddit_praw": praw_fn, "reddit": rss_fn}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw, reddit"):
@@ -851,7 +853,7 @@ class TestRedditPrawRouting:
         praw_fn = MagicMock(side_effect=RedditPrawUnavailable("REDDIT_CLIENT_ID required"))
         rss_fn = MagicMock(return_value="rss result")
 
-        with patch.dict(VENDOR_METHODS, {
+        with patch.dict(VENDOR_METHODS, {  # noqa: SIM117  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             "get_reddit_sentiment": {"reddit_praw": praw_fn, "reddit": rss_fn}
         }):
             with patch("tradingagents.dataflows.interface.get_vendor", return_value="reddit_praw, reddit"):

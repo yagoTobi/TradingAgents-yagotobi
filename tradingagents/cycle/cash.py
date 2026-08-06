@@ -32,7 +32,6 @@ incomplete", never raising.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 from tradingagents.dataflows.ibkr.models import CashFlowType
 
@@ -87,7 +86,7 @@ class CashAggregation:
     """
     by_currency: dict[str, float] = field(default_factory=dict)
     total_base: float = 0.0
-    base_currency: Optional[str] = None
+    base_currency: str | None = None
     degraded: bool = False
     degraded_currencies: tuple[str, ...] = ()
 
@@ -95,7 +94,7 @@ class CashAggregation:
 def cash_from_report_snapshot(
     rows: list[dict],
     *,
-    base_currency: Optional[str],
+    base_currency: str | None,
 ) -> CashAggregation:
     """Fold ``cash_report_snapshot`` rows into a :class:`CashAggregation`.
 
@@ -112,7 +111,7 @@ def cash_from_report_snapshot(
     leaving foreign natives unconvertible to a base total here.
     """
     by_currency: dict[str, float] = {}
-    total_base_summary: Optional[float] = None
+    total_base_summary: float | None = None
 
     for row in rows:
         currency = row["currency"]
@@ -149,7 +148,7 @@ def cash_from_report_snapshot(
 def aggregate_cash_by_currency(
     flows: list[dict],
     *,
-    base_currency: Optional[str],
+    base_currency: str | None,
 ) -> CashAggregation:
     """Fold ``ledger_cash_flows`` rows into a :class:`CashAggregation`.
 

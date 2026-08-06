@@ -24,11 +24,10 @@ import csv
 import hashlib
 import logging
 import time
-from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator, Optional
 
 from tradingagents.dataflows.ibkr.models import (
     AssetClass,
@@ -43,7 +42,6 @@ from tradingagents.dataflows.ibkr.models import (
     Position,
     TradeRow,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +104,7 @@ def _row_to_dict(headers: list[str], cells: list[str]) -> dict[str, str]:
     return {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(headers)}
 
 
-def _strip_num(s: str) -> Optional[float]:
+def _strip_num(s: str) -> float | None:
     if s is None:
         return None
     s = s.strip().replace(",", "")
@@ -118,14 +116,14 @@ def _strip_num(s: str) -> Optional[float]:
         return None
 
 
-def _strip_int(s: str) -> Optional[int]:
+def _strip_int(s: str) -> int | None:
     f = _strip_num(s)
     if f is None:
         return None
     return int(f)
 
 
-def _parse_csv_dt(raw: str) -> Optional[str]:
+def _parse_csv_dt(raw: str) -> str | None:
     """Activity Statement uses ``yyyy-MM-dd, HH:mm:ss``. Normalize to ISO 8601."""
     if not raw:
         return None
@@ -245,7 +243,7 @@ def _parse_trades(
         comm = _strip_num(d.get("Comm/Fee")) or 0.0
         trade_dt = _parse_csv_dt(d.get("Date/Time", "")) or ""
         code = d.get("Code", "")
-        open_close: Optional[OpenClose] = None
+        open_close: OpenClose | None = None
         if "O" in code.split(";"):
             open_close = OpenClose.OPEN
         elif "C" in code.split(";"):
@@ -456,7 +454,7 @@ def _parse_corp_actions(
 def parse_activity_statement_csv(
     path: str | Path,
     *,
-    run_id: Optional[str] = None,
+    run_id: str | None = None,
 ) -> FlexPullResult:
     """Parse one Activity Statement CSV into a FlexPullResult-shaped bundle.
 

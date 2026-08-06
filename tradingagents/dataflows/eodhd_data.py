@@ -1,7 +1,7 @@
 import os
-import requests
 from datetime import datetime, timedelta
 
+import requests
 
 EODHD_BASE_URL = "https://eodhd.com/api"
 

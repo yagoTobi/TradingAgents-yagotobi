@@ -28,7 +28,6 @@ import argparse
 import datetime as dt
 import sys
 import time
-from typing import Optional
 
 from tradingagents.storage.analysis_store import (
     attach_outcome,
@@ -36,7 +35,6 @@ from tradingagents.storage.analysis_store import (
     open_db,
     runs_needing_outcomes,
 )
-
 
 # Sector → sector ETF (S&P select). Used when stock has a recognised sector.
 _SECTOR_ETF = {
@@ -57,7 +55,7 @@ _BULLISH = {"BUY", "OVERWEIGHT"}
 _BEARISH = {"SELL", "UNDERWEIGHT"}
 
 
-def _close_at(ticker: str, target_date: dt.date, lookahead_days: int = 7) -> Optional[float]:
+def _close_at(ticker: str, target_date: dt.date, lookahead_days: int = 7) -> float | None:
     """Return the first available close on or after ``target_date``.
 
     Markets close weekends/holidays; we walk forward up to ``lookahead_days``.
@@ -81,7 +79,7 @@ def _close_at(ticker: str, target_date: dt.date, lookahead_days: int = 7) -> Opt
         return None
 
 
-def _sector_for(ticker: str) -> Optional[str]:
+def _sector_for(ticker: str) -> str | None:
     import yfinance as yf
     try:
         info = yf.Ticker(ticker).info or {}
@@ -143,7 +141,7 @@ def _major_news_count(ticker: str, start: dt.date, end: dt.date) -> int:
         return 0
 
 
-def _correctness(decision_bucket: Optional[str], return_pct: Optional[float]) -> Optional[int]:
+def _correctness(decision_bucket: str | None, return_pct: float | None) -> int | None:
     if decision_bucket is None or return_pct is None:
         return None
     if decision_bucket in _BULLISH:
@@ -155,7 +153,7 @@ def _correctness(decision_bucket: Optional[str], return_pct: Optional[float]) ->
     return None
 
 
-def _evaluate_one(conn, run: dict, horizon_override: Optional[int], default_horizon: int) -> bool:
+def _evaluate_one(conn, run: dict, horizon_override: int | None, default_horizon: int) -> bool:
     """Compute + attach outcome for a single ``analyses`` row. Returns True
     if a row was written."""
     ticker = run["ticker"]

@@ -9,17 +9,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from typing import Optional
 
 import typer
-from rich.table import Table
 from rich import box
+from rich.table import Table
 
-from cli.utils import console, _fmt_eur, _fmt_qty, _resolve_account
+from cli.utils import _fmt_eur, _fmt_qty, _resolve_account, console
+from tradingagents.storage import (
+    ledger_pull as _ledger_pull_mod,
+    ledger_reconcile as _ledger_reconcile_mod,
+    ledger_snapshot as _ledger_snapshot_mod,
+)
 from tradingagents.storage.ledger_store import open_db
-from tradingagents.storage import ledger_pull as _ledger_pull_mod
-from tradingagents.storage import ledger_snapshot as _ledger_snapshot_mod
-from tradingagents.storage import ledger_reconcile as _ledger_reconcile_mod
 
 ledger_app = typer.Typer(
     name="ledger",
@@ -35,7 +36,7 @@ show_app = typer.Typer(
 ledger_app.add_typer(show_app, name="show")
 
 
-def _latest_snapshot_date(conn: sqlite3.Connection, account_id: Optional[str]) -> Optional[str]:
+def _latest_snapshot_date(conn: sqlite3.Connection, account_id: str | None) -> str | None:
     if account_id:
         row = conn.execute(
             "SELECT MAX(as_of_date) FROM positions_snapshot WHERE account_id = ?",
@@ -48,10 +49,10 @@ def _latest_snapshot_date(conn: sqlite3.Connection, account_id: Optional[str]) -
 
 @show_app.command("positions")
 def show_positions(
-    date: Optional[str] = typer.Option(
+    date: str | None = typer.Option(
         None, "--date", "-d", help="Snapshot date YYYY-MM-DD. Default: latest."
     ),
-    account: Optional[str] = typer.Option(
+    account: str | None = typer.Option(
         None, "--account", "-a", help="Account id filter (e.g. U12126276)."
     ),
     top: int = typer.Option(0, "--top", "-n", help="Top N by cost basis. 0 = all."),
@@ -135,11 +136,11 @@ def show_positions(
 
 @show_app.command("trades")
 def show_trades(
-    symbol: Optional[str] = typer.Option(None, "--symbol", "-s", help="Filter by symbol."),
-    since: Optional[str] = typer.Option(
+    symbol: str | None = typer.Option(None, "--symbol", "-s", help="Filter by symbol."),
+    since: str | None = typer.Option(
         None, "--since", help="Trades on/after this date (YYYY-MM-DD)."
     ),
-    account: Optional[str] = typer.Option(None, "--account", "-a", help="Account id filter."),
+    account: str | None = typer.Option(None, "--account", "-a", help="Account id filter."),
     limit: int = typer.Option(50, "--limit", "-l", help="Max rows. Default 50."),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON instead of table."),
 ) -> None:
@@ -215,10 +216,10 @@ def show_trades(
 
 @show_app.command("drift")
 def show_drift(
-    date: Optional[str] = typer.Option(
+    date: str | None = typer.Option(
         None, "--date", "-d", help="Snapshot date YYYY-MM-DD. Default: latest."
     ),
-    account: Optional[str] = typer.Option(None, "--account", "-a"),
+    account: str | None = typer.Option(None, "--account", "-a"),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON instead of table."),
 ) -> None:
     """Diff ledger-derived positions vs latest broker-reported positions.
@@ -227,6 +228,7 @@ def show_drift(
     Almost always caused by trades that predate the Flex token's 365-day window.
     """
     from pathlib import Path
+
     from tradingagents.dataflows.ibkr import flex_parser
 
     with open_db() as conn:
@@ -310,7 +312,7 @@ def show_drift(
     all_conids = set(ledger) | set(broker)
     rows = []
     for cid in all_conids:
-        l = ledger.get(cid)
+        l = ledger.get(cid)  # noqa: E741  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         b = broker.get(cid)
         sym = (l["symbol"] if l else b.symbol) if (l or b) else "?"
         l_qty = l["quantity"] if l else 0.0
@@ -380,8 +382,8 @@ def show_drift(
 
 @show_app.command("summary")
 def show_summary(
-    date: Optional[str] = typer.Option(None, "--date", "-d", help="Snapshot date. Default: latest."),
-    account: Optional[str] = typer.Option(None, "--account", "-a", help="Account id filter."),
+    date: str | None = typer.Option(None, "--date", "-d", help="Snapshot date. Default: latest."),
+    account: str | None = typer.Option(None, "--account", "-a", help="Account id filter."),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON instead of formatted text."),
 ) -> None:
     """One-screen overview: NAV (cost basis), allocation, last pull, last reconciliation."""
@@ -499,7 +501,7 @@ def show_summary(
 # ---------------------------------------------------------------------------
 
 
-def _latest_activity_pull_run_id(conn: sqlite3.Connection, daily_query_id: Optional[int]) -> Optional[str]:
+def _latest_activity_pull_run_id(conn: sqlite3.Connection, daily_query_id: int | None) -> str | None:
     if daily_query_id is None:
         row = conn.execute(
             "SELECT run_id FROM flex_pulls WHERE status = 'ok' AND query_id != 0 "
@@ -517,7 +519,7 @@ def _latest_activity_pull_run_id(conn: sqlite3.Connection, daily_query_id: Optio
 def _pull_kinds(
     kinds: list[str],
     *,
-    query_id: Optional[int] = None,
+    query_id: int | None = None,
     dry_run: bool = False,
     verbose: bool = False,
     abort_on_failure: bool = False,
@@ -542,11 +544,11 @@ def _pull_kinds(
 
 @ledger_app.command("pull")
 def cmd_pull(
-    kind: Optional[str] = typer.Option(
+    kind: str | None = typer.Option(
         None, "--kind", "-k",
         help="One of: tcf, activity-daily, activity-ytd. Default: pull both tcf + activity-daily.",
     ),
-    query_id: Optional[int] = typer.Option(None, "--query-id", help="Override configured query id."),
+    query_id: int | None = typer.Option(None, "--query-id", help="Override configured query id."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Fetch + parse, skip DB write."),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
@@ -564,7 +566,7 @@ def cmd_pull(
 @ledger_app.command("snapshot")
 def cmd_snapshot(
     as_of: str = typer.Option(..., "--as-of", "-d", help="As-of date (YYYY-MM-DD)."),
-    account: Optional[str] = typer.Option(None, "--account", "-a"),
+    account: str | None = typer.Option(None, "--account", "-a"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
     """Rebuild positions_snapshot for one (account, as-of) by FIFO replay."""
@@ -579,12 +581,12 @@ def cmd_snapshot(
 @ledger_app.command("reconcile")
 def cmd_reconcile(
     as_of: str = typer.Option(..., "--as-of", "-d", help="As-of date (YYYY-MM-DD)."),
-    account: Optional[str] = typer.Option(None, "--account", "-a"),
-    from_pull: Optional[str] = typer.Option(
+    account: str | None = typer.Option(None, "--account", "-a"),
+    from_pull: str | None = typer.Option(
         None, "--from-pull",
         help="flex_pulls.run_id of an Activity Flex pull. Default: latest activity-daily pull.",
     ),
-    from_csv: Optional[str] = typer.Option(None, "--from-csv", help="Path to an Activity Statement CSV."),
+    from_csv: str | None = typer.Option(None, "--from-csv", help="Path to an Activity Statement CSV."),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
     """Diff ledger-derived positions vs broker-reported positions."""
@@ -624,11 +626,11 @@ def cmd_reconcile(
 
 @ledger_app.command("refresh")
 def cmd_refresh(
-    as_of: Optional[str] = typer.Option(
+    as_of: str | None = typer.Option(
         None, "--as-of", "-d",
         help="As-of date for snapshot + reconcile. Default: today.",
     ),
-    account: Optional[str] = typer.Option(None, "--account", "-a"),
+    account: str | None = typer.Option(None, "--account", "-a"),
     skip_pull: bool = typer.Option(False, "--skip-pull", help="Skip the Flex pull step."),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:

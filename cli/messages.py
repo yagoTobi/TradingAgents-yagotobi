@@ -8,8 +8,8 @@ from __future__ import annotations
 import ast
 
 from cli.buffer import (
-    ANALYST_ORDER,
     ANALYST_AGENT_NAMES,
+    ANALYST_ORDER,
     ANALYST_REPORT_MAP,
 )
 
@@ -119,6 +119,6 @@ def update_analyst_statuses(message_buffer, chunk):
         else:
             message_buffer.update_agent_status(agent_name, "pending")
 
-    if not found_active and selected:
+    if not found_active and selected:  # noqa: SIM102  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         if message_buffer.agent_status.get("Bull Researcher") == "pending":
             message_buffer.update_agent_status("Bull Researcher", "in_progress")

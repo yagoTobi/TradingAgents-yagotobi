@@ -9,7 +9,6 @@ from __future__ import annotations
 import datetime
 from collections import deque
 
-
 # Ordered list of analysts for status transitions
 ANALYST_ORDER = ["market", "social", "news", "fundamentals"]
 ANALYST_AGENT_NAMES = {

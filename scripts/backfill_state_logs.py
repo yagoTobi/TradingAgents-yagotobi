@@ -23,7 +23,6 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Optional
 
 
 def _project_root() -> Path:
@@ -46,7 +45,7 @@ def _read(path: Path) -> str:
         return ""
 
 
-def _find_pretty_dir(ticker: str, trade_date: str) -> Optional[Path]:
+def _find_pretty_dir(ticker: str, trade_date: str) -> Path | None:
     """Match ``reports/{TICKER}_{YYYYMMDD}_*`` for given ticker+date.
 
     Returns the most recent match (by mtime) when several exist for the
@@ -69,7 +68,7 @@ def _build_payload(
     ticker: str,
     trade_date: str,
     section_dir: Path,
-    pretty_dir: Optional[Path],
+    pretty_dir: Path | None,
 ) -> dict:
     market = _read(section_dir / "market_report.md")
     sentiment = _read(section_dir / "sentiment_report.md")
@@ -127,7 +126,7 @@ def _build_payload(
 _RATING_RE = re.compile(r"\*\*Rating\*\*:\s*([A-Za-z]+)", re.MULTILINE)
 
 
-def _extract_rating(text: str) -> Optional[str]:
+def _extract_rating(text: str) -> str | None:
     if not text:
         return None
     m = _RATING_RE.search(text)
@@ -200,7 +199,7 @@ def main() -> int:
         print(f"results dir not found: {root}", file=sys.stderr)
         return 1
 
-    selected = set(t.upper() for t in args.tickers) if args.tickers else None
+    selected = set(t.upper() for t in args.tickers) if args.tickers else None  # noqa: C401  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
     total = 0
     for ticker_dir in sorted(root.iterdir()):
         if not ticker_dir.is_dir():

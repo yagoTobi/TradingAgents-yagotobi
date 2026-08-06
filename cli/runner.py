@@ -7,7 +7,6 @@ import time
 import traceback
 from functools import wraps
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -162,7 +161,7 @@ def _process_risk_debate(buffer: MessageBuffer, risk_state):
         if buffer.agent_status.get("Neutral Analyst") != "completed":
             buffer.update_agent_status("Neutral Analyst", "in_progress")
         buffer.update_report_section("final_trade_decision", f"### Neutral Analyst Analysis\n{neu_hist}")
-    if judge:
+    if judge:  # noqa: SIM102  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
         if buffer.agent_status.get("Portfolio Manager") != "completed":
             buffer.update_agent_status("Portfolio Manager", "in_progress")
             buffer.update_report_section("final_trade_decision", f"### Portfolio Manager Decision\n{judge}")
@@ -269,7 +268,7 @@ def _post_run_save_prompt(final_state, ticker, cli_run_id, run_meta=None):
 
 def run_analysis(
     checkpoint: bool = False,
-    preset_ticker: Optional[str] = None,
+    preset_ticker: str | None = None,
     use_defaults: bool = False,
 ):
     selections = get_user_selections(preset_ticker=preset_ticker, use_defaults=use_defaults)
@@ -356,7 +355,7 @@ def run_analysis(
 
         buffer.add_message("System", f"Completed analysis for {selections['analysis_date']}")
 
-        for section in buffer.report_sections.keys():
+        for section in buffer.report_sections.keys():  # noqa: SIM118  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
             if section in final_state:
                 buffer.update_report_section(section, final_state[section])
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Optional
 
 
 def is_cloud_mode() -> bool:
@@ -31,7 +30,7 @@ def _bucket() -> str:
 
 def upload_run_directory(
     local_dir: Path, run_id: str, key_prefix: str = ""
-) -> Optional[str]:
+) -> str | None:
     """Upload everything under ``local_dir`` to
     ``s3://bucket/runs/{run_id}/{key_prefix}``.
 
@@ -56,7 +55,7 @@ def upload_run_directory(
     return f"s3://{bucket}/{prefix}"
 
 
-def upload_file(local_path: Path, run_id: str, key_suffix: str) -> Optional[str]:
+def upload_file(local_path: Path, run_id: str, key_suffix: str) -> str | None:
     """Upload a single file under ``runs/{run_id}/{key_suffix}``."""
     if not is_cloud_mode():
         return None

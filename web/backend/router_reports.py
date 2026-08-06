@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import RedirectResponse
@@ -28,11 +27,11 @@ from tradingagents.storage.store import get_store
 router = APIRouter()
 
 
-def _is_s3(path_str: Optional[str]) -> bool:
+def _is_s3(path_str: str | None) -> bool:
     return bool(path_str and path_str.startswith("s3://"))
 
 
-def _safe_load_state_log(path_str: Optional[str]) -> Optional[dict]:
+def _safe_load_state_log(path_str: str | None) -> dict | None:
     """Return parsed JSON state log or ``None`` if path missing/unreadable.
 
     Skips S3 URIs — frontend must request the presigned variant for those.
@@ -83,12 +82,12 @@ def _row_to_summary(row: dict) -> dict:
 
 @router.get("/reports")
 async def list_reports(
-    ticker: Optional[str] = None,
-    decision: Optional[str] = Query(
+    ticker: str | None = None,
+    decision: str | None = Query(
         None, description="Bucket filter: BUY|OVERWEIGHT|HOLD|UNDERWEIGHT|SELL"
     ),
-    from_date: Optional[str] = Query(None, description="trade_date >= (YYYY-MM-DD)"),
-    to_date: Optional[str] = Query(None, description="trade_date <= (YYYY-MM-DD)"),
+    from_date: str | None = Query(None, description="trade_date >= (YYYY-MM-DD)"),
+    to_date: str | None = Query(None, description="trade_date <= (YYYY-MM-DD)"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ):
@@ -147,7 +146,7 @@ async def get_report_card(run_id: str):
         try:
             return RedirectResponse(url=presign_artifact(card_uri), status_code=307)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Card presign failed: {e}")
+            raise HTTPException(status_code=500, detail=f"Card presign failed: {e}")  # noqa: B904  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
     card_path = Path(reports_dir) / "5_portfolio" / "card.json"
     if not card_path.exists():
@@ -155,7 +154,7 @@ async def get_report_card(run_id: str):
     try:
         return json.loads(card_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
-        raise HTTPException(status_code=500, detail=f"Card unreadable: {e}")
+        raise HTTPException(status_code=500, detail=f"Card unreadable: {e}")  # noqa: B904  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
 
 @router.get("/reports/{run_id}")
@@ -169,8 +168,8 @@ async def get_report_by_id(run_id: str):
     if not row:
         raise HTTPException(status_code=404, detail="Report not found")
 
-    state: Optional[dict] = None
-    state_url: Optional[str] = None
+    state: dict | None = None
+    state_url: str | None = None
     state_log_path = row.get("state_log_path")
     reports_dir = row.get("reports_dir")
 

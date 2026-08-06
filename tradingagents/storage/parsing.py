@@ -7,23 +7,21 @@ isolation.
 from __future__ import annotations
 
 import re
-from typing import Optional, Tuple
 
-from tradingagents.agents.utils.rating import parse_rating, RATINGS_5_TIER
-
+from tradingagents.agents.utils.rating import RATINGS_5_TIER, parse_rating
 
 # 5-tier rating → uppercase bucket used for indexed filtering in the DB.
 _BUCKET_BY_RATING = {r: r.upper() for r in RATINGS_5_TIER}
 
 
-def rating_to_bucket(rating: Optional[str]) -> Optional[str]:
+def rating_to_bucket(rating: str | None) -> str | None:
     """Map a Title-cased 5-tier rating ('Overweight') to its bucket ('OVERWEIGHT')."""
     if not rating:
         return None
     return _BUCKET_BY_RATING.get(rating.capitalize())
 
 
-def extract_decision(final_decision_text: str) -> Tuple[Optional[str], Optional[str]]:
+def extract_decision(final_decision_text: str) -> tuple[str | None, str | None]:
     """Return ``(rating_raw, decision_bucket)`` extracted from the PM markdown.
 
     ``rating_raw`` is the verbatim word as the agent wrote it (preserves
@@ -44,7 +42,7 @@ _PRICE_TARGET_RE = re.compile(
 )
 
 
-def parse_price_target(text: str) -> Optional[float]:
+def parse_price_target(text: str) -> float | None:
     """Pull a numeric price target from PM markdown like ``**Price Target**: 61.0``."""
     if not text:
         return None
@@ -89,7 +87,7 @@ _UNIT_TO_DAYS = {
 }
 
 
-def parse_horizon(text: str) -> Tuple[Optional[int], Optional[int], Optional[str]]:
+def parse_horizon(text: str) -> tuple[int | None, int | None, str | None]:
     """Return ``(min_days, max_days, raw_phrase)`` parsed from a PM block.
 
     Recognises ``**Time Horizon**: 12-36 months`` and similar. Falls back to
@@ -99,7 +97,7 @@ def parse_horizon(text: str) -> Tuple[Optional[int], Optional[int], Optional[str
     if not text:
         return None, None, None
 
-    raw_phrase: Optional[str] = None
+    raw_phrase: str | None = None
     label_match = _HORIZON_LABEL_RE.search(text)
     search_space = text
     if label_match:
