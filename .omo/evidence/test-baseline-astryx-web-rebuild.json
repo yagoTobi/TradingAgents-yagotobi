@@ -142,6 +142,21 @@
         "file": "e2e/theme-cascade.spec.ts",
         "testCount": 2,
         "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
+      },
+      {
+        "bannedModifierCount": 0,
+        "bannedModifierSource": "static regex counts for test.skip/test.fixme/test.only/test.todo",
+        "bannedModifiers": {
+          "test.fixme": 0,
+          "test.only": 0,
+          "test.skip": 0,
+          "test.todo": 0
+        },
+        "expectCount": 8,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text; Playwright not executed for manifest",
+        "file": "e2e/responsive.spec.ts",
+        "testCount": 1,
+        "testCountSource": "static regex count of non-member test(...) calls in file text; Playwright not executed for manifest"
       }
     ],
     "postAdditionValidation": {
