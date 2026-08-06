@@ -4,8 +4,10 @@ Key invariants:
   - Pure dataclass — no __hash__, no persistence methods (CYCL-10)
   - reconciled=False does not raise (CYCL-08)
   - reconciled excludes funds and SQ-0 residuals (D-03, D-05)
-  - cash_by_ccy materialized from ledger_cash_flows (A4 closed); base
-    conversion carries a cash_degraded flag when a foreign flow lacks FX
+  - cash_by_ccy comes from IBKR's authoritative <CashReport> snapshot
+    (cash_report_snapshot table); it falls back to the legacy ledger_cash_flows
+    reconstruction only when no snapshot exists, and carries a cash_degraded flag
+    when a base total cannot be fully resolved
 """
 from __future__ import annotations
 
@@ -29,13 +31,13 @@ logger = logging.getLogger(__name__)
 class PortfolioContext:
     """Open positions + cash as of as_of_date.
 
-    A4 (CLOSED): ``cash_by_ccy`` is now materialized from ``ledger_cash_flows``
-    by :func:`tradingagents.cycle.cash.aggregate_cash_by_currency`. Scope is
-    non-trade cash flows only (deposits/withdrawals/interest/dividends/fees/
-    withholding/transfers) — trade proceeds are NOT reconstructed here (D3),
-    so this is the net of external cash movements, not the full cash balance.
-    The ``cash_*`` fields below mirror the top-level ``reconciled`` flag pattern:
-    a sibling data-quality signal that never raises.
+    ``cash_by_ccy`` / ``cash_total_base`` come from IBKR's OWN authoritative
+    ``<CashReport>`` ending-cash snapshot (``cash_report_snapshot`` table) via
+    :func:`tradingagents.cycle.cash.cash_from_report_snapshot`. When no snapshot
+    exists yet for the account, they fall back to the legacy non-trade
+    ``ledger_cash_flows`` reconstruction (a known lower bound). The ``cash_*``
+    fields mirror the top-level ``reconciled`` flag pattern: a sibling
+    data-quality signal that never raises.
     """
     as_of_date: str
     account_id: str
@@ -157,7 +159,10 @@ def build_cycle_context(
 
     # Late import to avoid Plan-02-02 dependency at module-import time.
     from tradingagents.cycle.prices import PriceCache  # noqa: WPS433
-    from tradingagents.cycle.cash import aggregate_cash_by_currency
+    from tradingagents.cycle.cash import (
+        aggregate_cash_by_currency,
+        cash_from_report_snapshot,
+    )
 
     with ledger_store.open_db() as conn:
         positions = ledger_store.get_positions_snapshot(
@@ -166,16 +171,33 @@ def build_cycle_context(
         reconciled = _compute_reconciled(
             conn, account_id=account_id, as_of_date=as_of_date,
         )
-        cash_flows = ledger_store.get_cash_flows(
+        base_currency = ledger_store.get_base_currency(conn, account_id=account_id)
+        cash_report_rows = ledger_store.get_cash_report_snapshot(
             conn, account_id=account_id, as_of_date=as_of_date,
         )
-        base_currency = ledger_store.get_base_currency(conn, account_id=account_id)
+        cash_flows = (
+            []
+            if cash_report_rows
+            else ledger_store.get_cash_flows(
+                conn, account_id=account_id, as_of_date=as_of_date,
+            )
+        )
 
-    cash = aggregate_cash_by_currency(cash_flows, base_currency=base_currency)
+    if cash_report_rows:
+        cash = cash_from_report_snapshot(cash_report_rows, base_currency=base_currency)
+    else:
+        logger.info(
+            "no IBKR CashReport snapshot for account %s; falling back to the "
+            "ledger_cash_flows reconstruction (non-trade flows only, a known "
+            "lower bound)",
+            account_id,
+        )
+        cash = aggregate_cash_by_currency(cash_flows, base_currency=base_currency)
+
     if cash.degraded:
         logger.warning(
-            "cash_by_ccy base conversion degraded for account %s: foreign-currency "
-            "flows with null fx_rate_to_base in %s excluded from cash_total_base",
+            "cash base total degraded for account %s: currencies %s excluded "
+            "from cash_total_base (missing FX rate or CashReport coverage)",
             account_id, cash.degraded_currencies,
         )
 

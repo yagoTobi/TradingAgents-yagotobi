@@ -190,6 +190,31 @@ class FxRate:
 
 
 @dataclass
+class CashReportEntry:
+    """One ``<CashReportCurrency>`` row from the Activity Flex ``<CashReport>``.
+
+    This is IBKR's OWN authoritative point-in-time cash balance — no
+    reconstruction, no double-count risk, no missing-history risk. ``ending_cash``
+    is the balance IBKR reports for the row.
+
+    ``currency`` is either a native ISO code (``level_of_detail == "Currency"``)
+    or the sentinel ``"BASE_SUMMARY"`` (``level_of_detail == "BaseCurrency"``),
+    whose ``ending_cash`` is the account total expressed in the reporting base
+    currency. Upserted into ``cash_report_snapshot`` keyed on
+    ``(as_of_date, account_id, currency)`` so a re-pull for the same date
+    overwrites rather than duplicates.
+    """
+    account_id: str
+    currency: str
+    ending_cash: float
+    as_of_date: str  # normalized from the row's toDate, YYYY-MM-DD
+    source: str
+    source_run_id: str
+    ingested_at: float
+    level_of_detail: Optional[str] = None
+
+
+@dataclass
 class InstrumentInfo:
     """Symbol -> Conid + ISIN + listing-exchange map.
 
@@ -225,5 +250,6 @@ class FlexPullResult:
     positions: list[Position] = field(default_factory=list)
     fx_rates: list[FxRate] = field(default_factory=list)
     instruments: list[InstrumentInfo] = field(default_factory=list)
+    cash_reports: list[CashReportEntry] = field(default_factory=list)
     status: str = "ok"
     error_message: Optional[str] = None

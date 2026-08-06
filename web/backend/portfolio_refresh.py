@@ -210,7 +210,10 @@ def _run_refresh_chain(
         # enough for the server-side bucket to reset.
         time.sleep(5)
 
-        # 2. Pull Activity-Daily
+        # 2. Pull Activity-Daily. This also persists IBKR's authoritative
+        # <CashReport> ending-cash snapshot: write_pull_result upserts the
+        # parsed section into cash_report_snapshot (no extra IBKR query), and
+        # that snapshot is what build_cycle_context reads for the cash balance.
         activity_rc = _pull_mod.main(["--kind", "activity-daily"])
         if activity_rc != 0:
             raise RuntimeError(f"ledger_pull activity-daily failed (rc={activity_rc})")

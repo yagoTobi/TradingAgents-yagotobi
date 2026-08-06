@@ -28,6 +28,7 @@ from tradingagents.dataflows.ibkr.models import (
     BuySell,
     CashFlow,
     CashFlowType,
+    CashReportEntry,
     CorporateAction,
     CorporateActionType,
     FlexPullResult,
@@ -48,7 +49,7 @@ def make_instrument_key(isin: Optional[str], symbol: str) -> str:
     return f"SYM:{symbol}"
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Watchlist column bounds — kept in Python so the API layer and the DB CHECK
 # constraints agree on the same values (mirrors news_store's closed-value-set
@@ -173,6 +174,24 @@ CREATE TABLE IF NOT EXISTS positions_snapshot (
     PRIMARY KEY (as_of_date, account_id, con_id)
 );
 CREATE INDEX IF NOT EXISTS idx_snap_symbol ON positions_snapshot(account_id, symbol);
+
+-- IBKR's OWN authoritative point-in-time cash balance from the Activity Flex
+-- <CashReport> section. One row per currency per pull; the currency='BASE_SUMMARY'
+-- row carries the base-currency account total, the levelOfDetail='Currency' rows
+-- carry native per-currency balances. Keyed so a re-pull for the same date
+-- UPSERTs (overwrites) rather than duplicating. This SUPERSEDES the flawed
+-- ledger_cash_flows reconstruction as the source of truth for cash.
+CREATE TABLE IF NOT EXISTS cash_report_snapshot (
+    as_of_date      TEXT NOT NULL,
+    account_id      TEXT NOT NULL,
+    currency        TEXT NOT NULL,
+    level_of_detail TEXT,
+    ending_cash     REAL NOT NULL,
+    source_run_id   TEXT NOT NULL,
+    ingested_at     REAL NOT NULL,
+    PRIMARY KEY (as_of_date, account_id, currency)
+);
+CREATE INDEX IF NOT EXISTS idx_cash_report_account ON cash_report_snapshot(account_id, as_of_date);
 
 CREATE TABLE IF NOT EXISTS fx_rates_daily (
     date            TEXT NOT NULL,
@@ -405,6 +424,44 @@ def insert_cash_flows(conn: sqlite3.Connection, flows: Iterable[CashFlow]) -> in
     return cur.rowcount
 
 
+def upsert_cash_report_snapshots(
+    conn: sqlite3.Connection, entries: Iterable[CashReportEntry]
+) -> int:
+    """UPSERT IBKR CashReport ending-cash rows into ``cash_report_snapshot``.
+
+    A re-pull for the same ``(as_of_date, account_id, currency)`` OVERWRITES the
+    stored balance (and its provenance) rather than inserting a duplicate, so the
+    snapshot always reflects the latest pull's authoritative endingCash. Rows that
+    could not be keyed (missing as_of_date / account / currency) are dropped.
+    Returns the number of rows inserted or updated.
+    """
+    rows = [
+        (
+            e.as_of_date, e.account_id, e.currency, e.level_of_detail,
+            e.ending_cash, e.source_run_id, e.ingested_at,
+        )
+        for e in entries
+        if e.as_of_date and e.account_id and e.currency
+    ]
+    if not rows:
+        return 0
+    cur = conn.executemany(
+        """
+        INSERT INTO cash_report_snapshot (
+            as_of_date, account_id, currency, level_of_detail,
+            ending_cash, source_run_id, ingested_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(as_of_date, account_id, currency) DO UPDATE SET
+            level_of_detail = excluded.level_of_detail,
+            ending_cash     = excluded.ending_cash,
+            source_run_id   = excluded.source_run_id,
+            ingested_at     = excluded.ingested_at
+        """,
+        rows,
+    )
+    return cur.rowcount
+
+
 def upsert_fx_rates(conn: sqlite3.Connection, rates: Iterable[FxRate]) -> int:
     rows = [(r.date, r.currency, r.base_currency, r.rate) for r in rates]
     cur = conn.executemany(
@@ -473,6 +530,7 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
         new_ca = insert_corporate_actions(conn, result.corporate_actions)
         new_flows = insert_cash_flows(conn, result.cash_flows)
         new_fx = upsert_fx_rates(conn, result.fx_rates)
+        new_cash_reports = upsert_cash_report_snapshots(conn, result.cash_reports)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -482,6 +540,7 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
         "new_corporate_actions": new_ca,
         "new_cash_flows": new_flows,
         "fx_rates_upserted": new_fx,
+        "cash_reports_upserted": new_cash_reports,
         "instruments_upserted": len(result.instruments),
         "positions_seen": len(result.positions),
     }
@@ -684,6 +743,46 @@ def get_cash_flows(
         params.append(as_of_date)
     sql += " ORDER BY flow_dt ASC, flow_id ASC"
     return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def get_cash_report_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: Optional[str] = None,
+) -> list[dict]:
+    """Return IBKR CashReport ending-cash rows for the most recent snapshot.
+
+    A cash balance is a *point-in-time* value, so this resolves the single most
+    recent ``as_of_date`` on or before the requested ``as_of_date`` (or the
+    overall latest when ``as_of_date`` is None) and returns ALL currency rows for
+    exactly that date — so the per-currency natives and the ``BASE_SUMMARY`` total
+    always come from the same consistent pull, never a mix across dates.
+
+    Returns ``[]`` when no snapshot exists for the account (the caller then falls
+    back to the ``ledger_cash_flows`` reconstruction). Read-only.
+    """
+    if as_of_date:
+        row = conn.execute(
+            "SELECT MAX(as_of_date) AS d FROM cash_report_snapshot "
+            "WHERE account_id = ? AND as_of_date <= ?",
+            (account_id, as_of_date),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT MAX(as_of_date) AS d FROM cash_report_snapshot WHERE account_id = ?",
+            (account_id,),
+        ).fetchone()
+    resolved = row["d"] if row and row["d"] else None
+    if not resolved:
+        return []
+    rows = conn.execute(
+        "SELECT as_of_date, account_id, currency, level_of_detail, ending_cash, "
+        "source_run_id, ingested_at FROM cash_report_snapshot "
+        "WHERE account_id = ? AND as_of_date = ? ORDER BY currency",
+        (account_id, resolved),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def get_base_currency(conn: sqlite3.Connection, *, account_id: str) -> Optional[str]:

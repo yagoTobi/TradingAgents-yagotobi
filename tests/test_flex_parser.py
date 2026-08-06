@@ -244,6 +244,91 @@ def test_activity_parses_all_sections():
     assert r.instruments[0].con_id == 265598
 
 
+def _cash_report_xml() -> bytes:
+    """<CashReport> block mirroring the real pull (account U12126276, 2026-08-05)."""
+    return b"""<?xml version="1.0"?>
+<FlexQueryResponse>
+  <FlexStatements count="1">
+    <FlexStatement accountId="U12126276" fromDate="20260805" toDate="20260805">
+      <AccountInformation accountId="U12126276" currency="EUR"/>
+      <CashReport>
+        <CashReportCurrency accountId="U12126276" currency="BASE_SUMMARY"
+            levelOfDetail="BaseCurrency" fromDate="20260805" toDate="20260805"
+            startingCash="1375888.591620397" brokerInterest="2076.87358"
+            otherFees="-0.38" fxTranslationGainLoss="-27.77177678"
+            endingCash="1377937.313423621" endingSettledCash="1377937.313423621"/>
+        <CashReportCurrency accountId="U12126276" currency="EUR"
+            levelOfDetail="Currency" fromDate="20260805" toDate="20260805"
+            startingCash="1360837.330049434" brokerInterest="1966.95"
+            otherFees="-0.38" endingCash="1362803.900049434"
+            endingSettledCash="1362803.900049434"/>
+        <CashReportCurrency accountId="U12126276" currency="USD"
+            levelOfDetail="Currency" fromDate="20260805" toDate="20260805"
+            startingCash="17357.360485" brokerInterest="127"
+            endingCash="17484.360485" endingSettledCash="17484.360485"/>
+      </CashReport>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>"""
+
+
+@pytest.mark.unit
+def test_activity_parses_cash_report_ending_cash():
+    r = flex_parser.parse_activity_xml(
+        _cash_report_xml(),
+        run_id="run-cr", query_id=333, pulled_at=3.0,
+        xml_path="/tmp/cr.xml", xml_sha256="ab",
+    )
+    assert len(r.cash_reports) == 3
+    by = {e.currency: e for e in r.cash_reports}
+
+    assert by["BASE_SUMMARY"].ending_cash == pytest.approx(1377937.313423621)
+    assert by["BASE_SUMMARY"].level_of_detail == "BaseCurrency"
+    # endingCash, NOT startingCash: the fixture's starting values differ, so a
+    # parser reading the wrong attribute would fail here (task MUST-DO guard).
+    assert by["EUR"].ending_cash == pytest.approx(1362803.900049434)
+    assert by["EUR"].level_of_detail == "Currency"
+    assert by["USD"].ending_cash == pytest.approx(17484.360485)
+
+    assert all(e.as_of_date == "2026-08-05" for e in r.cash_reports)
+    assert all(e.account_id == "U12126276" for e in r.cash_reports)
+    assert all(e.source == "flex_activity" for e in r.cash_reports)
+    assert all(e.source_run_id == "run-cr" for e in r.cash_reports)
+
+
+@pytest.mark.unit
+def test_activity_without_cash_report_yields_empty_list():
+    r = flex_parser.parse_activity_xml(
+        _activity_xml(),
+        run_id="run-act", query_id=222, pulled_at=2.0,
+        xml_path="/tmp/a.xml", xml_sha256="ff",
+    )
+    assert r.cash_reports == []
+
+
+@pytest.mark.unit
+def test_cash_report_row_missing_ending_cash_is_skipped():
+    xml = b"""<?xml version="1.0"?>
+<FlexQueryResponse>
+  <FlexStatements count="1">
+    <FlexStatement accountId="U1" fromDate="20260805" toDate="20260805">
+      <CashReport>
+        <CashReportCurrency accountId="U1" currency="EUR"
+            levelOfDetail="Currency" toDate="20260805"/>
+        <CashReportCurrency accountId="U1" currency="USD"
+            levelOfDetail="Currency" toDate="20260805" endingCash="99.5"/>
+      </CashReport>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>"""
+    r = flex_parser.parse_activity_xml(
+        xml, run_id="run-x", query_id=1, pulled_at=1.0,
+        xml_path="/tmp/x.xml", xml_sha256="aa",
+    )
+    assert [e.currency for e in r.cash_reports] == ["USD"]
+    assert r.cash_reports[0].ending_cash == pytest.approx(99.5)
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize("desc,expected", [
     ("Cash Dividend", CashFlowType.DIVIDEND),

@@ -1,17 +1,29 @@
-"""Cash-by-currency aggregation over ``ledger_cash_flows`` (closes A4 deferral).
+"""Cash-by-currency aggregation for the cycle context.
 
-Pure logic — no DB access. The row reader lives in
-:func:`tradingagents.storage.ledger_store.get_cash_flows` and the base-currency
-resolver in :func:`tradingagents.storage.ledger_store.get_base_currency`; this
-module just folds those rows into a per-currency balance plus a base-currency
-total, and honestly flags when a foreign-currency flow could not be converted.
+Pure logic — no DB access. Two paths fold rows into a :class:`CashAggregation`
+(per-currency native balances + a base-currency total + honest degraded flags):
 
-Scope (Locked Decision D3): this sums NON-TRADE cash flows only — deposits,
-withdrawals, interest, dividends, standalone fees, withholding tax, transfers.
-It deliberately does NOT reconstruct cash from ``ledger_trades.proceeds`` (that
-would double-count against positions_snapshot cost-basis tracking), so the
-result is the net of external/non-trade cash movements, not the full brokerage
-cash balance.
+1. :func:`cash_from_report_snapshot` (AUTHORITATIVE, primary) — folds the
+   ``cash_report_snapshot`` rows parsed from IBKR's own Activity Flex
+   ``<CashReport>`` section. ``ending_cash`` is IBKR's point-in-time balance, so
+   there is no reconstruction, no double-count risk, and no missing-history risk.
+   The ``BASE_SUMMARY`` row supplies the base-currency total directly; the
+   per-currency rows supply the natives. This is the source of truth for cash.
+
+2. :func:`aggregate_cash_by_currency` (DOCUMENTED FALLBACK, legacy) — folds
+   ``ledger_cash_flows`` rows. Kept ONLY for accounts that have no CashReport
+   snapshot yet (e.g. a TCF-only pull with no Activity data). It sums NON-TRADE
+   cash flows only (deposits, withdrawals, interest, dividends, standalone fees,
+   withholding tax, transfers) and deliberately does NOT reconstruct cash from
+   ``ledger_trades.proceeds``. That makes it the net of external/non-trade cash
+   movements — a KNOWN-INCOMPLETE lower bound, NOT the real brokerage balance
+   (verified to overstate cash ~2.3x on the real ledger). The caller
+   (:func:`tradingagents.cycle.context.build_cycle_context`) only reaches this
+   path when the authoritative snapshot is unavailable.
+
+The row readers live in :mod:`tradingagents.storage.ledger_store`
+(``get_cash_report_snapshot`` / ``get_cash_flows``) and the base-currency
+resolver in ``get_base_currency``.
 
 Data-quality flags mirror the existing top-level ``reconciled`` bool pattern in
 web/backend/portfolio.py: a sibling flag that says "this number may be
@@ -23,6 +35,9 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from tradingagents.dataflows.ibkr.models import CashFlowType
+
+# IBKR's <CashReport> account-total row carries this sentinel currency; all others are native.
+BASE_SUMMARY_CURRENCY = "BASE_SUMMARY"
 
 # --- INCLUDE / EXCLUDE map -----------------------------------------------------
 # Which flow_type values move the account's cash balance. IBKR CashTransactions
@@ -75,6 +90,60 @@ class CashAggregation:
     base_currency: Optional[str] = None
     degraded: bool = False
     degraded_currencies: tuple[str, ...] = ()
+
+
+def cash_from_report_snapshot(
+    rows: list[dict],
+    *,
+    base_currency: Optional[str],
+) -> CashAggregation:
+    """Fold ``cash_report_snapshot`` rows into a :class:`CashAggregation`.
+
+    This is the AUTHORITATIVE cash path. Each ``row`` dict must expose
+    ``currency`` and ``ending_cash`` (the shape ``get_cash_report_snapshot``
+    returns). The ``BASE_SUMMARY_CURRENCY`` row's ``ending_cash`` is IBKR's own
+    base-currency account total; every other row is a native per-currency
+    balance.
+
+    ``base_currency`` only LABELS the total (the ``BASE_SUMMARY`` row does not
+    name its currency, so it is resolved from the ledger). ``degraded`` is False
+    in the normal case — IBKR's total has no FX-conversion gap. It is only True
+    in the rare edge where IBKR emitted native rows but NO ``BASE_SUMMARY``,
+    leaving foreign natives unconvertible to a base total here.
+    """
+    by_currency: dict[str, float] = {}
+    total_base_summary: Optional[float] = None
+
+    for row in rows:
+        currency = row["currency"]
+        ending = float(row["ending_cash"])
+        if currency == BASE_SUMMARY_CURRENCY:
+            total_base_summary = ending
+            continue
+        by_currency[currency] = ending
+
+    if total_base_summary is not None:
+        return CashAggregation(
+            by_currency=by_currency,
+            total_base=total_base_summary,
+            base_currency=base_currency,
+            degraded=False,
+            degraded_currencies=(),
+        )
+
+    if base_currency is not None and base_currency in by_currency:
+        total_base = by_currency[base_currency]
+        foreign = tuple(sorted(c for c in by_currency if c != base_currency))
+    else:
+        total_base = 0.0
+        foreign = tuple(sorted(by_currency))
+    return CashAggregation(
+        by_currency=by_currency,
+        total_base=total_base,
+        base_currency=base_currency,
+        degraded=bool(foreign),
+        degraded_currencies=foreign,
+    )
 
 
 def aggregate_cash_by_currency(

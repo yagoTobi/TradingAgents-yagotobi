@@ -10,6 +10,8 @@ Handles two query shapes:
     - ``Trades`` (cross-check of TCF; lossier without Audit Trail)
     - ``OpenPositions`` (broker-reported positions for reconciliation)
     - ``CashTransactions`` (deposits/withdrawals/interest/dividends/WHT)
+    - ``CashReport`` (IBKR's OWN authoritative point-in-time ending cash, per
+      currency plus a BASE_SUMMARY total — the source of truth for cash balance)
     - ``CorporateActions`` (splits/spinoffs/mergers/etc.)
     - ``ConversionRates`` (daily FX rates)
     - ``SecuritiesInfo`` (symbol → conid + ISIN map)
@@ -30,6 +32,7 @@ from tradingagents.dataflows.ibkr.models import (
     BuySell,
     CashFlow,
     CashFlowType,
+    CashReportEntry,
     CorporateAction,
     CorporateActionType,
     FlexPullResult,
@@ -346,6 +349,45 @@ def _cash_tx_to_flow(
         return None
 
 
+def _cash_report_to_model(
+    elem: ET.Element,
+    *,
+    source: str,
+    source_run_id: str,
+    ingested_at: float,
+) -> Optional[CashReportEntry]:
+    """Parse one ``<CashReportCurrency>`` into a :class:`CashReportEntry`.
+
+    Extracts ``endingCash`` specifically — the point-in-time ending balance,
+    NOT ``startingCash`` or the many transaction-flow breakdown attributes IBKR
+    also emits on the row. ``currency`` is a native ISO code or the sentinel
+    ``BASE_SUMMARY`` (whose ``endingCash`` is the base-currency account total).
+    ``toDate`` is normalised to ``YYYY-MM-DD`` and used as the snapshot as-of
+    date. Rows missing an account, currency, or ``endingCash`` are skipped.
+    """
+    try:
+        account_id = _get(elem, "accountId") or ""
+        currency = _get(elem, "currency") or ""
+        ending_cash = _get_float(elem, "endingCash")
+        if not account_id or not currency or ending_cash is None:
+            return None
+        as_of = _parse_dt(elem, "toDate", "reportDate") or ""
+        as_of_date = as_of.split(" ")[0] if as_of else ""
+        return CashReportEntry(
+            account_id=account_id,
+            currency=currency,
+            ending_cash=ending_cash,
+            as_of_date=as_of_date,
+            source=source,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+            level_of_detail=_get(elem, "levelOfDetail"),
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse CashReportCurrency: %s", e)
+        return None
+
+
 def _classify_corp_action(t: Optional[str], description: Optional[str]) -> CorporateActionType:
     raw = (t or "").lower()
     desc = (description or "").lower()
@@ -551,6 +593,13 @@ def parse_activity_xml(
             )
             if flow is not None:
                 result.cash_flows.append(flow)
+
+        for elem in stmt.iter("CashReportCurrency"):
+            entry = _cash_report_to_model(
+                elem, source=source, source_run_id=run_id, ingested_at=ingested_at,
+            )
+            if entry is not None:
+                result.cash_reports.append(entry)
 
         for elem in stmt.iter("CorporateAction"):
             ca = _corp_action_to_model(
