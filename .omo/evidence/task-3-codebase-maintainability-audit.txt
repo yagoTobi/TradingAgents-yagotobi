@@ -1,0 +1,59 @@
+S7 — Reconcile check-test-integrity gate state + delete dead astryx dir
+=======================================================================
+
+MEASUREMENT (re-run at execution time; plan observation NOT trusted — stale_state hazard)
+
+Command:  cd web/frontend && node scripts/check-test-integrity.mjs
+Output:   test-integrity: PASS
+gate exit code: 0
+
+BRANCH TAKEN: gate was already green
+--------------------------------------
+Because the gate exited 0, per the task's "If it exits 0" branch:
+  - Changed NOTHING about web/frontend/e2e/app-shell.spec.ts
+  - Changed NOTHING about the baseline manifest
+    .omo/evidence/test-baseline-astryx-web-rebuild.json
+  - Performed ONLY the dead-directory deletion.
+No assertion was restored and no manifest entry was updated, because none
+was needed — the app-shell.spec.ts expect() baseline already matches the
+manifest.
+
+MANIFEST GIT STATUS: clean (committed; NO working-tree or staged changes)
+--------------------------------------------------------------------------
+  git status --porcelain -- .omo/evidence/test-baseline-astryx-web-rebuild.json  => (empty)
+  git diff        --numstat -- .omo/evidence/test-baseline-astryx-web-rebuild.json => (empty, 0 lines)
+  git diff --cached --numstat -- .omo/evidence/test-baseline-astryx-web-rebuild.json => (empty)
+Note: the plan asserted this manifest was "modified/staged" in the working
+tree. The LIVE measurement contradicts that — it is clean. This is exactly
+the stale_state hazard the task warned about; re-measurement governs.
+Manifest blast radius: 0 changed lines (requirement: <= 1). PASS.
+
+DEAD DIRECTORY DELETION
+-----------------------
+  Before: web/frontend/components/astryx/ existed, 0 files (empty).
+  Action: rm -rf web/frontend/components/astryx
+  After:  test ! -d web/frontend/components/astryx  => PASS (gone).
+  Git note: nothing was ever tracked under web/frontend/components/
+            (git ls-files web/frontend/components/ => empty), so the
+            directory was an empty UNTRACKED dir. Its removal produces no
+            git-visible change — the commit therefore carries only this
+            evidence file.
+
+DANGLING REFERENCE CHECK
+------------------------
+  grep -rn "components/astryx" web/frontend/src web/frontend/e2e \
+       web/frontend/vite.config.ts web/frontend/tsconfig.json
+  => exit 1 (no matches) both before and after deletion. No dangling refs.
+  The @astryxdesign/* npm package (a different string) was left untouched.
+
+TYPECHECK
+---------
+  cd web/frontend && npx tsc --noEmit  => exit code 0. PASS.
+
+ACCEPTANCE SUMMARY
+------------------
+  [x] check-test-integrity.mjs exits 0
+  [x] web/frontend/components/astryx/ deleted (test ! -d passes)
+  [x] no dangling components/astryx references
+  [x] npx tsc --noEmit exits 0
+  [x] evidence records gate exit code + branch + manifest git status
