@@ -99,3 +99,32 @@ test('sidenav footer has no overflow — 700px and 900px viewport, expanded and 
     })
   }
 })
+
+test('theme toggle and collapse control sit on the same footer row when expanded', async ({ page }) => {
+  // Collapsed is deliberately NOT asserted same-row here: the collapsed rail
+  // is 48px wide, and two 32px icon-only buttons cannot fit side by side in
+  // that width -- they wrap onto separate rows by physical necessity, not by
+  // a layout bug. The original reported bug (and this assertion) is about
+  // the EXPANDED footer, which has room for both on one row.
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+
+  const toggleBtn = page.getByRole('button', { name: 'Toggle theme' })
+  const collapseBtn = page.getByRole('button', { name: 'Collapse sidebar' })
+  await expect(toggleBtn).toBeVisible()
+  await expect(collapseBtn).toBeVisible()
+
+  const [toggleBox, collapseBox] = await Promise.all([toggleBtn.boundingBox(), collapseBtn.boundingBox()])
+  expect(toggleBox, 'toggle button must have a bounding box').not.toBeNull()
+  expect(collapseBox, 'collapse button must have a bounding box').not.toBeNull()
+  expect(
+    Math.abs(toggleBox!.y - collapseBox!.y),
+    `theme toggle (y=${toggleBox!.y}) and collapse control (y=${collapseBox!.y}) must sit on the same row`,
+  ).toBeLessThan(5)
+
+  await collapseBtn.click()
+  await page.waitForTimeout(300)
+  await assertSideNavNoOverflow(page)
+  await page.getByRole('button', { name: 'Expand sidebar' }).click()
+  await page.waitForTimeout(300)
+})

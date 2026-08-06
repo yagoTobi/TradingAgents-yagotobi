@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import { forwardRef, useState } from 'react'
 import type { LinkProps } from 'react-router-dom'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { BarChart2, BookOpen, Bot, Moon, Sun, TrendingUp } from 'lucide-react'
@@ -6,7 +6,7 @@ import { AppShell } from '@astryxdesign/core/AppShell'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { NavIcon } from '@astryxdesign/core/NavIcon'
-import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
+import { SideNav, SideNavCollapseButton, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
 import { useThemePreference } from '../../context/ThemeContext'
 
 type RouterSideNavLinkProps = Omit<LinkProps, 'to'> & {
@@ -28,6 +28,7 @@ export default function AppShellLayout() {
   const { effectiveTheme, setTheme } = useThemePreference()
   const { pathname } = useLocation()
   const nextTheme = effectiveTheme === 'dark' ? 'light' : 'dark'
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   return (
     <AppShell
@@ -36,7 +37,7 @@ export default function AppShellLayout() {
       contentPadding={0}
       sideNav={
         <SideNav
-          collapsible={{ buttonLabel: 'Collapse navigation' }}
+          collapsible={{ hasButton: false, isCollapsed, onCollapsedChange: setIsCollapsed }}
           header={
             <SideNavHeading
               as={RouterSideNavLink}
@@ -45,16 +46,20 @@ export default function AppShellLayout() {
               icon={<NavIcon icon={<Icon icon={TrendingUp} size="sm" />} />}
             />
           }
-          footer={
-            <Button
-              label="Toggle theme"
-              variant="ghost"
-              size="sm"
-              icon={<Icon icon={effectiveTheme === 'dark' ? Sun : Moon} size="sm" />}
-              onClick={() => setTheme(nextTheme)}
-            >
-              {effectiveTheme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </Button>
+          footerIcons={
+            <>
+              <Button
+                label="Toggle theme"
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={effectiveTheme === 'dark' ? Sun : Moon} size="sm" />}
+                onClick={() => setTheme(nextTheme)}
+                isIconOnly={isCollapsed}
+              >
+                {isCollapsed ? undefined : effectiveTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </Button>
+              <SideNavCollapseButton />
+            </>
           }
         >
           <SideNavSection title="Primary navigation" isHeaderHidden>
