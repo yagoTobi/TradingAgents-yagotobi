@@ -160,6 +160,7 @@ TradingAgents-yagotobi/
 ├── docs/
 │   ├── ROADMAP.md                   # M1–M6 milestone scoping (durable)
 │   ├── ARCHITECTURE.md              # this file — global system reference
+│   ├── MAINTAINABILITY-AUDIT.md     # fork-zoned codebase health audit
 │   ├── ONBOARDING.md                # day-1 setup → first run → first Flex pull
 │   ├── subsystems/                  # per-subsystem deep dives
 │   └── setup/IBKR-SETUP.md          # token + query ID setup, security notes
