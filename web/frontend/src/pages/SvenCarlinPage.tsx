@@ -7,6 +7,7 @@ import { SvenCarlinPhilosophy } from '../components/sven-carlin/SvenCarlinPhilos
 import { SvenCarlinPortfolios } from '../components/sven-carlin/SvenCarlinPortfolios'
 import { SvenCarlinStocks } from '../components/sven-carlin/SvenCarlinStocks'
 import { SvenCarlinTimeline } from '../components/sven-carlin/SvenCarlinTimeline'
+import { PageContainer } from '../components/layout/PageContainer'
 
 type TabId = 'coverage' | 'stocks' | 'portfolios' | 'timeline' | 'philosophy'
 
@@ -38,11 +39,13 @@ export default function SvenCarlinPage() {
         </div>
       </Section>
       <div className="flex-1 overflow-auto px-6 py-4">
-        {activeTab === 'coverage' && <SvenCarlinCoverage />}
-        {activeTab === 'stocks' && <SvenCarlinStocks />}
-        {activeTab === 'portfolios' && <SvenCarlinPortfolios />}
-        {activeTab === 'timeline' && <SvenCarlinTimeline />}
-        {activeTab === 'philosophy' && <SvenCarlinPhilosophy />}
+        <PageContainer>
+          {activeTab === 'coverage' && <SvenCarlinCoverage />}
+          {activeTab === 'stocks' && <SvenCarlinStocks />}
+          {activeTab === 'portfolios' && <SvenCarlinPortfolios />}
+          {activeTab === 'timeline' && <SvenCarlinTimeline />}
+          {activeTab === 'philosophy' && <SvenCarlinPhilosophy />}
+        </PageContainer>
       </div>
     </div>
   )

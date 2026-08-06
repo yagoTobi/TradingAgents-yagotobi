@@ -8,6 +8,7 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import { DigestAnalystDataroma } from '../components/digest/DigestAnalystDataroma'
 import { DigestVideoSection } from '../components/digest/DigestVideoSection'
 import type { AnalystItem, DataromaItem, PullResult, VideoItem } from '../components/digest/digestTypes'
+import { PageContainer } from '../components/layout/PageContainer'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const POLL_INTERVAL_MS = 2000
@@ -176,16 +177,18 @@ export default function DigestPage() {
       )}
 
       <div className="flex-1 overflow-auto px-6 py-4 space-y-8">
-        {loading ? (
-          <div className="flex items-center gap-2 text-secondary text-sm">
-            <Spinner />
-          </div>
-        ) : (
-          <>
-            <DigestVideoSection videos={videos} walletFilter={walletFilter} />
-            <DigestAnalystDataroma analysts={analysts} dataroma={dataroma} />
-          </>
-        )}
+        <PageContainer className="space-y-8">
+          {loading ? (
+            <div className="flex items-center gap-2 text-secondary text-sm">
+              <Spinner />
+            </div>
+          ) : (
+            <>
+              <DigestVideoSection videos={videos} walletFilter={walletFilter} />
+              <DigestAnalystDataroma analysts={analysts} dataroma={dataroma} />
+            </>
+          )}
+        </PageContainer>
       </div>
     </div>
   )
