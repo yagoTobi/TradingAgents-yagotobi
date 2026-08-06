@@ -52,14 +52,32 @@ test('renders all frozen app routes and legacy redirects inside the shell', asyn
 async function assertSideNavNoOverflow(page: Page) {
   const sidenav = page.getByRole('navigation', { name: 'Side navigation' })
   await expect(sidenav).toBeVisible()
-  const { scrollHeight, clientHeight, scrollWidth, clientWidth } = await sidenav.evaluate((el) => ({
-    scrollHeight: el.scrollHeight,
-    clientHeight: el.clientHeight,
-    scrollWidth: el.scrollWidth,
-    clientWidth: el.clientWidth,
-  }))
-  expect(scrollHeight, `scrollHeight (${scrollHeight}) must not exceed clientHeight (${clientHeight})`).toBeLessThanOrEqual(clientHeight)
-  expect(scrollWidth, `scrollWidth (${scrollWidth}) must not exceed clientWidth (${clientWidth})`).toBeLessThanOrEqual(clientWidth)
+  // Regression: the visible scrollbar bug lived on an ANCESTOR wrapper
+  // (Astryx's internal layout-panel), not the <nav> element itself — the
+  // <nav>'s own scrollWidth/clientHeight were always equal even while a real
+  // 3px horizontal overflow (from the SideNav `resizable` edge-handle) was
+  // visible one level up. Checking only the <nav> node let that bug ship
+  // silently green. Walk every ancestor up to <body> so this can never
+  // happen again regardless of which wrapper introduces the overflow.
+  const overflowingAncestors = await sidenav.evaluate((navEl) => {
+    const offenders: Array<{ tag: string; cls: string; scrollWidth: number; clientWidth: number; scrollHeight: number; clientHeight: number }> = []
+    let el: HTMLElement | null = navEl as HTMLElement
+    while (el && el !== document.body) {
+      if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) {
+        offenders.push({
+          tag: el.tagName,
+          cls: String(el.className).slice(0, 80),
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+        })
+      }
+      el = el.parentElement
+    }
+    return offenders
+  })
+  expect(overflowingAncestors, `sidenav or an ancestor wrapper has overflow: ${JSON.stringify(overflowingAncestors)}`).toEqual([])
 }
 
 test('sidenav footer has no overflow — 700px and 900px viewport, expanded and collapsed', async ({ page }) => {

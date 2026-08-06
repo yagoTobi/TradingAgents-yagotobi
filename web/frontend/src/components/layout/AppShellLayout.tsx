@@ -37,7 +37,6 @@ export default function AppShellLayout() {
       sideNav={
         <SideNav
           collapsible={{ buttonLabel: 'Collapse navigation' }}
-          resizable={{ defaultWidth: 224, minWidth: 192, maxWidth: 320 }}
           header={
             <SideNavHeading
               as={RouterSideNavLink}
