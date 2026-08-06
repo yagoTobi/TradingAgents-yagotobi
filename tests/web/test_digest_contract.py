@@ -60,6 +60,7 @@ BULLETS = [
     "25% of government spending is financed by new debt",
     "Total US debt approaching $40 trillion at ~4% interest",
 ]
+HEADLINE = "The US debt trajectory makes long-dated Treasuries a poor holding."
 
 
 def _capture_video_item_payload(tmp_path) -> dict[str, Any]:
@@ -87,7 +88,7 @@ def _capture_video_item_payload(tmp_path) -> dict[str, Any]:
             conn,
             video_id=VIDEO_ID,
             summary="US debt spiral summary",
-            bullets={"status": "ok", "partial": False, "bullets": BULLETS},
+            bullets={"status": "ok", "partial": False, "headline": HEADLINE, "bullets": BULLETS},
             overall_stance="bearish",
             summary_model="gpt-test",
             summary_provider="stub",
@@ -136,9 +137,10 @@ def test_video_item_serialises_bullets_payload_and_channel_name(tmp_path):
     assert "bullets_json" not in report, (
         "backend must not emit 'bullets_json' - that non-existent key is the bug"
     )
-    assert set(report["bullets"].keys()) == {"status", "partial", "bullets"}
+    assert set(report["bullets"].keys()) == {"status", "partial", "headline", "bullets"}
     assert report["bullets"]["status"] == "ok"
     assert report["bullets"]["partial"] is False
+    assert report["bullets"]["headline"] == HEADLINE
     assert report["bullets"]["bullets"] == BULLETS
 
     # channel_name resolves at the item level.

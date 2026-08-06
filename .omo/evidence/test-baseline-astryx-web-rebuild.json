@@ -206,6 +206,15 @@
   "vitest": {
     "addedFiles": [
       {
+        "expectCount": 11,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/digest/__tests__/DigestVideoHeadline.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 5,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
         "expectCount": 4,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/hooks/__tests__/useSSEStrictMode.test.tsx",

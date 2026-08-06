@@ -79,9 +79,9 @@ def db_path(tmp_path: Path) -> Path:
     return tmp_path / "news.db"
 
 
-def _summary_json(bullets, tickers, overall_stance="neutral") -> str:
+def _summary_json(bullets, tickers, overall_stance="neutral", headline="Overall takeaway") -> str:
     return json.dumps(
-        {"bullets": bullets, "tickers": tickers, "overall_stance": overall_stance}
+        {"headline": headline, "bullets": bullets, "tickers": tickers, "overall_stance": overall_stance}
     )
 
 
@@ -222,7 +222,7 @@ def test_backfill_apply_flips_targeted_rows_to_bedrock_with_valid_stance_and_bul
         assert rep["summary_provider"] == "bedrock"
         payload = json.loads(rep["bullets_json"])
         assert payload["status"] == "ok"
-        assert 3 <= len(payload["bullets"]) <= 5
+        assert 3 <= len(payload["bullets"]) <= 6
     # The pre-existing bedrock success is left completely alone.
     assert untouched["summary_provider"] == "bedrock"
     assert untouched["summary"] == "untouched"

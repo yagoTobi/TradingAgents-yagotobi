@@ -10,6 +10,7 @@ export interface TickerTag {
 export interface BulletsPayload {
   status: 'ok' | 'error'
   partial: boolean
+  headline?: string
   bullets: string[]
 }
 

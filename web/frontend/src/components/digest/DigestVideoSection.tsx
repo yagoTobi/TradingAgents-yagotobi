@@ -5,9 +5,10 @@ import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
-import { List, ListItem } from '@astryxdesign/core/List'
+import { Text } from '@astryxdesign/core/Text'
 import type { TickerTag, VideoItem } from './digestTypes'
 import { DigestVideoEmbed } from './DigestVideoEmbed'
+import MarkdownRenderer from '../common/MarkdownRenderer'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -57,6 +58,7 @@ function VideoCard({ video }: { video: VideoItem }) {
   }, [video])
 
   const bullets = current.report?.bullets?.bullets ?? []
+  const headline = current.report?.bullets?.headline
   const isError =
     current.report?.bullets?.status === 'error' ||
     current.report?.overall_stance === 'error'
@@ -120,11 +122,12 @@ function VideoCard({ video }: { video: VideoItem }) {
         />
       ) : bullets.length > 0 ? (
         <div data-testid="bullets-list" className="mt-1">
-          <List density="compact" listStyle="disc">
-            {bullets.map((b, i) => (
-              <ListItem key={i} label={b} />
-            ))}
-          </List>
+          {headline && (
+            <Text as="p" type="large" weight="semibold" data-testid="video-headline" className="mb-1">
+              {headline}
+            </Text>
+          )}
+          <MarkdownRenderer content={bullets.map((b) => `- ${b}`).join('\n')} />
         </div>
       ) : current.report?.summary ? (
         <p className="text-sm text-secondary mt-1" data-testid="summary-fallback">

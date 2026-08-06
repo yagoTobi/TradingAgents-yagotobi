@@ -14,7 +14,11 @@ points at Opus.
 
 The ``video_reports`` schema has no status or partial columns. This module
 stores report state in ``bullets_json`` as
-``{"status": "ok"|"error", "partial": bool, "bullets": [...]}``. Error
+``{"status": "ok"|"error", "partial": bool, "headline": str, "bullets": [...]}``.
+``headline`` is a single plain-text takeaway sentence (distinct from the
+bullets, no markdown); each bullet may carry ``**bold**`` markdown on its most
+important words. ``headline`` is additive -- reports persisted before it was
+introduced omit the key, so every reader must treat it as optional. Error
 envelopes additionally carry ``error`` and an ``error_type`` discriminator --
 ``"credentials_error"`` for AWS/Bedrock auth or expiry failures, else
 ``"summary_error"`` -- and set ``overall_stance='error'`` so downstream UI can
@@ -113,6 +117,7 @@ class ReducedTicker:
 
 @dataclass(frozen=True, slots=True)
 class ReducedReport:
+    headline: str
     bullets: list[str]
     tickers: list[ReducedTicker]
     overall_stance: ReducedStance
@@ -144,6 +149,7 @@ class TickerPayload(BaseModel):
 class ReportPayload(BaseModel):
     model_config = ConfigDict(frozen=True)
 
+    headline: str
     bullets: list[str]
     tickers: list[TickerPayload]
     overall_stance: Stance
@@ -173,6 +179,15 @@ class ReportPayload(BaseModel):
         ]
         return {**data, "tickers": coerced}
 
+    @field_validator("headline")
+    @classmethod
+    def require_headline(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            msg = "no headline extracted"
+            raise ValueError(msg)
+        return cleaned
+
     @field_validator("bullets")
     @classmethod
     def require_bullets(cls, value: list[str]) -> list[str]:
@@ -180,7 +195,7 @@ class ReportPayload(BaseModel):
         if not cleaned:
             msg = "no bullets extracted"
             raise ValueError(msg)
-        return cleaned[:5]
+        return cleaned[:6]
 
 
 def _utcnow() -> dt.datetime:
@@ -349,10 +364,15 @@ def _messages_for_video(video: Mapping[str, str | None], transcript: str) -> lis
         {
             "role": "system",
             "content": (
-                "Summarize the transcript as strict JSON with keys bullets, "
-                "tickers, overall_stance. bullets: exactly 3-5 items, each a "
-                "single concise sentence stating what the creator actually "
-                "claimed (not 'the video discusses...'). "
+                "Summarize the transcript as strict JSON with keys headline, "
+                "bullets, tickers, overall_stance. "
+                "headline: one concise sentence capturing the single main "
+                "takeaway of the video -- plain text, NO markdown, and NOT a "
+                "restatement of the first bullet. "
+                "bullets: 3-6 items, each a single concise sentence stating "
+                "what the creator actually claimed (not 'the video "
+                "discusses...'); in each bullet wrap the 1-3 most important "
+                "words, phrases, or numbers in **bold** markdown. "
                 "Stances: bullish, bearish, neutral."
             ),
         },
@@ -424,7 +444,9 @@ def _reduce_reports(reports: list[ReportPayload], *, partial: bool) -> ReducedRe
         for ticker, stances in sorted(by_ticker.items())
     ]
     overall_stance = _majority([report.overall_stance for report in reports])
+    headline = reports[0].headline if reports else ""
     return ReducedReport(
+        headline=headline,
         bullets=bullets,
         tickers=tickers,
         overall_stance=overall_stance,
@@ -479,7 +501,12 @@ def _persist_report(
         conn,
         video_id=video_id,
         summary="\n".join(report.bullets),
-        bullets={"status": "ok", "partial": report.partial, "bullets": report.bullets},
+        bullets={
+            "status": "ok",
+            "partial": report.partial,
+            "headline": report.headline,
+            "bullets": report.bullets,
+        },
         overall_stance=report.overall_stance,
         summary_model=model,
         summary_provider=provider,

@@ -75,8 +75,9 @@ def _seed_video(
     )
 
 
-def _summary_json(bullets, tickers, overall_stance="neutral") -> str:
+def _summary_json(bullets, tickers, overall_stance="neutral", headline="Overall takeaway") -> str:
     return json.dumps({
+        "headline": headline,
         "bullets": bullets,
         "tickers": tickers,
         "overall_stance": overall_stance,
@@ -87,6 +88,7 @@ def _summary_json(bullets, tickers, overall_stance="neutral") -> str:
 def test_valid_json_persists_report_and_ticker_rows(db_path: Path):
     response = _Message(
         content=json.dumps({
+            "headline": "Apple leads while Tesla holds steady",
             "bullets": ["Apple demand is strong", "Tesla remains neutral"],
             "tickers": [
                 {"ticker": "AAPL", "stance": "bullish"},
@@ -118,6 +120,7 @@ def test_valid_json_persists_report_and_ticker_rows(db_path: Path):
     assert json.loads(report["bullets_json"]) == {
         "status": "ok",
         "partial": False,
+        "headline": "Apple leads while Tesla holds steady",
         "bullets": ["Apple demand is strong", "Tesla remains neutral"],
     }
     assert [(row["ticker"], row["stance"]) for row in tickers] == [
@@ -361,31 +364,34 @@ def test_refresh_analyst_views_backfills_stale_rolling_summary_without_an_llm(db
 
 
 @pytest.mark.unit
-def test_report_payload_truncates_more_than_five_bullets_to_five():
+def test_report_payload_truncates_more_than_six_bullets_to_six():
     payload = summarize.ReportPayload.model_validate({
+        "headline": "Takeaway",
         "bullets": [f"claim {i}" for i in range(12)],
         "tickers": [],
         "overall_stance": "neutral",
     })
-    assert len(payload.bullets) == 5
-    assert payload.bullets == [f"claim {i}" for i in range(5)]
+    assert len(payload.bullets) == 6
+    assert payload.bullets == [f"claim {i}" for i in range(6)]
 
 
 @pytest.mark.unit
-def test_report_payload_keeps_exactly_five_bullets_unchanged():
-    five = [f"claim {i}" for i in range(5)]
+def test_report_payload_keeps_exactly_six_bullets_unchanged():
+    six = [f"claim {i}" for i in range(6)]
     payload = summarize.ReportPayload.model_validate({
-        "bullets": five,
+        "headline": "Takeaway",
+        "bullets": six,
         "tickers": [],
         "overall_stance": "neutral",
     })
-    assert payload.bullets == five
+    assert payload.bullets == six
 
 
 @pytest.mark.unit
 def test_report_payload_strips_empty_bullets_before_truncating():
     raw = ["  ", "", "one", "   ", "two", "\t", "three"]
     payload = summarize.ReportPayload.model_validate({
+        "headline": "Takeaway",
         "bullets": raw,
         "tickers": [],
         "overall_stance": "neutral",
@@ -397,6 +403,7 @@ def test_report_payload_strips_empty_bullets_before_truncating():
 def test_report_payload_rejects_zero_bullets():
     with pytest.raises(ValidationError) as exc_info:
         summarize.ReportPayload.model_validate({
+            "headline": "Takeaway",
             "bullets": [],
             "tickers": [],
             "overall_stance": "neutral",
@@ -408,6 +415,7 @@ def test_report_payload_rejects_zero_bullets():
 def test_report_payload_rejects_whitespace_only_bullets():
     with pytest.raises(ValidationError) as exc_info:
         summarize.ReportPayload.model_validate({
+            "headline": "Takeaway",
             "bullets": ["   ", "\t", ""],
             "tickers": [],
             "overall_stance": "neutral",
@@ -416,7 +424,53 @@ def test_report_payload_rejects_whitespace_only_bullets():
 
 
 @pytest.mark.unit
-def test_system_message_demands_three_to_five_bullets():
+def test_report_payload_rejects_empty_headline():
+    with pytest.raises(ValidationError) as exc_info:
+        summarize.ReportPayload.model_validate({
+            "headline": "",
+            "bullets": ["one"],
+            "tickers": [],
+            "overall_stance": "neutral",
+        })
+    assert "no headline extracted" in str(exc_info.value)
+
+
+@pytest.mark.unit
+def test_report_payload_rejects_whitespace_only_headline():
+    with pytest.raises(ValidationError) as exc_info:
+        summarize.ReportPayload.model_validate({
+            "headline": "   \t",
+            "bullets": ["one"],
+            "tickers": [],
+            "overall_stance": "neutral",
+        })
+    assert "no headline extracted" in str(exc_info.value)
+
+
+@pytest.mark.unit
+def test_report_payload_rejects_missing_headline():
+    with pytest.raises(ValidationError) as exc_info:
+        summarize.ReportPayload.model_validate({
+            "bullets": ["one"],
+            "tickers": [],
+            "overall_stance": "neutral",
+        })
+    assert "headline" in str(exc_info.value).lower()
+
+
+@pytest.mark.unit
+def test_report_payload_strips_headline_whitespace():
+    payload = summarize.ReportPayload.model_validate({
+        "headline": "  Main takeaway  ",
+        "bullets": ["one"],
+        "tickers": [],
+        "overall_stance": "neutral",
+    })
+    assert payload.headline == "Main takeaway"
+
+
+@pytest.mark.unit
+def test_system_message_demands_three_to_six_bullets_and_a_headline():
     messages = summarize._messages_for_video(
         {"video_id": "vid1", "title": "Macro Outlook"}, "transcript body"
     )
@@ -424,12 +478,14 @@ def test_system_message_demands_three_to_five_bullets():
     assert system["role"] == "system"
     content = system["content"]
     assert "3" in content
-    assert "5" in content
+    assert "6" in content
     assert "bullet" in content.lower()
+    assert "headline" in content.lower()
+    assert "**bold**" in content
 
 
 @pytest.mark.unit
-def test_twelve_bullet_response_persists_exactly_five_bullets(db_path: Path):
+def test_twelve_bullet_response_persists_exactly_six_bullets(db_path: Path):
     twelve = [f"claim number {i}" for i in range(12)]
     llm = _StubLLM([
         _Message(
@@ -451,9 +507,9 @@ def test_twelve_bullet_response_persists_exactly_five_bullets(db_path: Path):
     assert result["summarized"] == 1
     assert result["errors"] == 0
     assert len(llm.calls) == 1
-    assert payload["bullets"] == twelve[:5]
-    assert len(payload["bullets"]) == 5
-    assert set(payload.keys()) == {"status", "partial", "bullets"}
+    assert payload["bullets"] == twelve[:6]
+    assert len(payload["bullets"]) == 6
+    assert set(payload.keys()) == {"status", "partial", "headline", "bullets"}
     assert payload["status"] == "ok"
     assert payload["partial"] is False
 
@@ -846,6 +902,7 @@ def test_summarize_pending_recovers_fenced_json_response(db_path: Path):
 @pytest.mark.unit
 def test_report_payload_coerces_bare_string_tickers_to_objects():
     payload = summarize.ReportPayload.model_validate({
+        "headline": "Takeaway",
         "bullets": ["one"],
         "tickers": ["NFLX", "GOLD"],
         "overall_stance": "bullish",
@@ -856,6 +913,7 @@ def test_report_payload_coerces_bare_string_tickers_to_objects():
 @pytest.mark.unit
 def test_report_payload_leaves_object_tickers_unchanged():
     payload = summarize.ReportPayload.model_validate({
+        "headline": "Takeaway",
         "bullets": ["one"],
         "tickers": [{"ticker": "AAPL", "stance": "bearish"}],
         "overall_stance": "bullish",
@@ -866,6 +924,7 @@ def test_report_payload_leaves_object_tickers_unchanged():
 @pytest.mark.unit
 def test_report_payload_coerces_mixed_string_and_object_tickers():
     payload = summarize.ReportPayload.model_validate({
+        "headline": "Takeaway",
         "bullets": ["one"],
         "tickers": ["NFLX", {"ticker": "AAPL", "stance": "bearish"}],
         "overall_stance": "neutral",
@@ -879,6 +938,7 @@ def test_summarize_pending_recovers_bare_string_tickers(db_path: Path):
     'tickers.0 Input should be an object [type=model_type, input_value=...]'
     because the model returned a flat string list instead of ticker objects."""
     content = json.dumps({
+        "headline": "Bare string tickers still parse",
         "bullets": ["Bare string tickers still parse"],
         "tickers": ["NFLX", "GOLD"],
         "overall_stance": "bullish",
