@@ -58,6 +58,18 @@ def build_closed_positions_payload(account_id: Optional[str]) -> dict:
             buckets: dict[int, dict] = {
                 b["id"]: b for b in ledger_store.list_subcategories(conn)
             }
+            _con_ids = [cp.con_id for cp in result.closed_positions if cp.con_id is not None]
+            names: dict[int, str] = {}
+            if _con_ids:
+                _ph = ",".join("?" for _ in _con_ids)
+                try:
+                    _rows = conn.execute(
+                        f"SELECT con_id, description FROM instruments WHERE con_id IN ({_ph})",
+                        _con_ids,
+                    ).fetchall()
+                    names = {r["con_id"]: r["description"] for r in _rows if r["description"]}
+                except Exception as _exc:
+                    logger.warning("instrument name lookup failed: %s", _exc)
     except Exception as exc:
         logger.warning("closed-positions reconstruction error: %s", exc)
         return empty_closed_positions_payload()
@@ -83,6 +95,7 @@ def build_closed_positions_payload(account_id: Optional[str]) -> dict:
                 }
         d = cp.to_dict()
         d["subcategory"] = subcat
+        d["name"] = names.get(cp.con_id) or None
         positions.append(d)
 
     return {

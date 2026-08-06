@@ -5,14 +5,13 @@
 import { Fragment } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { SEMANTIC_COLOR_CSS_VARIABLES } from '../../theme/semanticColors'
-
-interface SinceExit {
-  pct_change: number | null
-  as_of: string | null
-}
+import { ClosedPositionSinceExitChart } from './ClosedPositionSinceExitChart'
+import type { SinceExit } from './ClosedPositionSinceExitChart'
 
 export interface ClosedPosition {
   symbol: string
+  name?: string | null
+  isin?: string | null
   asset_class: string
   episode_index: number
   entry_date: string
@@ -41,24 +40,6 @@ function fmtPeriod(days: number): string {
   if (days < 30) return `${days}d`
   if (days < 365) return `${Math.round(days / 30)}mo`
   return `${(days / 365).toFixed(1)}y`
-}
-
-function SinceExitCell({ se }: { se?: SinceExit | null }) {
-  if (!se || se.pct_change == null) {
-    return <span className="text-muted">—</span>
-  }
-  const pct = se.pct_change
-  const sign = pct >= 0 ? '+' : ''
-  const note = pct >= 0 ? 'missed gain' : 'avoided loss'
-  return (
-    <span
-      className="text-xs text-muted"
-      title={`As of ${se.as_of ?? '?'} — counterfactual price move since exit, not realised`}
-    >
-      {sign}{pct.toFixed(1)}%{' '}
-      <span className="opacity-70">({note})</span>
-    </span>
-  )
 }
 
 export function ClosedPositionsTable({ payload }: Props) {
@@ -121,14 +102,14 @@ export function ClosedPositionsTable({ payload }: Props) {
         aria-label="Closed positions"
       >
         <thead>
-          <tr className="text-left text-xs text-muted [&>th]:border-b [&>th]:border-border">
-            <th className="py-2 pr-4">Instrument</th>
-            <th className="py-2 pr-4">Entry</th>
-            <th className="py-2 pr-4">Exit</th>
-            <th className="py-2 pr-4 text-right">Realised P&amp;L</th>
-            <th className="py-2 pr-4 text-right">Period</th>
+          <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border text-left text-xs text-muted">
+            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Instrument</th>
+            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Entry</th>
+            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Exit</th>
+            <th className="sticky top-0 z-30 py-2 pr-4 text-right bg-bg">Realised P&amp;L</th>
+            <th className="sticky top-0 z-30 py-2 pr-4 text-right bg-bg">Period</th>
             <th
-              className="py-2 text-right"
+              className="sticky top-0 z-30 py-2 text-right bg-bg"
               title="Counterfactual price move since you exited — not realised P&L"
             >
               Since Exit
@@ -167,10 +148,13 @@ export function ClosedPositionsTable({ payload }: Props) {
                     className="[&>td]:border-b [&>td]:border-border/60 hover:bg-fg/5"
                   >
                     <td className="py-2 pr-4">
-                      <span className="font-medium text-fg">{cp.symbol}</span>
-                      {cp.episode_index > 1 && (
-                        <span className="ml-1 text-xs text-muted">#{cp.episode_index}</span>
-                      )}
+                      <div className="font-medium text-fg">
+                        {cp.name ?? cp.symbol}
+                        {cp.episode_index > 1 && (
+                          <span className="ml-1 text-xs text-muted">#{cp.episode_index}</span>
+                        )}
+                      </div>
+                      {cp.name && <div className="text-xs text-muted">{cp.symbol}</div>}
                       <div className="text-xs text-muted">{cp.asset_class}</div>
                     </td>
                     <td className="py-2 pr-4 text-xs">
@@ -192,7 +176,13 @@ export function ClosedPositionsTable({ payload }: Props) {
                       {fmtPeriod(cp.holding_period_days)}
                     </td>
                     <td className="py-2 text-right">
-                      <SinceExitCell se={cp.since_exit} />
+                      <ClosedPositionSinceExitChart
+                        symbol={cp.symbol}
+                        exitDate={cp.exit_date}
+                        exitPrice={cp.exit_avg_price_native}
+                        isin={cp.isin}
+                        se={cp.since_exit}
+                      />
                     </td>
                   </tr>
                 )
