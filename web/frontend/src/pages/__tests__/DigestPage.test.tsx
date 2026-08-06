@@ -354,6 +354,48 @@ describe('DigestPage', () => {
       expect(videosCalls.length).toBeGreaterThanOrEqual(2)
     })
 
+    it('formats nested per-stage count objects instead of rendering [object Object]', async () => {
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
+        const u = String(url)
+        if (init?.method === 'POST' && u.includes('/api/digest/refresh')) {
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ available: true, job_id: 'job1', status: 'queued' }) })
+        }
+        if (u.includes('/api/digest/refresh/')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({
+              job_id: 'job1',
+              status: 'done',
+              counts: {
+                youtube: { added: 3, per_channel: {}, errors: {} },
+                transcripts: { total: 3, attempted: 3, ok: 3, no_captions: 0 },
+                dataroma: { produced: 4 },
+                summarize: { total: 39, summarized: 39, errors: 0 },
+              },
+            }),
+          })
+        }
+        if (u.includes('/api/digest/videos')) return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })
+        if (u.includes('/api/digest/analysts')) return Promise.resolve({ ok: true, status: 200, json: async () => ANALYSTS_RESPONSE })
+        if (u.includes('/api/digest/dataroma')) return Promise.resolve({ ok: true, status: 200, json: async () => DATAROMA_RESPONSE })
+        return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+      })
+      vi.stubGlobal('fetch', mockFetch)
+      render(<DigestPage />, { wrapper: Wrapper })
+      await waitFor(() => expect(screen.getByText('NVDA AI Bull Case')).toBeInTheDocument())
+
+      fireEvent.click(screen.getByTestId('pull-now-button'))
+
+      await waitFor(() => expect(screen.getByTestId('pull-counts')).toBeInTheDocument())
+      const text = screen.getByTestId('pull-counts').textContent ?? ''
+      expect(text).not.toContain('[object Object]')
+      expect(text).toContain('youtube: 3 new')
+      expect(text).toContain('transcripts: 3/3 ok')
+      expect(text).toContain('dataroma: 4')
+      expect(text).toContain('summarize: 39/39')
+    })
+
     it('shows "already running" error on 409 response', async () => {
       const mock409 = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
         const u = String(url)

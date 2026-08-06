@@ -12,6 +12,23 @@ import type { AnalystItem, DataromaItem, PullResult, VideoItem } from '../compon
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const POLL_INTERVAL_MS = 2000
 
+function formatStageCount(value: unknown): string {
+  if (typeof value === 'number' || typeof value === 'string') return String(value)
+  if (value == null || typeof value !== 'object') return '—'
+  const obj = value as Record<string, unknown>
+  if (typeof obj.added === 'number') return `${obj.added} new`
+  if (typeof obj.produced === 'number') return `${obj.produced}`
+  if (typeof obj.ok === 'number' && typeof obj.attempted === 'number') return `${obj.ok}/${obj.attempted} ok`
+  if (typeof obj.summarized === 'number' && typeof obj.total === 'number') return `${obj.summarized}/${obj.total}`
+  return `${Object.keys(obj).length} item${Object.keys(obj).length === 1 ? '' : 's'}`
+}
+
+function formatPullCounts(counts: Record<string, unknown>): string {
+  return Object.entries(counts)
+    .map(([stage, value]) => `${stage}: ${formatStageCount(value)}`)
+    .join(', ')
+}
+
 export default function DigestPage() {
   const [videos, setVideos] = useState<VideoItem[]>([])
   const [analysts, setAnalysts] = useState<AnalystItem[]>([])
@@ -152,7 +169,7 @@ export default function DigestPage() {
       {pullResult?.status === 'done' && pullResult.counts && (
         <Banner
           status="success"
-          title={`Pull complete: ${Object.entries(pullResult.counts).map(([k, v]) => `${k}: ${v}`).join(', ')}`}
+          title={`Pull complete: ${formatPullCounts(pullResult.counts)}`}
           container="section"
           data-testid="pull-counts"
         />

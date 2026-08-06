@@ -54,6 +54,6 @@ export interface PullResult {
   job_id: string
   status: 'queued' | 'running' | 'done' | 'error'
   sources?: string[]
-  counts?: Record<string, number>
+  counts?: Record<string, unknown>
   errors?: string[]
 }
