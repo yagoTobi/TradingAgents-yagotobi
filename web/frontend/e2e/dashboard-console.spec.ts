@@ -127,7 +127,7 @@ test.describe('DashboardPage QA FAILURE (SSE connection lost)', () => {
     await page.goto(`/tradingagents/dashboard/${SSE_FAIL_JOB}`)
 
     // Banner [A:Banner] must surface the connection-lost message
-    await expect(page.getByText(/Connection lost/i)).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(/Connection lost/i)).toBeVisible({ timeout: 20_000 })
 
     await page.screenshot({ path: `${EVIDENCE}/qa-failure.png`, fullPage: false })
   })

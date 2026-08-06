@@ -7,7 +7,7 @@ const NVDA_VIDEO = {
   published_at: '2026-07-16T10:00:00Z',
   report: {
     summary: 'Structural bull case on data-center demand.',
-    bullets_json: {
+    bullets: {
       status: 'ok',
       partial: false,
       bullets: ['Data-center demand accelerating', 'Gross margins expanding'],
@@ -43,7 +43,7 @@ const TSLA_VIDEO = {
   published_at: '2026-07-15T10:00:00Z',
   report: {
     summary: 'Cautious on rate-sensitive names.',
-    bullets_json: { status: 'ok', partial: false, bullets: ['Rate cuts already priced in'] },
+    bullets: { status: 'ok', partial: false, bullets: ['Rate cuts already priced in'] },
     overall_stance: 'bearish',
   },
   tickers: [
