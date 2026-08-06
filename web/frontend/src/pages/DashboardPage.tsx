@@ -1,33 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
-import { Section } from '@astryxdesign/core/Section'
-import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
-import { Timestamp } from '@astryxdesign/core/Timestamp'
-import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
-import { StatusDot } from '@astryxdesign/core/StatusDot'
-import { Token } from '@astryxdesign/core/Token'
 import AgentProgress from '../components/progress/AgentProgress'
 import MessageFeed from '../components/messages/MessageFeed'
 import AnalysisPanel from '../components/report/AnalysisPanel'
 import Footer from '../components/layout/Footer'
+import DashboardHeader from '../components/dashboard/DashboardHeader'
 import { useSSE } from '../hooks/useSSE'
 import { useAnalysisState } from '../hooks/useAnalysisState'
 import type { ProgressResponse, ReportSectionKey } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
-
-function decisionVariant(
-  decision: string,
-): 'neutral' | 'success' | 'warning' | 'error' {
-  const d = decision.toLowerCase()
-  if (d.includes('buy') || d.includes('overweight')) return 'success'
-  if (d.includes('sell')) return 'error'
-  if (d.includes('hold') || d.includes('underweight')) return 'warning'
-  return 'neutral'
-}
 
 export default function DashboardPage() {
   const { jobId } = useParams<{ jobId: string }>()
@@ -194,65 +179,14 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-rows-[48px_1fr_40px] h-full bg-body overflow-hidden">
-        <Section
-          variant="section"
-          padding={0}
-          dividers={['bottom']}
-          className="flex items-center justify-between px-4"
-        >
-          <div className="flex items-center gap-3">
-            <Button
-              label="New"
-              variant="ghost"
-              size="sm"
-              onClick={handleNewAnalysis}
-            />
-            <Text size="sm" color="accent" weight="bold">TradingAgents</Text>
-            <Text size="2xs" color="secondary">|</Text>
-            <Heading level={5} maxLines={1}>{displayTicker}</Heading>
-            {displayDate && (
-              <Timestamp value={displayDate} format="date" size="2xs" color="secondary" />
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            {analysisState.status === 'running' && (
-              <>
-                <div className="inline-flex items-center gap-1.5" data-testid="analyzing-indicator">
-                  <StatusDot variant="accent" isPulsing label="Analyzing" />
-                  <Token label="ANALYZING" color="blue" />
-                </div>
-                <Button
-                  label="Halt"
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleCancel}
-                />
-              </>
-            )}
-
-            {analysisState.status === 'interrupted' && (
-              <div className="inline-flex items-center gap-1.5" data-testid="interrupted-indicator">
-                <StatusDot variant="error" label="Interrupted" />
-                <Token label="INTERRUPTED" color="red" />
-              </div>
-            )}
-
-            {analysisState.status === 'error' && (
-              <div className="inline-flex items-center gap-1.5" data-testid="error-indicator">
-                <StatusDot variant="error" label="Error" />
-                <Token label="ERROR" color="red" />
-              </div>
-            )}
-
-            {analysisState.decision && (
-              <Badge
-                variant={decisionVariant(analysisState.decision)}
-                label={analysisState.decision.toUpperCase()}
-              />
-            )}
-          </div>
-        </Section>
+        <DashboardHeader
+          ticker={displayTicker}
+          date={displayDate}
+          status={analysisState.status}
+          decision={analysisState.decision}
+          onNewAnalysis={handleNewAnalysis}
+          onCancel={handleCancel}
+        />
 
         <div className="grid grid-cols-[280px_1fr] overflow-hidden">
           <AgentProgress teams={analysisState.agentTeams} />

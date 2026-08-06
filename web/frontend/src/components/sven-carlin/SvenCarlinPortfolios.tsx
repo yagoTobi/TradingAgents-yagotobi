@@ -1,7 +1,4 @@
 import { useState, useEffect } from 'react'
-import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-} from 'recharts'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -10,7 +7,7 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import { Text } from '@astryxdesign/core/Text'
 import { PortfolioAllocation } from '../portfolio/PortfolioAllocation'
 import type { PieSlice } from '../portfolio/portfolioTypes'
-import { useChartColors } from '../../hooks/useChartColors'
+import { PortfolioLineChart } from './PortfolioLineChart'
 import type { Portfolio, PortfolioSnapshot, PortfolioTransaction } from './svenCarlinTypes'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -45,75 +42,6 @@ function HoldingsAllocation({ snap }: { snap: PortfolioSnapshot }) {
   return (
     <div data-testid="holdings-chart">
       <PortfolioAllocation data={slices} heading="Current Holdings" />
-    </div>
-  )
-}
-
-function ValueHistoryChart({ snapshots }: { snapshots: PortfolioSnapshot[] | undefined }) {
-  const chartColors = useChartColors()
-
-  const points = (snapshots ?? [])
-    .filter((s) => s.totalValueEUR != null)
-    .map((s) => ({ date: s.date, value: s.totalValueEUR as number }))
-
-  if (points.length < 2) return null
-
-  const fmt = (v: number) =>
-    v >= 1e6
-      ? `€${(v / 1e6).toFixed(2)}M`
-      : v >= 1e3
-      ? `€${(v / 1e3).toFixed(1)}k`
-      : `€${v.toFixed(0)}`
-
-  const shortDate = (d: unknown) => {
-    if (typeof d !== 'string') return String(d)
-    const dt = new Date(`${d}T00:00:00`)
-    return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  }
-
-  return (
-    <div data-testid="value-history-chart">
-      <Text type="label" weight="semibold" display="block" className="mb-2">
-        Portfolio Value Over Time
-      </Text>
-      <ResponsiveContainer width="100%" height={200}>
-        <LineChart data={points} margin={{ top: 4, right: 4, bottom: 4, left: 0 }}>
-          <XAxis
-            dataKey="date"
-            tickFormatter={shortDate}
-            tick={{ fill: chartColors.axisTick, fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            tickFormatter={fmt}
-            tick={{ fill: chartColors.axisTick, fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-            width={60}
-          />
-          <Tooltip
-            formatter={(value: number) => [fmt(value), 'Value']}
-            labelFormatter={shortDate}
-            contentStyle={{
-              backgroundColor: chartColors.tooltipBackground,
-              border: `1px solid ${chartColors.tooltipBorder}`,
-              borderRadius: '6px',
-              color: chartColors.tooltipText,
-              fontSize: '12px',
-            }}
-          />
-          <Line
-            type="monotone"
-            dataKey="value"
-            stroke={chartColors.info}
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
     </div>
   )
 }
@@ -167,11 +95,9 @@ function PortfolioCard({ portfolio }: { portfolio: Portfolio }) {
           </div>
         )}
 
-        {/* Holdings composition — donut chart of current positions */}
         {snap != null && <HoldingsAllocation snap={snap} />}
 
-        {/* Value over time — line chart across all snapshots */}
-        <ValueHistoryChart snapshots={portfolio.snapshots} />
+        <PortfolioLineChart snapshots={portfolio.snapshots} />
 
         {recent.length > 0 && (
           <div>
