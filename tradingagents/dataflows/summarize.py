@@ -27,12 +27,13 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol, TypedDict
 
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.llm_clients.api_key_env import get_api_key_env
@@ -147,6 +148,31 @@ class ReportPayload(BaseModel):
     tickers: list[TickerPayload]
     overall_stance: Stance
 
+    @model_validator(mode="before")
+    @classmethod
+    def coerce_bare_string_tickers(cls, data: object) -> object:
+        """Coerce a bare-string ticker list into the required object shape.
+
+        Despite the prompt requesting objects, the model sometimes returns
+        ``"tickers": ["NFLX", "GOLD"]`` instead of
+        ``[{"ticker": "NFLX", "stance": "..."}]`` -- verified against real
+        production output (three real videos failed with
+        "Input should be an object [type=model_type, input_value='NFLX'...]").
+        A bare string carries no per-ticker stance, so it inherits the
+        report's overall_stance rather than being rejected outright.
+        """
+        if not isinstance(data, dict):
+            return data
+        tickers = data.get("tickers")
+        if not isinstance(tickers, list):
+            return data
+        overall_stance = data.get("overall_stance", "neutral")
+        coerced = [
+            {"ticker": item, "stance": overall_stance} if isinstance(item, str) else item
+            for item in tickers
+        ]
+        return {**data, "tickers": coerced}
+
     @field_validator("bullets")
     @classmethod
     def require_bullets(cls, value: list[str]) -> list[str]:
@@ -193,11 +219,25 @@ def _missing_api_key_error(provider: str) -> str | None:
 
 
 def _token_count(text: str, llm: SummaryLLM) -> int:
+    """Best-effort token estimate used only to decide whether to chunk.
+
+    ``llm.get_num_tokens`` on LangChain chat models with no native tokenizer
+    falls back to a HuggingFace ``transformers`` tokenizer, which is an
+    OPTIONAL dependency not installed in this environment. That fallback
+    raises ``ImportError`` (not ``TypeError``/``ValueError``/``RuntimeError``),
+    which previously propagated out of this function, aborted the entire
+    ``summarize_pending`` batch before any video was persisted, and made
+    every "Pull now" and per-video retry fail instantly with no error row
+    ever written. This is only ever used to size chunks -- a crude
+    chars/4 estimate is a perfectly safe fallback for that purpose, so ANY
+    tokenizer failure (import, network, or otherwise) must degrade to the
+    heuristic rather than crash the run.
+    """
     tokenizer = getattr(llm, "get_num_tokens", None)
     if callable(tokenizer):
         try:
             return int(tokenizer(text))
-        except (TypeError, ValueError, RuntimeError):
+        except Exception:
             pass
     return max(1, len(text) // 4)
 
@@ -223,8 +263,30 @@ def _chunk_transcript(
     return ChunkPlan(chunks=chunks[:max_chunks], partial=len(chunks) > max_chunks)
 
 
+_FENCE_PATTERN = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?```\s*$", re.DOTALL)
+
+
+def _strip_markdown_fence(content: str) -> str:
+    """Strip a wrapping markdown code fence, if present.
+
+    Claude/Bedrock models frequently wrap "strict JSON" output in a
+    ```json ... ``` fence despite explicit instructions not to. Pydantic's
+    ``model_validate_json`` then fails immediately with "Invalid JSON:
+    expected value at line 1 column 1" on the leading backticks -- this
+    silently drops every summary from a model with this habit (verified: two
+    real videos failed this exact way, and the JSON-repair retry in
+    ``_invoke_structured`` re-fenced the output and failed identically on the
+    second attempt too, so retrying alone never recovers from this). Stripping
+    the fence before parsing is the correct fix, not a prompt tweak, because
+    LLM adherence to "no markdown" instructions is not reliable enough to
+    depend on.
+    """
+    match = _FENCE_PATTERN.match(content.strip())
+    return match.group(1).strip() if match else content
+
+
 def _parse_report(content: str) -> ReportPayload:
-    return ReportPayload.model_validate_json(content)
+    return ReportPayload.model_validate_json(_strip_markdown_fence(content))
 
 
 def _parse_error(content: str) -> str | None:

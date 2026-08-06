@@ -737,3 +737,164 @@ def test_summarize_pending_video_ids_force_overwrites_existing_error_report(db_p
     assert payload["status"] == "ok"
     assert payload["bullets"] == ["Now it works"]
     assert report["overall_stance"] == "neutral"
+
+
+class _TokenizerRaisesImportError:
+    """Stub LLM whose get_num_tokens mirrors the real-world failure: LangChain's
+    default tokenizer falls back to the optional `transformers` package and
+    raises ImportError when it is not installed."""
+
+    def __init__(self, responses: list[_Message]):
+        self._responses = responses
+        self.calls: list[list[dict[str, str]]] = []
+
+    def get_num_tokens(self, text: str) -> int:
+        raise ImportError(
+            "Could not import transformers python package. This is needed "
+            "in order to calculate get_num_tokens. "
+            "Please install it with `pip install transformers`."
+        )
+
+    def invoke(self, messages: list[dict[str, str]]) -> _Message:
+        self.calls.append(messages)
+        return self._responses.pop(0)
+
+
+@pytest.mark.unit
+def test_token_count_falls_back_to_heuristic_on_import_error():
+    llm = _TokenizerRaisesImportError([])
+    assert summarize._token_count("hello world", llm) == max(1, len("hello world") // 4)
+
+
+@pytest.mark.unit
+def test_summarize_pending_survives_tokenizer_import_error(db_path: Path):
+    """Regression for the real bug: a raising get_num_tokens must not abort
+    the whole batch before any video is persisted (previously: zero reports
+    written, every 'Pull now' and retry failed instantly with no error row)."""
+    llm = _TokenizerRaisesImportError([
+        _Message(
+            content=_summary_json(["It still works"], [], "neutral"),
+            usage_metadata={"input_tokens": 10, "output_tokens": 5},
+        )
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_tokenizer_crash")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+        report = news_store.get_video_report(conn, "vid_tokenizer_crash")
+
+    assert result["errors"] == 0
+    assert result["summarized"] == 1
+    assert report is not None
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "ok"
+    assert payload["bullets"] == ["It still works"]
+
+
+@pytest.mark.unit
+def test_strip_markdown_fence_removes_json_fence():
+    fenced = '```json\n{"bullets": ["a"], "tickers": [], "overall_stance": "neutral"}\n```'
+    assert summarize._strip_markdown_fence(fenced) == '{"bullets": ["a"], "tickers": [], "overall_stance": "neutral"}'
+
+
+@pytest.mark.unit
+def test_strip_markdown_fence_removes_bare_fence():
+    fenced = '```\n{"bullets": ["a"], "tickers": [], "overall_stance": "neutral"}\n```'
+    assert summarize._strip_markdown_fence(fenced) == '{"bullets": ["a"], "tickers": [], "overall_stance": "neutral"}'
+
+
+@pytest.mark.unit
+def test_strip_markdown_fence_leaves_unfenced_content_unchanged():
+    raw = '{"bullets": ["a"], "tickers": [], "overall_stance": "neutral"}'
+    assert summarize._strip_markdown_fence(raw) == raw
+
+
+@pytest.mark.unit
+def test_summarize_pending_recovers_fenced_json_response(db_path: Path):
+    """Regression for the real bug: two real videos failed with 'Invalid JSON:
+    expected value at line 1 column 1' because Claude/Bedrock wrapped its
+    otherwise-valid JSON in a ```json fence."""
+    fenced_content = (
+        '```json\n' + _summary_json(["Fenced but valid"], [], "bullish") + '\n```'
+    )
+    llm = _StubLLM([
+        _Message(
+            content=fenced_content,
+            usage_metadata={"input_tokens": 10, "output_tokens": 5},
+        )
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_fenced")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+        report = news_store.get_video_report(conn, "vid_fenced")
+
+    assert result["errors"] == 0
+    assert result["summarized"] == 1
+    assert len(llm.calls) == 1
+    payload = json.loads(report["bullets_json"])
+    assert payload["status"] == "ok"
+    assert payload["bullets"] == ["Fenced but valid"]
+
+
+@pytest.mark.unit
+def test_report_payload_coerces_bare_string_tickers_to_objects():
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": ["one"],
+        "tickers": ["NFLX", "GOLD"],
+        "overall_stance": "bullish",
+    })
+    assert [(t.ticker, t.stance) for t in payload.tickers] == [("NFLX", "bullish"), ("GOLD", "bullish")]
+
+
+@pytest.mark.unit
+def test_report_payload_leaves_object_tickers_unchanged():
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": ["one"],
+        "tickers": [{"ticker": "AAPL", "stance": "bearish"}],
+        "overall_stance": "bullish",
+    })
+    assert [(t.ticker, t.stance) for t in payload.tickers] == [("AAPL", "bearish")]
+
+
+@pytest.mark.unit
+def test_report_payload_coerces_mixed_string_and_object_tickers():
+    payload = summarize.ReportPayload.model_validate({
+        "bullets": ["one"],
+        "tickers": ["NFLX", {"ticker": "AAPL", "stance": "bearish"}],
+        "overall_stance": "neutral",
+    })
+    assert [(t.ticker, t.stance) for t in payload.tickers] == [("NFLX", "neutral"), ("AAPL", "bearish")]
+
+
+@pytest.mark.unit
+def test_summarize_pending_recovers_bare_string_tickers(db_path: Path):
+    """Regression for the real bug: multiple real videos failed with
+    'tickers.0 Input should be an object [type=model_type, input_value=...]'
+    because the model returned a flat string list instead of ticker objects."""
+    content = json.dumps({
+        "bullets": ["Bare string tickers still parse"],
+        "tickers": ["NFLX", "GOLD"],
+        "overall_stance": "bullish",
+    })
+    llm = _StubLLM([
+        _Message(content=content, usage_metadata={"input_tokens": 10, "output_tokens": 5}),
+    ])
+
+    def factory(provider: str, model: str):
+        return _StubClient(llm)
+
+    with news_store.open_db(db_path) as conn:
+        _seed_video(conn, "vid_bare_tickers")
+        result = summarize.summarize_pending(conn, _cfg(), llm_factory=factory)
+        tickers = news_store.list_report_tickers(conn, "vid_bare_tickers")
+
+    assert result["errors"] == 0
+    assert result["summarized"] == 1
+    assert {t["ticker"] for t in tickers} == {"NFLX", "GOLD"}
