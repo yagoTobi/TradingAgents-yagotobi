@@ -17,6 +17,7 @@ from rich.table import Table
 from rich.text import Text
 
 from cli.messages import format_tool_args
+from tradingagents.roster import ANALYST_AGENTS, ANALYST_ORDER, FIXED_TEAMS
 
 
 def create_layout():
@@ -76,16 +77,8 @@ def _render_progress(layout, message_buffer):
     progress_table.add_column("Status", style="yellow", justify="center", width=20)
 
     all_teams = {
-        "Analyst Team": [
-            "Market Analyst",
-            "Social Analyst",
-            "News Analyst",
-            "Fundamentals Analyst",
-        ],
-        "Research Team": ["Bull Researcher", "Bear Researcher", "Research Manager"],
-        "Trading Team": ["Trader"],
-        "Risk Management": ["Aggressive Analyst", "Neutral Analyst", "Conservative Analyst"],
-        "Portfolio Management": ["Portfolio Manager"],
+        "Analyst Team": [ANALYST_AGENTS[key] for key in ANALYST_ORDER],
+        **FIXED_TEAMS,
     }
 
     teams = {}

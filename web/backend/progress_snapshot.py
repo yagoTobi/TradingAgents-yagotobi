@@ -30,40 +30,12 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-# Mirror of useAnalysisState.ts buildInitialTeams()/TEAM_ORDER/SECTION_TITLES.
-# Kept local (not imported from sse_handler) so this module owns its own copy
-# of the frontend contract and sse_handler stays untouched.
-_ANALYST_AGENTS = {
-    "market": "Market Analyst",
-    "social": "Social Analyst",
-    "news": "News Analyst",
-    "fundamentals": "Fundamentals Analyst",
-}
-
-_FIXED_TEAMS = {
-    "Research Team": ["Bull Researcher", "Bear Researcher", "Research Manager"],
-    "Trading Team": ["Trader"],
-    "Risk Management": ["Aggressive Analyst", "Neutral Analyst", "Conservative Analyst"],
-    "Portfolio Management": ["Portfolio Manager"],
-}
-
-TEAM_ORDER = [
-    "Analyst Team",
-    "Research Team",
-    "Trading Team",
-    "Risk Management",
-    "Portfolio Management",
-]
-
-SECTION_TITLES = {
-    "market_report": "Market Analysis",
-    "sentiment_report": "Social Sentiment",
-    "news_report": "News Analysis",
-    "fundamentals_report": "Fundamentals Analysis",
-    "investment_plan": "Research Team Decision",
-    "trader_investment_plan": "Trading Team Plan",
-    "final_trade_decision": "Portfolio Manager Decision",
-}
+from tradingagents.roster import (
+    ANALYST_AGENTS as _ANALYST_AGENTS,
+    FIXED_TEAMS as _FIXED_TEAMS,
+    SECTION_TITLES,
+    TEAM_ORDER,
+)
 
 _MESSAGE_CAP = 50
 _HIGH_VALUE_TERMINAL = frozenset({"analysis_complete", "error", "stream_end"})

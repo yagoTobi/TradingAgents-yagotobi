@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import ast
 
-from cli.buffer import (
-    ANALYST_AGENT_NAMES,
+from tradingagents.roster import (
+    ANALYST_AGENTS,
     ANALYST_ORDER,
     ANALYST_REPORT_MAP,
+    FIXED_TEAMS,
 )
 
 
@@ -82,7 +83,7 @@ def format_tool_args(args, max_length=80) -> str:
 
 def update_research_team_status(message_buffer, status):
     """Update status for research team members (not Trader)."""
-    research_team = ["Bull Researcher", "Bear Researcher", "Research Manager"]
+    research_team = FIXED_TEAMS["Research Team"]
     for agent in research_team:
         message_buffer.update_agent_status(agent, status)
 
@@ -103,7 +104,7 @@ def update_analyst_statuses(message_buffer, chunk):
         if analyst_key not in selected:
             continue
 
-        agent_name = ANALYST_AGENT_NAMES[analyst_key]
+        agent_name = ANALYST_AGENTS[analyst_key]
         report_key = ANALYST_REPORT_MAP[analyst_key]
 
         if chunk.get(report_key):
@@ -120,5 +121,5 @@ def update_analyst_statuses(message_buffer, chunk):
             message_buffer.update_agent_status(agent_name, "pending")
 
     if not found_active and selected:  # noqa: SIM102  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
-        if message_buffer.agent_status.get("Bull Researcher") == "pending":
-            message_buffer.update_agent_status("Bull Researcher", "in_progress")
+        if message_buffer.agent_status.get(FIXED_TEAMS["Research Team"][0]) == "pending":
+            message_buffer.update_agent_status(FIXED_TEAMS["Research Team"][0], "in_progress")

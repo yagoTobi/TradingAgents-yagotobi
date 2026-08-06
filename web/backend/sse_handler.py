@@ -17,39 +17,17 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import LLMResult
 
-from cli.buffer import (
-    ANALYST_AGENT_NAMES,
-    ANALYST_ORDER,
-    ANALYST_REPORT_MAP,
-    MessageBuffer,
-)
+from cli.buffer import MessageBuffer
 from cli.stats_handler import _model_from_serialized
 from tradingagents.llm_clients.pricing import compute_cost
-
-SECTION_TITLES = {
-    "market_report": "Market Analysis",
-    "sentiment_report": "Social Sentiment",
-    "news_report": "News Analysis",
-    "fundamentals_report": "Fundamentals Analysis",
-    "investment_plan": "Research Team Decision",
-    "trader_investment_plan": "Trading Team Plan",
-    "final_trade_decision": "Portfolio Manager Decision",
-}
-
-TEAM_MAP = {
-    "Market Analyst": "Analyst Team",
-    "Social Analyst": "Analyst Team",
-    "News Analyst": "Analyst Team",
-    "Fundamentals Analyst": "Analyst Team",
-    "Bull Researcher": "Research Team",
-    "Bear Researcher": "Research Team",
-    "Research Manager": "Research Team",
-    "Trader": "Trading Team",
-    "Aggressive Analyst": "Risk Management",
-    "Conservative Analyst": "Risk Management",
-    "Neutral Analyst": "Risk Management",
-    "Portfolio Manager": "Portfolio Management",
-}
+from tradingagents.roster import (
+    ANALYST_AGENTS,
+    ANALYST_ORDER,
+    ANALYST_REPORT_MAP,
+    FIXED_TEAMS,
+    SECTION_TITLES,
+    TEAM_MAP,
+)
 
 
 def _is_empty(val) -> bool:
@@ -242,7 +220,7 @@ def translate_chunk_to_events(
     for analyst_key in ANALYST_ORDER:
         if analyst_key not in selected:
             continue
-        agent_name = ANALYST_AGENT_NAMES[analyst_key]
+        agent_name = ANALYST_AGENTS[analyst_key]
         report_key = ANALYST_REPORT_MAP[analyst_key]
         if chunk.get(report_key):
             old = buffer.report_sections.get(report_key)
@@ -269,9 +247,9 @@ def translate_chunk_to_events(
 
     # Research team — bull/bear debating — trigger bull researcher in_progress when all analysts done
     all_analysts_done = all(
-        buffer.agent_status.get(ANALYST_AGENT_NAMES[k]) == "completed"
+        buffer.agent_status.get(ANALYST_AGENTS[k]) == "completed"
         for k in selected
-        if k in ANALYST_AGENT_NAMES
+        if k in ANALYST_AGENTS
     )
     if all_analysts_done and buffer.agent_status.get("Bull Researcher") == "pending":
         buffer.update_agent_status("Bull Researcher", "in_progress")
@@ -290,7 +268,7 @@ def translate_chunk_to_events(
         count = int(debate.get("count", 0) or 0)
 
         if bull or bear:
-            for agent in ("Bull Researcher", "Bear Researcher", "Research Manager"):
+            for agent in FIXED_TEAMS["Research Team"]:
                 if buffer.agent_status.get(agent) not in ("in_progress", "completed"):
                     buffer.update_agent_status(agent, "in_progress")
         if bull:
@@ -305,7 +283,7 @@ def translate_chunk_to_events(
             content = f"### Research Manager Decision\n{judge}"
             buffer.update_report_section("investment_plan", content)
             emit_report("investment_plan", content, is_final=True)
-            for agent in ("Bull Researcher", "Bear Researcher", "Research Manager"):
+            for agent in FIXED_TEAMS["Research Team"]:
                 buffer.update_agent_status(agent, "completed")
             buffer.update_agent_status("Trader", "in_progress")
             for agent, s in [("Bull Researcher", "completed"), ("Bear Researcher", "completed"),

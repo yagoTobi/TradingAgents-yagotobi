@@ -11,29 +11,17 @@ import type {
   AgentStatusValue,
   MessageEntry,
 } from '../types'
-import { TEAM_ORDER, SECTION_TITLES } from '../types'
+import { TEAM_ORDER, SECTION_TITLES, ANALYST_AGENTS, FIXED_TEAMS } from '../generated/roster'
 
 function buildInitialTeams(analysts: string[]): TeamGroup[] {
-  const analystAgents: Record<string, string> = {
-    market: 'Market Analyst',
-    social: 'Social Analyst',
-    news: 'News Analyst',
-    fundamentals: 'Fundamentals Analyst',
-  }
-  const fixedTeams: Record<string, string[]> = {
-    'Research Team': ['Bull Researcher', 'Bear Researcher', 'Research Manager'],
-    'Trading Team': ['Trader'],
-    'Risk Management': ['Aggressive Analyst', 'Neutral Analyst', 'Conservative Analyst'],
-    'Portfolio Management': ['Portfolio Manager'],
-  }
   const groups: Record<string, TeamGroup> = {}
   TEAM_ORDER.forEach((t) => { groups[t] = { team: t, agents: [] } })
 
   analysts.forEach((a) => {
-    const name = analystAgents[a]
+    const name = ANALYST_AGENTS[a]
     if (name) groups['Analyst Team'].agents.push({ agent: name, team: 'Analyst Team', status: 'pending' })
   })
-  Object.entries(fixedTeams).forEach(([team, agents]) => {
+  Object.entries(FIXED_TEAMS).forEach(([team, agents]) => {
     agents.forEach((name) => groups[team].agents.push({ agent: name, team, status: 'pending' }))
   })
 

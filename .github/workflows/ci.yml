@@ -59,3 +59,6 @@ jobs:
         # The repo is fully clean under the strict select, so we lint everything
         # (results/ and worklog/ are excluded via pyproject extend-exclude).
         run: ruff check .
+      - name: Roster drift gate
+        # Fails when the generated frontend roster drifts from tradingagents/roster.py.
+        run: python scripts/generate_roster_ts.py --check

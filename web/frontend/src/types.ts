@@ -117,15 +117,7 @@ export interface AnalysisFormData {
   anthropic_effort?: string
 }
 
-export const SECTION_TITLES: Record<ReportSectionKey, string> = {
-  market_report: 'Market Analysis',
-  sentiment_report: 'Social Sentiment',
-  news_report: 'News Analysis',
-  fundamentals_report: 'Fundamentals Analysis',
-  investment_plan: 'Research Team Decision',
-  trader_investment_plan: 'Trading Team Plan',
-  final_trade_decision: 'Portfolio Manager Decision',
-}
+export { TEAM_ORDER, SECTION_TITLES } from './generated/roster'
 
 export interface ProgressSnapshot {
   status: string
@@ -161,11 +153,3 @@ export interface ProgressResponse {
   snapshot: ProgressSnapshot | null
   progress_updated_at: number | null
 }
-
-export const TEAM_ORDER = [
-  'Analyst Team',
-  'Research Team',
-  'Trading Team',
-  'Risk Management',
-  'Portfolio Management',
-]
