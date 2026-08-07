@@ -44,10 +44,12 @@ from __future__ import annotations
 
 import argparse
 import ast
+import io
 import json
 import re
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -180,41 +182,87 @@ def code_is_selected(code: str) -> bool:
     )
 
 
-def net_new_noqa(base: str, diff_files: list[str]) -> list[dict]:
-    """Every noqa directive present in HEAD but not at base, across changed .py files.
+def _genuine_noqa_comments(source: str) -> list[tuple[int, str, str]] | None:
+    """Genuine trailing ``# noqa`` comment tokens in ``source``.
 
-    A directive is 'net-new' when its stripped source line is absent from the
-    base version of the same file (so lines that merely moved are not counted,
-    and every line of a brand-new file counts).
+    Returns ``[(lineno, physical_line, comment_text), ...]`` -- one per real
+    PEP8/ruff suppression directive -- or ``None`` when ``source`` cannot be
+    tokenized (surfaced by the caller, never silently swallowed).
+
+    A ``# noqa`` counts only when BOTH hold, which is exactly what a real ruff
+    directive is and precisely what the previous bare-substring scan got wrong:
+
+      * it is a genuine ``tokenize.COMMENT`` token -- so the identical characters
+        appearing inside a string literal / docstring or a quoted Python string
+        argument (all ``STRING`` tokens, never ``COMMENT``) are never mistaken
+        for a directive; and
+      * the physical line carries non-whitespace code BEFORE the ``#`` -- so a
+        standalone comment-only line (e.g. a section header) is not a trailing
+        suppression on real code and is excluded.
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return None
+    out: list[tuple[int, str, str]] = []
+    for tok in tokens:
+        if tok.type != tokenize.COMMENT:
+            continue
+        if not _NOQA_RE.search(tok.string):
+            continue
+        before = tok.line[: tok.start[1]]
+        if not before.strip():
+            continue  # standalone comment line -- not a directive on real code
+        out.append((tok.start[0], tok.line.rstrip("\n"), tok.string))
+    return out
+
+
+def net_new_noqa(base: str, diff_files: list[str]) -> tuple[list[dict], list[str]]:
+    """Every genuine ``# noqa`` directive present in HEAD but not at base.
+
+    Scans only changed ``.py`` files, and only real trailing-comment directives
+    (see ``_genuine_noqa_comments``). A directive is 'net-new' when its stripped
+    source line is absent from the base version of the same file (so lines that
+    merely moved are not counted, and every directive in a brand-new file counts).
+
+    Returns ``(directives, unparseable)`` where ``unparseable`` names any file
+    whose HEAD content ``tokenize`` rejected -- reported as advisory rather than
+    crashing the whole F2 gate.
     """
     found: list[dict] = []
+    unparseable: list[str] = []
     for path in diff_files:
         if not path.endswith(".py"):
             continue
         head_text = git_show("HEAD", path)
         if head_text is None:
             continue  # deleted at HEAD
-        base_text = git_show(base, path) or ""
-        base_noqa = {ln.strip() for ln in base_text.splitlines() if _NOQA_RE.search(ln)}
+        base_comments = _genuine_noqa_comments(git_show(base, path) or "")
+        base_noqa = {line.strip() for _, line, _ in base_comments} if base_comments else set()
+        head_comments = _genuine_noqa_comments(head_text)
+        if head_comments is None:
+            unparseable.append(path)
+            continue
         head_lines = head_text.splitlines()
-        for i, line in enumerate(head_lines):
-            codes = noqa_codes(line)
+        for lineno, physical_line, comment in head_comments:
+            codes = noqa_codes(comment)  # _NOQA_RE applied to the comment text ONLY
             if codes is None:
                 continue
-            if line.strip() in base_noqa:
+            stripped = physical_line.strip()
+            if stripped in base_noqa:
                 continue  # unchanged / pre-existing suppression
-            prev = head_lines[i - 1] if i > 0 else ""
+            prev = head_lines[lineno - 2] if lineno >= 2 else ""
             found.append(
                 {
                     "file": path,
-                    "lineno": i + 1,
-                    "text": line.strip(),
+                    "lineno": lineno,
+                    "text": stripped,
                     "codes": codes,
-                    "load_dotenv": ("load_dotenv" in line) or ("load_dotenv" in prev),
-                    "marker": FORK_MARKER in line,
+                    "load_dotenv": ("load_dotenv" in physical_line) or ("load_dotenv" in prev),
+                    "marker": FORK_MARKER in physical_line,
                 }
             )
-    return found
+    return found, unparseable
 
 
 def classify_noqa(n: dict) -> str:
@@ -310,7 +358,7 @@ def f2_a_upstream(base: str, names: list[str]) -> Result:
 
 
 def f2_b_noqa(base: str, names: list[str]) -> Result:
-    entries = net_new_noqa(base, names)
+    entries, unparseable = net_new_noqa(base, names)
     buckets: dict[str, list[dict]] = {"class1_e402": [], "class2_forkdebt": [], "inert_nonselected": [], "VIOLATION": []}
     for n in entries:
         buckets[classify_noqa(n)].append(n)
@@ -327,6 +375,8 @@ def f2_b_noqa(base: str, names: list[str]) -> Result:
         lines.append(f"    advisory (silences non-selected {','.join(n['codes'])}): {n['file']}:{n['lineno']}")
     for n in violations:
         lines.append(f"    VIOLATION ({','.join(n['codes']) or 'blanket'}): {n['file']}:{n['lineno']}  {n['text']}")
+    for path in unparseable:
+        lines.append(f"    advisory (unparseable -- tokenize rejected, skipped): {path}")
     return Result("(b) # noqa discipline", ok, "\n".join(lines))
 
 
