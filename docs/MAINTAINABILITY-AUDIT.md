@@ -354,6 +354,16 @@ failure mode from the auto-layout sprawl that DenseTable was built to fix. No ex
 for it. The new regression test closes this specific gap; any NEW fixed-rem column with interactive
 content should get the same live-measurement treatment before shipping.
 
+### Post-ship correction: noqa-detector false positives on prose, docstrings, and section headers
+
+**Shipped in commit `48c9eb6`; fixed in commit `1c26aac`.**
+
+`scripts/check_final_invariants.py` was untracked in git until commit `48c9eb6`, so the F2 gate's `git diff --name-only base..HEAD` never included it in any scan. Once tracked, the file appeared in its own diff and immediately tripped its own `# noqa` compliance rule — but the rule was wrong. The detector used a bare `_NOQA_RE.search(line)` against every full physical line, so it matched the literal substring `# noqa` anywhere in the source text: inside docstring prose, inside a Python string literal, and on standalone section-header comment lines that carry no code at all. This produced four false "VIOLATION (blanket)" entries at `scripts/check_final_invariants.py:27,147,156,330`, plus a fifth softer hit at line 157 classified as inert advisory. None of these lines suppressed a real lint warning; they were documentation text and structural comments that happened to contain the substring.
+
+**Fix:** Commit `1c26aac` rewrote the detector to use Python's `tokenize` module. Only genuine `tokenize.COMMENT` tokens are examined (docstrings and string literals are `STRING` tokens and are never reached). A comment token only counts as a real suppression directive if there is non-whitespace code before the `#` on that physical line, which excludes standalone comment-only lines such as section headers. This is a general fix, not a file-specific exemption: it still correctly flags a genuine blanket `# noqa` placed on a real code line.
+
+**Lesson:** Any diff-based or regex-based compliance scanner needs to prove both directions before trusting it: that it still catches the real violation, and that it doesn't fire on prose, docstrings, or comments that merely contain the target substring. A substring match on a raw source line is never sufficient for a code-syntax-aware rule. When the target is a specific token kind (comment, string, identifier), use the language's own tokenizer or AST rather than a text pattern that can appear inside any of them.
+
 ### Documentation finding
 
 ---
