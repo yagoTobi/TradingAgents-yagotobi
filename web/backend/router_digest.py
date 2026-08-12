@@ -3,15 +3,33 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable
+from concurrent.futures import Future
 from datetime import datetime, timedelta, timezone
 from typing import Any, Final, TypeVar
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, JsonValue
+from pydantic import JsonValue
 
 from tradingagents.storage import news_store
 from tradingagents.storage.artifacts import is_cloud_mode
 from tradingagents.storage.news_store import RefreshInProgressError
+
+from .digest_models import (
+    DIGEST_BULLETS_ADAPTER,
+    DigestAnalystsResponse,
+    DigestAnalystView,
+    DigestBulletsPayload,
+    DigestDataromaItem,
+    DigestDataromaResponse,
+    DigestRefreshCreatedResponse,
+    DigestRefreshStatusResponse,
+    DigestVideoFreshness,
+    DigestVideoItem,
+    DigestVideoReport,
+    DigestVideosResponse,
+    DigestVideoTicker,
+    LocalOnlyUnavailable,
+)
 
 router = APIRouter()
 
@@ -32,133 +50,6 @@ T = TypeVar("T")
 _INFLIGHT_RESUMMARIZE: Final[set[str]] = set()
 
 
-class LocalOnlyUnavailable(BaseModel):
-    """Response body signalling the digest is disabled in cloud mode."""
-
-    available: bool = False
-    reason: str = "local-only"
-
-
-class DigestVideoTicker(BaseModel):
-    """A per-ticker stance extracted from a digest video."""
-
-    ticker: str
-    ticker_unverified: bool | None = None
-    stance: str | None = None
-    held: bool | None = None
-    matched_symbol: str | None = None
-    cross_ref_status: str | None = None
-
-
-class DigestVideoReport(BaseModel):
-    """The LLM summary of a digest video: prose, bullets, stance, and cost provenance."""
-
-    summary: str | None = None
-    bullets: JsonValue | None = None
-    overall_stance: str | None = None
-    summary_model: str | None = None
-    summary_provider: str | None = None
-    summary_cost_usd: float | None = None
-    cost_estimated: bool | None = None
-    summarized_at: str | None = None
-
-
-class DigestVideoFreshness(BaseModel):
-    """When a digest video was last fetched and last summarised."""
-
-    fetched_at: str | None = None
-    summarized_at: str | None = None
-
-
-class DigestVideoItem(BaseModel):
-    """One digest video with its report, per-ticker stances, wallet relevance, and freshness."""
-
-    video_id: str
-    channel_id: str | None = None
-    channel_name: str | None = None
-    lang: str | None = None
-    title: str | None = None
-    published_at: str | None = None
-    url: str | None = None
-    transcript_status: str | None = None
-    fetched_at: str | None = None
-    report: DigestVideoReport | None = None
-    tickers: list[DigestVideoTicker]
-    wallet_relevant: bool
-    freshness: DigestVideoFreshness
-
-
-class DigestVideosResponse(BaseModel):
-    """Paged listing of digest videos with total and generation timestamp."""
-
-    items: list[DigestVideoItem]
-    total: int
-    limit: int
-    offset: int
-    generated_at: str
-
-
-class DigestAnalystView(BaseModel):
-    """A channel's rolling analyst summary over its recent videos."""
-
-    channel_id: str
-    channel_name: str | None = None
-    rolling_summary: str | None = None
-    window_n: int | None = None
-    updated_at: str | None = None
-
-
-class DigestAnalystsResponse(BaseModel):
-    """Listing of per-channel analyst views with total and generation timestamp."""
-
-    items: list[DigestAnalystView]
-    total: int
-    generated_at: str
-
-
-class DigestDataromaItem(BaseModel):
-    """One derived Dataroma snapshot with its as-of date and staleness note."""
-
-    kind: str
-    investor_code: str
-    derived_summary: str | None = None
-    source_url: str | None = None
-    as_of: str
-    last_checked_at: str | None = None
-    lag_note: str
-
-
-class DigestDataromaResponse(BaseModel):
-    """Listing of Dataroma snapshots sharing an as-of date and staleness note."""
-
-    items: list[DigestDataromaItem]
-    total: int
-    as_of: str | None = None
-    lag_note: str
-    generated_at: str
-
-
-class DigestRefreshCreatedResponse(BaseModel):
-    """Response when a digest refresh is accepted: the new ``job_id`` and its status."""
-
-    available: bool = True
-    job_id: str
-    status: str
-
-
-class DigestRefreshStatusResponse(BaseModel):
-    """Poll response for a digest refresh job: status, sources, per-stage counts, and errors."""
-
-    job_id: str
-    status: str
-    sources: list[str]
-    counts: dict[str, JsonValue]
-    errors: dict[str, JsonValue]
-    started_at: str | None = None
-    ended_at: str | None = None
-    generated_at: str
-
-
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -175,16 +66,17 @@ async def _run_blocking(
     *,
     timeout: float = DIGEST_FETCH_TIMEOUT_S,
 ) -> T:
-    loop = asyncio.get_event_loop()
-    executor = getattr(request.app.state, "portfolio_executor", None)
+    future = _submit_blocking(request, fn)
+    return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(future)), timeout=timeout)
+
+
+def _submit_blocking(request: Request, fn: Callable[[], T]) -> Future[T]:
+    executor = getattr(request.app.state, "digest_executor", None)
     if executor is None:
-        from .main import executor as default_executor
+        from .main import _digest_executor as default_executor
 
         executor = default_executor
-    return await asyncio.wait_for(
-        loop.run_in_executor(executor, fn),
-        timeout=timeout,
-    )
+    return executor.submit(fn)
 
 
 def _loads_json(raw: str | None, fallback: JsonValue) -> JsonValue:
@@ -200,6 +92,13 @@ def _db_bool(value: Any) -> bool | None:
     if value is None:
         return None
     return bool(value)
+
+
+def _load_bullets(raw: str | None) -> DigestBulletsPayload | None:
+    value = _loads_json(raw, None)
+    if value is None:
+        return None
+    return DIGEST_BULLETS_ADAPTER.validate_python(value)
 
 
 def _video_filter_sql(channel_id: str | None, wallet_relevant: bool | None) -> tuple[str, list[Any]]:
@@ -229,8 +128,44 @@ def _channel_name_lookup() -> dict[str, str]:
     return youtube.channel_name_map()
 
 
-def _video_item(conn, row: dict[str, Any], channel_names: dict[str, str]) -> DigestVideoItem:
-    report = news_store.get_video_report(conn, row["video_id"])
+def _video_item(
+    row: dict[str, Any],
+    channel_names: dict[str, str],
+    tickers: list[dict[str, Any]] | None = None,
+) -> DigestVideoItem:
+    # Compatibility adapter for callers/tests using the former
+    # ``_video_item(conn, row, channel_names)`` helper signature.
+    if hasattr(row, "execute"):
+        conn = row
+        video = channel_names
+        names = tickers if isinstance(tickers, dict) else {}
+        report_row = news_store.get_video_report(conn, video["video_id"])
+        ticker_rows = news_store.list_report_tickers(conn, video["video_id"])
+        enriched = {
+            **video,
+            "report_summary": report_row.get("summary") if report_row else None,
+            "report_bullets_json": report_row.get("bullets_json") if report_row else None,
+            "report_overall_stance": report_row.get("overall_stance") if report_row else None,
+            "report_summary_model": report_row.get("summary_model") if report_row else None,
+            "report_summary_provider": report_row.get("summary_provider") if report_row else None,
+            "report_summary_cost_usd": report_row.get("summary_cost_usd") if report_row else None,
+            "report_cost_estimated": report_row.get("cost_estimated") if report_row else None,
+            "report_summarized_at": report_row.get("summarized_at") if report_row else None,
+        }
+        return _video_item(enriched, names, ticker_rows)
+
+    report = None
+    if row.get("report_summary") is not None or row.get("report_bullets_json") is not None:
+        report = {
+            "summary": row.get("report_summary"),
+            "bullets_json": row.get("report_bullets_json"),
+            "overall_stance": row.get("report_overall_stance"),
+            "summary_model": row.get("report_summary_model"),
+            "summary_provider": row.get("report_summary_provider"),
+            "summary_cost_usd": row.get("report_summary_cost_usd"),
+            "cost_estimated": row.get("report_cost_estimated"),
+            "summarized_at": row.get("report_summarized_at"),
+        }
     tickers = [
         DigestVideoTicker(
             ticker=ticker["ticker"],
@@ -240,7 +175,7 @@ def _video_item(conn, row: dict[str, Any], channel_names: dict[str, str]) -> Dig
             matched_symbol=ticker.get("matched_symbol"),
             cross_ref_status=ticker.get("cross_ref_status"),
         )
-        for ticker in news_store.list_report_tickers(conn, row["video_id"])
+        for ticker in (tickers or [])
     ]
     video_report = None
     summarized_at = None
@@ -248,7 +183,7 @@ def _video_item(conn, row: dict[str, Any], channel_names: dict[str, str]) -> Dig
         summarized_at = report.get("summarized_at")
         video_report = DigestVideoReport(
             summary=report.get("summary"),
-            bullets=_loads_json(report.get("bullets_json"), None),
+            bullets=_load_bullets(report.get("bullets_json")),
             overall_stance=report.get("overall_stance"),
             summary_model=report.get("summary_model"),
             summary_provider=report.get("summary_provider"),
@@ -282,13 +217,23 @@ def _read_videos(
     channel_names = _channel_name_lookup()
     with news_store.open_db() as conn:
         where_sql, params = _video_filter_sql(channel_id, wallet_relevant)
-        total = conn.execute(f"SELECT COUNT(*) FROM videos v{where_sql}", params).fetchone()[0]
-        rows = conn.execute(
-            f"SELECT v.* FROM videos v{where_sql} "
-            "ORDER BY v.published_at DESC LIMIT ? OFFSET ?",
-            [*params, limit, offset],
-        ).fetchall()
-        items = [_video_item(conn, dict(row), channel_names) for row in rows]
+        total, rows = news_store.list_digest_video_rows(
+            conn, where_sql=where_sql, params=params, limit=limit, offset=offset
+        )
+        grouped: dict[str, tuple[dict[str, Any], list[dict[str, Any]]]] = {}
+        for row in rows:
+            video_id = row["video_id"]
+            base, ticker_rows = grouped.setdefault(video_id, (row, []))
+            if row.get("ticker") is not None:
+                ticker_rows.append({
+                    "ticker": row["ticker"],
+                    "ticker_unverified": row.get("ticker_unverified"),
+                    "stance": row.get("ticker_stance"),
+                    "held": row.get("ticker_held"),
+                    "matched_symbol": row.get("ticker_matched_symbol"),
+                    "cross_ref_status": row.get("ticker_cross_ref_status"),
+                })
+        items = [_video_item(row, channel_names, ticker_rows) for row, ticker_rows in grouped.values()]
     return DigestVideosResponse(items=items, total=total, limit=limit, offset=offset, generated_at=_now_iso())
 
 
@@ -301,7 +246,20 @@ def _resummarize_video(video_id: str) -> DigestVideoItem | None:
         if video is None:
             return None
         summarize.summarize_pending(conn, video_ids=[video_id], force=True)
-        return _video_item(conn, video, channel_names)
+        report = news_store.get_video_report(conn, video_id)
+        tickers = news_store.list_report_tickers(conn, video_id)
+        enriched = {
+            **video,
+            "report_summary": report.get("summary") if report else None,
+            "report_bullets_json": report.get("bullets_json") if report else None,
+            "report_overall_stance": report.get("overall_stance") if report else None,
+            "report_summary_model": report.get("summary_model") if report else None,
+            "report_summary_provider": report.get("summary_provider") if report else None,
+            "report_summary_cost_usd": report.get("summary_cost_usd") if report else None,
+            "report_cost_estimated": report.get("cost_estimated") if report else None,
+            "report_summarized_at": report.get("summarized_at") if report else None,
+        }
+        return _video_item(enriched, channel_names, tickers)
 
 
 def _read_analysts() -> DigestAnalystsResponse:
@@ -495,9 +453,9 @@ async def create_digest_refresh(request: Request) -> DigestRefreshCreatedRespons
             job_id = news_store.create_refresh_job(conn, list(DEFAULT_REFRESH_SOURCES))
         except RefreshInProgressError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-    executor = getattr(request.app.state, "portfolio_executor", None)
+    executor = getattr(request.app.state, "digest_executor", None)
     if executor is None:
-        from .main import executor as default_executor
+        from .main import _digest_executor as default_executor
 
         executor = default_executor
     executor.submit(DigestRefreshRunner(job_id).run)
@@ -537,14 +495,15 @@ async def resummarize_digest_video(
             detail="A re-summarise is already in progress for this video",
         )
     _INFLIGHT_RESUMMARIZE.add(video_id)
-    try:
-        item = await _run_blocking(
-            request,
-            lambda: _resummarize_video(video_id),
-            timeout=DIGEST_RESUMMARIZE_TIMEOUT_S,
-        )
-    finally:
-        _INFLIGHT_RESUMMARIZE.discard(video_id)
+    loop = asyncio.get_running_loop()
+    future = _submit_blocking(request, lambda: _resummarize_video(video_id))
+    future.add_done_callback(
+        lambda _future: loop.call_soon_threadsafe(_INFLIGHT_RESUMMARIZE.discard, video_id)
+    )
+    item = await asyncio.wait_for(
+        asyncio.shield(asyncio.wrap_future(future)),
+        timeout=DIGEST_RESUMMARIZE_TIMEOUT_S,
+    )
     if item is None:
         raise HTTPException(status_code=404, detail="Video not found")
     return item

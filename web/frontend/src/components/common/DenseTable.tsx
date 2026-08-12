@@ -28,6 +28,7 @@ interface DenseTableProps {
   children: ReactNode
   className?: string
   'data-testid'?: string
+  preserveFixedWidths?: boolean
 }
 
 /**
@@ -59,6 +60,7 @@ export function DenseTable({
   children,
   className = '',
   'data-testid': testId,
+  preserveFixedWidths = false,
 }: DenseTableProps) {
   const fixedRem = cols
     .filter((c) => c.width.endsWith('rem'))
@@ -70,6 +72,9 @@ export function DenseTable({
         className={`w-full text-sm table-fixed border-separate border-spacing-0${className ? ` ${className}` : ''}`}
         aria-label={ariaLabel}
         data-testid={testId}
+        style={preserveFixedWidths && cols.every((column) => column.width.endsWith('rem'))
+          ? { minWidth: `${fixedRem}rem` }
+          : undefined}
       >
         <colgroup>
           {cols.map((c, i) => (

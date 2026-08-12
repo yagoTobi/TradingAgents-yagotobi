@@ -1,95 +1,43 @@
 // Shared types for portfolio components — centralises interfaces that would
 // otherwise be duplicated across PortfolioPage and its split sub-modules.
 
-export interface Lot {
-  trade_dt: string
-  quantity: number
-  price_native: number
-  currency: string
-}
+import type {
+  AssetClassAllocation,
+  CashCurrencyAmount as GeneratedCashCurrencyAmount,
+  ClosedPosition as GeneratedClosedPosition,
+  ClosedPositionsResponse,
+  PortfolioCash,
+  PortfolioLot,
+  PortfolioPosition,
+  PortfolioResponse,
+  PortfolioSubcategoryBucket,
+  PriceReturns as GeneratedPriceReturns,
+  PriceReturnWindow as GeneratedPriceReturnWindow,
+  PriceReturnWindows,
+  SectorAllocation,
+  SinceExit as GeneratedSinceExit,
+  SubcategoryAllocation,
+} from '../../generated/portfolio'
 
-export interface Position {
-  symbol: string
-  asset_class: string
-  quantity: number
-  avg_cost_base: number
-  value: number
-  value_basis: string
-  weight_pct: number
-  realized_pnl_ytd_base: number
-  analyst_ticker: string
-  ticker_unverified: boolean
-  name?: string
-  sector?: string
-  listing_exchange?: string | null
-  unrealized_pnl_base?: number | null
-  first_bought?: string | null
-  lots?: Lot[]
-  isin?: string | null
-  instrument_key?: string
-  subcategory?: { id: number; label: string; color_hex: string }
-}
-
-export interface AllocSlice {
-  asset_class: string
-  value: number
-  weight_pct: number
-}
-
-export interface SectorSlice {
-  sector: string
-  value: number
-  weight_pct: number
-}
+export type Lot = PortfolioLot
+export type Position = PortfolioPosition
+export type AllocSlice = AssetClassAllocation
+export type SectorSlice = SectorAllocation
+export type CashCurrencyAmount = GeneratedCashCurrencyAmount
+export type CashSummary = PortfolioCash
+export type SubcatSlice = SubcategoryAllocation
+export type SubcatBucket = PortfolioSubcategoryBucket
+export type PortfolioData = PortfolioResponse
+export type PriceReturnWindow = GeneratedPriceReturnWindow
+export type PriceReturns = GeneratedPriceReturns
+export type SinceExit = GeneratedSinceExit
+export type ClosedPosition = GeneratedClosedPosition
+export type ClosedPositionsPayload = ClosedPositionsResponse
 
 export interface PieSlice {
   name: string
   value: number
   color_hex?: string
-}
-
-export interface CashCurrencyAmount {
-  currency: string
-  amount: number
-}
-
-export interface CashSummary {
-  by_currency: CashCurrencyAmount[]
-  base_currency: string | null
-  total_base: number
-  basis: 'confident' | 'degraded'
-  degraded_currencies: string[]
-}
-
-export interface SubcatSlice {
-  id: number
-  label: string
-  color_hex: string
-  value: number
-  weight_pct: number
-}
-
-export interface SubcatBucket {
-  id: number
-  label: string
-  color_hex: string
-  sort_order: number
-  is_seed: number
-  deletable: number
-}
-
-export interface PortfolioData {
-  reconciled?: boolean
-  account_id?: string | null
-  as_of_date?: string
-  nav_eur?: number
-  nav_basis?: string
-  nav_degraded?: boolean
-  cash?: CashSummary | null
-  positions?: Position[]
-  allocation_by_asset_class?: AllocSlice[]
-  allocation_by_sector?: SectorSlice[]
-  allocation_by_subcategory?: SubcatSlice[]
 }
 
 export interface RefreshStatus {
@@ -98,8 +46,8 @@ export interface RefreshStatus {
 }
 
 export type SortKey =
-  | 'instrument' | 'asset_class' | 'quantity' | 'avg_cost_base'
-  | 'value' | 'weight_pct' | 'realized_pnl_ytd_base'
+  | 'instrument' | 'quantity' | 'avg_cost_base'
+  | 'value' | 'weight_pct' | 'unrealized_pnl_base'
 
 export type SortDir = 'asc' | 'desc'
 
@@ -122,22 +70,7 @@ export interface HistPoint {
 
 // Instrument PRICE returns (5D..5Y) — distinct from the user's lot-adjusted P&L
 // (Position.realized_pnl_ytd_base / unrealized_pnl_base); do not conflate them.
-export type PriceReturnWindowKey =
-  | '5d' | '2w' | '1m' | '3m' | '6m' | '1y' | '3y' | '5y'
-
-export interface PriceReturnWindow {
-  pct: number // trailing return over the window, in PERCENT (1.23 = +1.23%)
-  start_date: string
-  start_close: number
-}
-
-export interface PriceReturns {
-  ticker?: string | null
-  as_of: string | null
-  latest_close: number | null
-  // null when the window's start date precedes the earliest available price.
-  windows: Record<PriceReturnWindowKey, PriceReturnWindow | null>
-}
+export type PriceReturnWindowKey = keyof PriceReturnWindows
 
 export interface GroupedSection {
   subcat: { id: number; label: string; color_hex: string }
@@ -168,11 +101,10 @@ export function allocationWithCash(
 export function compareBy(a: Position, b: Position, { key, dir }: SortState): number {
   const mul = dir === 'asc' ? 1 : -1
   if (key === 'instrument') return mul * (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, undefined, { sensitivity: 'base' })
-  if (key === 'asset_class') return mul * a.asset_class.localeCompare(b.asset_class, undefined, { sensitivity: 'base' })
   const fields: Record<string, (p: Position) => number | null | undefined> = {
     quantity: (p) => p.quantity, avg_cost_base: (p) => p.avg_cost_base,
     value: (p) => p.value, weight_pct: (p) => p.weight_pct,
-    realized_pnl_ytd_base: (p) => p.realized_pnl_ytd_base,
+    unrealized_pnl_base: (p) => p.unrealized_pnl_base,
   }
   const av = fields[key]?.(a)
   const bv = fields[key]?.(b)
@@ -180,6 +112,10 @@ export function compareBy(a: Position, b: Position, { key, dir }: SortState): nu
   if (av == null) return 1
   if (bv == null) return -1
   return mul * (av - bv)
+}
+
+export function portfolioPositionKey(position: Position): string {
+  return position.instrument_key
 }
 
 export interface InstrumentTrade {

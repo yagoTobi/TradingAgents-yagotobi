@@ -9,10 +9,9 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
+import { requestJson } from '../../api/client'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 import type { StockDetail, StockSummary } from './svenCarlinTypes'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 function makeListColumns(
   onSelect: (ticker: string) => void,
@@ -62,16 +61,19 @@ function StockDetailView({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/sven-carlin/stocks/${encodeURIComponent(ticker)}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Not found: ${ticker}`)
-        return r.json() as Promise<StockDetail>
-      })
+    requestJson<StockDetail>(`/api/sven-carlin/stocks/${encodeURIComponent(ticker)}`, {
+      signal: controller.signal,
+    })
       .then(setDetail)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed to load'))
+      .catch((e: unknown) => {
+        if (e instanceof Error && e.name === 'AbortError') return
+        setError(e instanceof Error ? e.message : 'Failed to load')
+      })
       .finally(() => setLoading(false))
+    return () => controller.abort()
   }, [ticker])
 
   return (
@@ -179,19 +181,27 @@ export function SvenCarlinStocks() {
   const handleSelect = useCallback((ticker: string) => setSelectedTicker(ticker), [])
   const columns = makeListColumns(handleSelect)
 
-  const fetchList = useCallback(() => {
+  const fetchList = useCallback((signal?: AbortSignal) => {
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/sven-carlin/stocks`)
-      .then((r) => r.json() as Promise<{ items: StockSummary[]; total: number }>)
+    requestJson<{ items: StockSummary[]; total: number }>('/api/sven-carlin/stocks', {
+      signal,
+    })
       .then((data) => {
         setItems(Array.isArray(data.items) ? data.items : [])
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed to load stocks'))
+      .catch((e: unknown) => {
+        if (e instanceof Error && e.name === 'AbortError') return
+        setError(e instanceof Error ? e.message : 'Failed to load stocks')
+      })
       .finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => { fetchList() }, [fetchList])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchList(controller.signal)
+    return () => controller.abort()
+  }, [fetchList])
 
   if (selectedTicker) {
     return (

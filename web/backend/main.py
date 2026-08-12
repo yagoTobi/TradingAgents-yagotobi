@@ -29,12 +29,14 @@ from .router_watchlist import router as watchlist_router
 executor = ThreadPoolExecutor(max_workers=3)
 # Dedicated pool: portfolio fetches must not queue behind long analysis graphs.
 _portfolio_executor = ThreadPoolExecutor(max_workers=2)
+_digest_executor = ThreadPoolExecutor(max_workers=2)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI lifespan: reconcile orphaned runs and start the scheduled refresh on startup; tear them down on shutdown."""
     app.state.portfolio_executor = _portfolio_executor
+    app.state.digest_executor = _digest_executor
 
     # At startup the in-memory JobManager is empty, so any DB row still marked
     # running/queued was left behind by a dead prior process -> interrupt it.
@@ -55,6 +57,7 @@ async def lifespan(app: FastAPI):
             await scheduler_task
     executor.shutdown(wait=False)
     _portfolio_executor.shutdown(wait=False)
+    _digest_executor.shutdown(wait=False)
 
 
 app = FastAPI(title="TradingAgents Web API", lifespan=lifespan)
@@ -65,7 +68,7 @@ _allowed_origins = os.environ.get("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(","
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in _allowed_origins if o.strip()],
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 

@@ -60,7 +60,7 @@ export function useAnalysisState(
     setState((prev) => {
       switch (event.type) {
         case 'agent_status': {
-          const { agent, status } = event.payload as { agent: string; status: string }
+          const { agent, status } = event.payload
           const teams = prev.agentTeams.map((group) => ({
             ...group,
             agents: group.agents.map((a) =>
@@ -76,7 +76,7 @@ export function useAnalysisState(
         }
 
         case 'message': {
-          const p = event.payload as { timestamp: string; msg_type: string; content: string }
+          const p = event.payload
           const entry = {
             id: uuidv4(),
             timestamp: p.timestamp,
@@ -90,7 +90,7 @@ export function useAnalysisState(
         }
 
         case 'tool_call': {
-          const p = event.payload as { timestamp: string; tool_name: string; args: string }
+          const p = event.payload
           const entry = {
             id: uuidv4(),
             timestamp: p.timestamp,
@@ -104,7 +104,7 @@ export function useAnalysisState(
         }
 
         case 'report_update': {
-          const p = event.payload as { section: string; title: string; content: string; is_final: boolean }
+          const p = event.payload
           const key = p.section as ReportSectionKey
           const sections = new Map(prev.reportSections)
           sections.set(key, {
@@ -121,7 +121,7 @@ export function useAnalysisState(
         }
 
         case 'stats_update': {
-          const p = event.payload as Record<string, number>
+          const p = event.payload
           const s = { ...prev.stats }
           if (p.llm_calls_delta != null) s.llm_calls += p.llm_calls_delta
           if (p.tool_calls_delta != null) s.tool_calls += p.tool_calls_delta
@@ -133,7 +133,7 @@ export function useAnalysisState(
         }
 
         case 'debate_update': {
-          const p = event.payload as Record<string, unknown>
+          const p = event.payload
           if (p.team === 'research') {
             const debate: ResearchDebate = {
               round: (p.round as number) ?? 1,
@@ -163,16 +163,17 @@ export function useAnalysisState(
         }
 
         case 'analysis_complete': {
-          const p = event.payload as { decision: string }
+          const p = event.payload
           return { ...prev, status: 'completed', decision: p.decision }
         }
 
         case 'error': {
-          const p = event.payload as { message: string }
+          const p = event.payload
           const nextStatus =
-            prev.status === 'interrupted' || prev.status === 'cancelled'
+            p.status ??
+            (prev.status === 'interrupted' || prev.status === 'cancelled'
               ? prev.status
-              : ('error' as const)
+              : 'error')
           return { ...prev, status: nextStatus, errorMessage: p.message }
         }
 

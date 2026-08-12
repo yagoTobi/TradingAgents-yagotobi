@@ -33,21 +33,36 @@ _SAMPLE_PAYLOAD = {
     "view": "management",
     "closed_positions": [
         {
+            "account_id": "U123",
+            "con_id": 101,
             "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "isin": "US0378331005",
+            "listing_exchange": "NASDAQ",
             "asset_class": "STK",
+            "currency": "USD",
+            "base_currency": "EUR",
+            "matching_rule": "FIFO",
+            "view": "management",
             "episode_index": 1,
+            "quantity": 2,
             "entry_date": "2024-01-02",
             "entry_avg_price_native": 150.0,
             "entry_avg_price_base": 138.0,
             "exit_date": "2024-06-01",
             "exit_avg_price_native": 180.0,
             "exit_avg_price_base": 165.6,
+            "cost_basis_base": 276.0,
+            "proceeds_base": 552.0,
+            "fees_base": 0.0,
             "realized_pnl_base": 276.0,
             "holding_period_days": 151,
             "subcategory": {"id": 1, "label": "US Equities", "color_hex": "#4f8ef7"},
         }
     ],
     "unmatched_count": 3,
+    "available": True,
+    "reason": None,
 }
 
 

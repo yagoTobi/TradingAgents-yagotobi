@@ -18,10 +18,11 @@ function groupLotsByDate(lots: Lot[]): LotGroup[] {
   const byDate = new Map<string, { qty: number; cost: number; currency: string }>()
   for (const lot of lots) {
     const key = lot.trade_dt || '—'
-    const acc = byDate.get(key) ?? { qty: 0, cost: 0, currency: lot.currency }
+    const currency = lot.currency ?? ''
+    const acc = byDate.get(key) ?? { qty: 0, cost: 0, currency }
     acc.qty += lot.quantity
     acc.cost += lot.quantity * lot.price_native
-    acc.currency = lot.currency
+    acc.currency = currency
     byDate.set(key, acc)
   }
   return [...byDate.entries()]

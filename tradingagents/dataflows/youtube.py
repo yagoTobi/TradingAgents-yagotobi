@@ -28,7 +28,6 @@ from __future__ import annotations
 import logging
 import os
 import re
-import socket
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -131,17 +130,11 @@ def channel_name_map(path: Path | None = None) -> dict[str, str]:
 
 
 def _parse_feed(url: str, timeout: float):
-    """Fetch + parse a feed URL with feedparser under an identified UA.
-
-    feedparser has no timeout parameter, so we bound the underlying socket for
-    the duration of the call and restore the prior default afterwards.
-    """
-    prior = socket.getdefaulttimeout()
-    socket.setdefaulttimeout(timeout)
-    try:
-        return feedparser.parse(url, agent=_UA)
-    finally:
-        socket.setdefaulttimeout(prior)
+    """Fetch with a request-scoped timeout, then parse the returned bytes."""
+    request = Request(url, headers={"User-Agent": _UA})
+    with urlopen(request, timeout=timeout) as response:  # noqa: S310
+        payload = response.read()
+    return feedparser.parse(payload)
 
 
 def _retry_after_seconds(parsed) -> float | None:
@@ -224,7 +217,7 @@ def poll_channel(
             continue
         if news_store.get_video(conn, video_id) is not None:
             continue  # already ingested — do not clobber its transcript fields
-        news_store.upsert_video(
+        news_store.insert_discovered_video(
             conn,
             video_id=video_id,
             channel_id=channel_id,
@@ -233,7 +226,6 @@ def poll_channel(
             title=entry.get("title"),
             published_at=entry.get("published"),
             url=entry.get("link"),
-            transcript_status="pending",
         )
         added += 1
     return added

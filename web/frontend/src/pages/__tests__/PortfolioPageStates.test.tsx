@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
@@ -139,5 +139,53 @@ describe('State (c) — positions + reconciled', () => {
   it('shows position rows', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText('AAPL')).toBeInTheDocument())
+  })
+})
+
+describe('Bundled closed positions', () => {
+  it('renders the snapshot from /api/portfolio without a second closed-position request', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      const path = String(url)
+      if (path.endsWith('/api/portfolio/refresh')) {
+        return Promise.resolve(new Response(JSON.stringify({ available: false }), { status: 200 }))
+      }
+      if (path.endsWith('/api/portfolio/subcategories')) {
+        return Promise.resolve(new Response(JSON.stringify({ subcategories: [] }), { status: 200 }))
+      }
+      if (path.endsWith('/api/portfolio/closed-positions')) {
+        return Promise.reject(new Error('legacy closed endpoint should not be requested'))
+      }
+      if (path.endsWith('/api/portfolio')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              reconciled: true,
+              account_id: 'U123',
+              positions: [POSITION],
+              allocation_by_asset_class: [],
+                closed_history: {
+                matching_rule: 'FIFO',
+                view: 'management',
+                closed_positions: [],
+                unmatched_count: 0,
+                available: true,
+                reason: null,
+              },
+            }),
+            { status: 200 },
+          ),
+        )
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    fireEvent.click(await screen.findByTestId('tab-closed'))
+
+    expect(await screen.findByText('No closed positions found.')).toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/portfolio/closed-positions')),
+    ).toBe(false)
   })
 })

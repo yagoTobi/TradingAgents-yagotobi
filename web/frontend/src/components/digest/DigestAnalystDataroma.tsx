@@ -42,11 +42,12 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
                     )}
                   </span>
                   <span className="text-xs text-secondary">
-                    {a.window_n} videos · {relativeTime(a.updated_at)}
+                    {a.window_n ?? 0} videos
+                    {a.updated_at ? ` · ${relativeTime(a.updated_at)}` : ''}
                   </span>
                 </div>
                 <div className="text-xs text-primary" data-testid="rolling-summary">
-                  <MarkdownRenderer content={a.rolling_summary} />
+                  <MarkdownRenderer content={a.rolling_summary ?? ''} />
                 </div>
               </Card>
             ))}

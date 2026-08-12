@@ -24,6 +24,8 @@ from fastapi.responses import RedirectResponse
 from tradingagents.storage.artifacts import is_cloud_mode, presign_artifact
 from tradingagents.storage.store import get_store
 
+from .analysis_models import ReportEnvelope, ReportListResponse
+
 router = APIRouter()
 
 
@@ -80,7 +82,7 @@ def _row_to_summary(row: dict) -> dict:
     }
 
 
-@router.get("/reports")
+@router.get("/reports", response_model=ReportListResponse)
 async def list_reports(
     ticker: str | None = None,
     decision: str | None = Query(
@@ -103,7 +105,7 @@ async def list_reports(
     return {"reports": [_row_to_summary(r) for r in rows]}
 
 
-@router.get("/reports/by-key/{ticker}/{trade_date}")
+@router.get("/reports/by-key/{ticker}/{trade_date}", response_model=ReportEnvelope)
 async def get_report_by_key(ticker: str, trade_date: str):
     """Resolve the most recent run for ``(ticker, trade_date)``, then return it.
 
@@ -157,7 +159,7 @@ async def get_report_card(run_id: str):
         raise HTTPException(status_code=500, detail=f"Card unreadable: {e}")  # noqa: B904  # fork-owned lint debt; see docs/MAINTAINABILITY-AUDIT.md
 
 
-@router.get("/reports/{run_id}")
+@router.get("/reports/{run_id}", response_model=ReportEnvelope)
 async def get_report_by_id(run_id: str):
     """Return the full state log + summary fields for a stored run.
 

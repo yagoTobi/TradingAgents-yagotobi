@@ -3,8 +3,7 @@ import { Sparkles } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Tooltip } from '@astryxdesign/core/Tooltip'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { requestJson } from '../../api/client'
 
 interface Defaults {
   provider: string
@@ -40,8 +39,7 @@ export default function PoweredByBadge({ variant = 'chip' }: Props) {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/config/defaults`)
-      .then((r) => (r.ok ? r.json() : null))
+    requestJson<Defaults>('/api/config/defaults')
       .then((d) => {
         setDefaults(d)
         setLoaded(true)

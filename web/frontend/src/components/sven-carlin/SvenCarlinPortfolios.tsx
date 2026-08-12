@@ -5,12 +5,11 @@ import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Text } from '@astryxdesign/core/Text'
+import { requestJson } from '../../api/client'
 import { PortfolioAllocation } from '../portfolio/PortfolioAllocation'
 import type { PieSlice } from '../portfolio/portfolioTypes'
 import { PortfolioLineChart } from './PortfolioLineChart'
 import type { Portfolio, PortfolioSnapshot, PortfolioTransaction } from './svenCarlinTypes'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 function latestSnapshot(snapshots: PortfolioSnapshot[] | undefined): PortfolioSnapshot | null {
   if (!Array.isArray(snapshots) || snapshots.length === 0) return null
@@ -133,17 +132,21 @@ export function SvenCarlinPortfolios() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/sven-carlin/portfolios`)
-      .then((r) => r.json() as Promise<{ items: Portfolio[]; total: number }>)
+    requestJson<{ items: Portfolio[]; total: number }>('/api/sven-carlin/portfolios', {
+      signal: controller.signal,
+    })
       .then((data) => {
         setItems(Array.isArray(data.items) ? data.items : [])
       })
       .catch((e: unknown) => {
+        if (e instanceof Error && e.name === 'AbortError') return
         setError(e instanceof Error ? e.message : 'Failed to load portfolios')
       })
       .finally(() => setLoading(false))
+    return () => controller.abort()
   }, [])
 
   if (loading) {

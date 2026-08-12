@@ -87,9 +87,13 @@ describe('WatchlistTab', () => {
     const entry = makeEntry(1, { symbol: 'AAPL' })
     setupFetch({ entries: [entry] })
     const positions: Position[] = [
-      { symbol: 'AAPL', asset_class: 'STK', quantity: 5, avg_cost_base: 150,
+      { symbol: 'AAPL', asset_class: 'STK', currency: 'USD', listing_exchange: 'NASDAQ',
+        quantity: 5, avg_cost_base: 150,
         value: 800, value_basis: 'market', weight_pct: 3.0, realized_pnl_ytd_base: 50,
-        analyst_ticker: 'AAPL', ticker_unverified: false },
+        analyst_ticker: 'AAPL', ticker_unverified: false, name: 'Apple Inc.',
+        sector: 'Technology', unrealized_pnl_base: 50, first_bought: '2026-01-01',
+        lots: [], isin: 'US0378331005', instrument_key: 'US0378331005',
+        subcategory: { id: 1, label: 'Tech', color_hex: '#aabb00' } },
     ]
     renderTab(positions)
     await waitForLoad()

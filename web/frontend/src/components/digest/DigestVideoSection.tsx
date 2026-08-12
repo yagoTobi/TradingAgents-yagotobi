@@ -9,8 +9,7 @@ import { Text } from '@astryxdesign/core/Text'
 import type { TickerTag, VideoItem } from './digestTypes'
 import { DigestVideoEmbed } from './DigestVideoEmbed'
 import MarkdownRenderer from '../common/MarkdownRenderer'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { requestJson } from '../../api/client'
 
 type BadgeVariant = 'neutral' | 'success' | 'error' | 'warning'
 
@@ -35,7 +34,7 @@ function relativeTime(iso: string): string {
 function TickerChip({ tag }: { tag: TickerTag }) {
   return (
     <Badge
-      variant={stanceToBadgeVariant(tag.stance)}
+      variant={stanceToBadgeVariant(tag.stance ?? 'neutral')}
       data-testid="ticker-chip"
       label={
         <>
@@ -58,7 +57,10 @@ function VideoCard({ video }: { video: VideoItem }) {
   }, [video])
 
   const bullets = current.report?.bullets?.bullets ?? []
-  const headline = current.report?.bullets?.headline
+  const headline =
+    current.report?.bullets?.status === 'ok'
+      ? current.report.bullets.headline
+      : null
   const isError =
     current.report?.bullets?.status === 'error' ||
     current.report?.overall_stance === 'error'
@@ -69,12 +71,11 @@ function VideoCard({ video }: { video: VideoItem }) {
     setRetrying(true)
     setRetryFailed(false)
     try {
-      const res = await fetch(
-        `${API_BASE}/api/digest/videos/${encodeURIComponent(current.video_id)}/resummarize`,
+      const data = await requestJson<VideoItem & { available?: boolean }>(
+        `/api/digest/videos/${encodeURIComponent(current.video_id)}/resummarize`,
         { method: 'POST' },
       )
-      const data = (await res.json()) as VideoItem & { available?: boolean }
-      if (!res.ok || data.available === false) {
+      if (data.available === false) {
         setRetryFailed(true)
         return
       }
@@ -93,7 +94,7 @@ function VideoCard({ video }: { video: VideoItem }) {
       <div className="flex items-start justify-between gap-2 mt-2">
         <div className="flex-1 min-w-0">
           <Heading level={5} textWrap="wrap">
-            {current.title}
+            {current.title ?? current.video_id}
           </Heading>
           <p className="text-sm text-secondary mt-0.5">
             {current.channel_name ?? current.channel_id}

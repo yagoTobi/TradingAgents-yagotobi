@@ -145,6 +145,75 @@ def test_report_ticker_requires_existing_video_fk(db_path: Path):
         news_store.upsert_report_ticker(conn, video_id="ghost", ticker="AAPL", stance="bullish")
 
 
+@pytest.mark.unit
+def test_discovery_and_transcript_updates_preserve_each_others_fields(db_path: Path):
+    with news_store.open_db(db_path) as conn:
+        assert news_store.insert_discovered_video(
+            conn,
+            video_id="v1",
+            channel_id="channel",
+            title="Original title",
+            url="https://example.test/v1",
+        )
+        news_store.update_transcript_state(
+            conn,
+            video_id="v1",
+            transcript_status="ok",
+            attempt_count=1,
+            next_retry_at=None,
+            last_error=None,
+            fetched_at="2026-08-12T10:00:00+00:00",
+            transcript="Transcript body",
+            transcript_type="manual",
+            preserve_transcript=False,
+        )
+        assert not news_store.insert_discovered_video(
+            conn,
+            video_id="v1",
+            channel_id="changed",
+            title="Changed title",
+            url="https://example.test/changed",
+        )
+        row = news_store.get_video(conn, "v1")
+
+    assert row["title"] == "Original title"
+    assert row["channel_id"] == "channel"
+    assert row["transcript"] == "Transcript body"
+    assert row["transcript_status"] == "ok"
+
+
+@pytest.mark.unit
+def test_digest_read_model_uses_two_statements_for_any_page_size(db_path: Path):
+    with news_store.open_db(db_path) as conn:
+        for index in range(5):
+            video_id = f"v{index}"
+            news_store.upsert_video(
+                conn,
+                video_id=video_id,
+                published_at=f"2026-08-{index + 1:02d}",
+            )
+            news_store.upsert_video_report(
+                conn,
+                video_id=video_id,
+                summary=f"summary {index}",
+                bullets={"status": "ok", "partial": False, "bullets": ["point"]},
+            )
+            news_store.upsert_report_ticker(conn, video_id=video_id, ticker="AAPL")
+
+        statements: list[str] = []
+        conn.set_trace_callback(
+            lambda sql: statements.append(sql)
+            if sql.lstrip().upper().startswith(("SELECT", "WITH"))
+            else None
+        )
+        total, rows = news_store.list_digest_video_rows(conn, limit=5)
+        conn.set_trace_callback(None)
+
+    assert total == 5
+    assert len(rows) == 5
+    assert len(statements) == 2
+
+
 # ---------- dataroma dedup on (kind, investor_code, as_of) ----------
 
 

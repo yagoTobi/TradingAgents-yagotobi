@@ -29,6 +29,7 @@ def digest_client(tmp_path, monkeypatch):
         pass
     executor = ThreadPoolExecutor(max_workers=2)
     app.state.portfolio_executor = executor
+    app.state.digest_executor = executor
     try:
         yield TestClient(app)
     finally:
@@ -106,6 +107,7 @@ def test_digest_videos_paginates_filters_and_surfaces_report_contract(digest_cli
     assert item["report"]["bullets"] == {
         "status": "ok",
         "partial": False,
+        "headline": None,
         "bullets": ["Bullet vid-mid"],
     }
     assert item["report"]["overall_stance"] == "bullish"
@@ -210,7 +212,7 @@ def test_digest_dataroma_returns_lag_note_and_citations(digest_client, tmp_path)
 
 def test_digest_refresh_submits_runner_and_returns_job_id(digest_client):
     executor = CapturingExecutor()
-    app.state.portfolio_executor = executor
+    app.state.digest_executor = executor
 
     response = digest_client.post("/api/digest/refresh")
 
@@ -240,7 +242,7 @@ def test_digest_refresh_rejects_concurrent_run(digest_client, tmp_path):
 def test_cloud_mode_short_circuits_all_digest_routes_without_work(digest_client, monkeypatch):
     monkeypatch.setenv("TRADINGAGENTS_STORAGE", "cloud")
     executor = CapturingExecutor()
-    app.state.portfolio_executor = executor
+    app.state.digest_executor = executor
     calls = {"open_db": 0, "youtube": 0, "transcripts": 0, "dataroma": 0, "summarize": 0, "cross_ref": 0}
     original_open_db = news_store.open_db
 
@@ -436,6 +438,7 @@ def test_resummarize_returns_refreshed_report(digest_client, tmp_path, monkeypat
     assert payload["report"]["bullets"] == {
         "status": "ok",
         "partial": False,
+        "headline": None,
         "bullets": ["Recovered bullet"],
     }
     assert captured["force"] is True

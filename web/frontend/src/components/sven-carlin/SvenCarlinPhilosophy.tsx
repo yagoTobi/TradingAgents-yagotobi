@@ -7,6 +7,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Table } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
+import { requestJson } from '../../api/client'
 import { QuadrantScatter, quadrantColumns } from './SvenCarlinPhilosophyQuadrant'
 import type { QuadrantRow } from './SvenCarlinPhilosophyQuadrant'
 import type {
@@ -15,23 +16,25 @@ import type {
   PhilosophyRule,
 } from './svenCarlinTypes'
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
-
 export function SvenCarlinPhilosophy() {
   const [data, setData] = useState<PhilosophyData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/sven-carlin/philosophy`)
-      .then((r) => r.json() as Promise<PhilosophyData>)
+    requestJson<PhilosophyData>('/api/sven-carlin/philosophy', {
+      signal: controller.signal,
+    })
       .then(setData)
       .catch((e: unknown) => {
+        if (e instanceof Error && e.name === 'AbortError') return
         setError(e instanceof Error ? e.message : 'Failed to load philosophy')
       })
       .finally(() => setLoading(false))
+    return () => controller.abort()
   }, [])
 
   if (loading) {

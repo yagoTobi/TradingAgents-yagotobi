@@ -48,7 +48,7 @@ function makeVideo(overrides: Partial<VideoItem>): VideoItem {
     },
     tickers: [],
     wallet_relevant: false,
-    freshness: null,
+    freshness: { fetched_at: null, summarized_at: null },
     ...overrides,
   }
 }
@@ -57,7 +57,13 @@ const errorVideo = makeVideo({
   video_id: 'vid-err',
   report: {
     summary: '',
-    bullets: { status: 'error', partial: false, bullets: [] },
+    bullets: {
+      status: 'error',
+      partial: false,
+      bullets: [],
+      error: 'boom',
+      error_type: 'summary_error',
+    },
     overall_stance: 'error',
   },
 })

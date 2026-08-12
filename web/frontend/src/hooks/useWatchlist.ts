@@ -1,8 +1,7 @@
 // useWatchlist — CRUD state and price data for watchlist entries (cockpit T29).
 
 import { useState, useEffect, useCallback } from 'react'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { requestJson } from '../api/client'
 
 export interface WatchlistEntry {
   watchlist_id: number
@@ -40,15 +39,6 @@ export interface WatchlistUpdateParams {
   archived?: boolean | null
 }
 
-async function callApi<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, init)
-  if (!r.ok) {
-    const d = await r.json().catch(() => ({})) as { detail?: string }
-    throw new Error(d.detail ?? `HTTP ${r.status}`)
-  }
-  return r.json() as Promise<T>
-}
-
 async function fetchPrices(entries: WatchlistEntry[]): Promise<Map<string, WatchlistPriceData | null>> {
   const seen = new Set<string>()
   const unique = entries.filter((e) => { if (seen.has(e.symbol)) return false; seen.add(e.symbol); return true })
@@ -56,10 +46,12 @@ async function fetchPrices(entries: WatchlistEntry[]): Promise<Map<string, Watch
     unique.map(async (e) => {
       const q = new URLSearchParams({ ticker: e.symbol })
       if (e.isin) q.set('isin', e.isin)
-      const r = await fetch(`${API_BASE}/api/portfolio/returns?${q}`)
-      const d = r.ok ? await r.json() : null
+      const d = await requestJson<Record<string, unknown>>(`/api/portfolio/returns?${q}`)
       const pd: WatchlistPriceData | null = d
-        ? { latest_close: d.latest_close ?? null, windows: d.windows ?? {} }
+        ? {
+            latest_close: typeof d.latest_close === 'number' ? d.latest_close : null,
+            windows: (d.windows as WatchlistPriceData['windows'] | undefined) ?? {},
+          }
         : null
       return [e.symbol, pd] as const
     })
@@ -77,8 +69,8 @@ export function useWatchlist() {
     setLoading(true)
     setError(null)
     try {
-      const d = await callApi<{ available?: boolean; entries?: WatchlistEntry[] }>(
-        `${API_BASE}/api/portfolio/watchlist`
+      const d = await requestJson<{ available?: boolean; entries?: WatchlistEntry[] }>(
+        '/api/portfolio/watchlist',
       )
       const list = d.available === false ? [] : (d.entries ?? [])
       setEntries(list)
@@ -94,7 +86,7 @@ export function useWatchlist() {
   useEffect(() => { refresh() }, [refresh])
 
   const createEntry = useCallback(async (p: WatchlistCreateParams): Promise<WatchlistEntry> => {
-    const entry = await callApi<WatchlistEntry>(`${API_BASE}/api/portfolio/watchlist`, {
+    const entry = await requestJson<WatchlistEntry>('/api/portfolio/watchlist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
@@ -104,7 +96,7 @@ export function useWatchlist() {
   }, [refresh])
 
   const updateEntry = useCallback(async (id: number, p: WatchlistUpdateParams): Promise<WatchlistEntry> => {
-    const entry = await callApi<WatchlistEntry>(`${API_BASE}/api/portfolio/watchlist/${id}`, {
+    const entry = await requestJson<WatchlistEntry>(`/api/portfolio/watchlist/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
@@ -114,7 +106,7 @@ export function useWatchlist() {
   }, [refresh])
 
   const deleteEntry = useCallback(async (id: number): Promise<void> => {
-    await callApi(`${API_BASE}/api/portfolio/watchlist/${id}`, { method: 'DELETE' })
+    await requestJson(`/api/portfolio/watchlist/${id}`, { method: 'DELETE' })
     await refresh()
   }, [refresh])
 

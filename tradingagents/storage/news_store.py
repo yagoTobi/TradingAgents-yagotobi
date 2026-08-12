@@ -184,6 +184,72 @@ def _as_bool_int(value: bool | None) -> int | None:
 # ---------- videos ----------
 
 
+def insert_discovered_video(
+    conn: sqlite3.Connection,
+    *,
+    video_id: str,
+    channel_id: str | None = None,
+    channel_name: str | None = None,
+    lang: str | None = None,
+    title: str | None = None,
+    published_at: str | None = None,
+    url: str | None = None,
+) -> bool:
+    """Insert feed metadata without overwriting transcript state."""
+    cur = conn.execute(
+        """
+        INSERT OR IGNORE INTO videos (
+            video_id, channel_id, channel_name, lang, title, published_at, url,
+            transcript_status, attempt_count
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0)
+        """,
+        (video_id, channel_id, channel_name, lang, title, published_at, url),
+    )
+    return cur.rowcount == 1
+
+
+def update_transcript_state(
+    conn: sqlite3.Connection,
+    *,
+    video_id: str,
+    transcript_status: str,
+    attempt_count: int,
+    next_retry_at: str | None,
+    last_error: str | None,
+    fetched_at: str | None,
+    transcript: str | None = None,
+    transcript_type: str | None = None,
+    preserve_transcript: bool = True,
+) -> None:
+    """Update only transcript-owned columns for an existing video."""
+    transcript_sql = (
+        "transcript = COALESCE(?, transcript), transcript_type = COALESCE(?, transcript_type),"
+        if preserve_transcript
+        else "transcript = ?, transcript_type = ?,"
+    )
+    cur = conn.execute(
+        f"""
+        UPDATE videos SET
+            {transcript_sql}
+            transcript_status = ?, attempt_count = ?, next_retry_at = ?,
+            last_error = ?, fetched_at = ?
+        WHERE video_id = ?
+        """,
+        (
+            transcript,
+            transcript_type,
+            transcript_status,
+            attempt_count,
+            next_retry_at,
+            last_error,
+            fetched_at,
+            video_id,
+        ),
+    )
+    if cur.rowcount != 1:
+        raise LookupError(f"cannot update transcript for unknown video: {video_id}")
+
+
 def upsert_video(
     conn: sqlite3.Connection,
     *,
@@ -364,6 +430,51 @@ def list_report_tickers(conn: sqlite3.Connection, video_id: str) -> list[dict]:
         (video_id,),
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def list_digest_video_rows(
+    conn: sqlite3.Connection,
+    *,
+    where_sql: str = "",
+    params: list[Any] | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[int, list[dict]]:
+    """Return a joined digest read model in two statements regardless of page size."""
+    params = list(params or [])
+    total = conn.execute(
+        f"SELECT COUNT(*) FROM videos v{where_sql}", params
+    ).fetchone()[0]
+    rows = conn.execute(
+        f"""
+        WITH page AS (
+            SELECT v.* FROM videos v{where_sql}
+            ORDER BY v.published_at DESC LIMIT ? OFFSET ?
+        )
+        SELECT
+            p.*,
+            vr.summary AS report_summary,
+            vr.bullets_json AS report_bullets_json,
+            vr.overall_stance AS report_overall_stance,
+            vr.summary_model AS report_summary_model,
+            vr.summary_provider AS report_summary_provider,
+            vr.summary_cost_usd AS report_summary_cost_usd,
+            vr.cost_estimated AS report_cost_estimated,
+            vr.summarized_at AS report_summarized_at,
+            rt.ticker AS ticker,
+            rt.ticker_unverified AS ticker_unverified,
+            rt.stance AS ticker_stance,
+            rt.held AS ticker_held,
+            rt.matched_symbol AS ticker_matched_symbol,
+            rt.cross_ref_status AS ticker_cross_ref_status
+        FROM page p
+        LEFT JOIN video_reports vr ON vr.video_id = p.video_id
+        LEFT JOIN report_tickers rt ON rt.video_id = p.video_id
+        ORDER BY p.published_at DESC, rt.ticker
+        """,
+        [*params, limit, offset],
+    ).fetchall()
+    return total, [dict(row) for row in rows]
 
 
 # ---------- analyst_views (rolling per-channel summary) ----------

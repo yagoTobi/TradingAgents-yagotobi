@@ -3,18 +3,23 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { BarChart2, AlertTriangle } from 'lucide-react'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { PortfolioAllocation } from '../components/portfolio/PortfolioAllocation'
 import { PortfolioHoldingsTable } from '../components/portfolio/PortfolioHoldingsTable'
 import { PortfolioBucketManager } from '../components/portfolio/PortfolioBucketManager'
 import { PortfolioHeader } from '../components/portfolio/PortfolioHeader'
-import { ClosedPositionsTable, type ClosedPositionsPayload } from '../components/portfolio/ClosedPositionsTable'
+import { ClosedPositionsTable } from '../components/portfolio/ClosedPositionsTable'
 import { WatchlistTab } from '../components/portfolio/WatchlistTab'
 import { usePortfolioData, __resetPortfolioDataCache } from '../hooks/usePortfolioData'
+import {
+  usePortfolioReturns,
+  __resetPortfolioReturnsCache,
+} from '../hooks/usePortfolioReturns'
 import { compareBy, allocationWithCash } from '../components/portfolio/portfolioTypes'
 import type { SortKey, SortState, GroupedSection, PieSlice } from '../components/portfolio/portfolioTypes'
 import { PageContainer } from '../components/layout/PageContainer'
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 type PortfolioTab = 'holdings' | 'closed' | 'watchlist'
 const TAB_LABELS: Record<PortfolioTab, string> = {
   holdings: 'Holdings',
@@ -27,6 +32,7 @@ let expandedCache: ReadonlySet<string> = new Set()
 
 export function __resetPortfolioPageCache() {
   __resetPortfolioDataCache()
+  __resetPortfolioReturnsCache()
   sortCache = null
   expandedCache = new Set()
 }
@@ -35,7 +41,7 @@ export default function PortfolioPage() {
   const {
     portfolio, portfolioLoading, portfolioError,
     refreshAvailable, refreshReason, refreshing, refreshError,
-    taxonomy, subcatOrder,
+    taxonomy, taxonomyError, subcatOrder,
     handleRefresh, handleAssign, handleBucketRefresh,
   } = usePortfolioData()
 
@@ -44,18 +50,9 @@ export default function PortfolioPage() {
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set())
   const [showManage, setShowManage] = useState(false)
   const [activeTab, setActiveTab] = useState<PortfolioTab>('holdings')
-  const [closedData, setClosedData] = useState<ClosedPositionsPayload | null>(null)
 
   useEffect(() => { sortCache = sort }, [sort])
   useEffect(() => { expandedCache = expanded }, [expanded])
-
-  useEffect(() => {
-    if (activeTab !== 'closed' || closedData !== null) return
-    fetch(`${API_BASE}/api/portfolio/closed-positions`)
-      .then((r) => r.json())
-      .then((d: ClosedPositionsPayload) => setClosedData(d))
-      .catch(() => setClosedData({ matching_rule: 'FIFO', view: 'management', closed_positions: [], unmatched_count: 0 }))
-  }, [activeTab, closedData])
 
   const toggleExpand = useCallback((rowKey: string) => {
     setExpanded((prev) => { const n = new Set(prev); n.has(rowKey) ? n.delete(rowKey) : n.add(rowKey); return n })
@@ -73,8 +70,10 @@ export default function PortfolioPage() {
     })
   }, [])
 
-  const positions = portfolio?.positions ?? []
+  const positions = useMemo(() => portfolio?.positions ?? [], [portfolio])
+  const closedData = portfolio?.closed_history ?? null
   const asOf = portfolio?.as_of_date
+  const returnsByKey = usePortfolioReturns(positions, activeTab === 'holdings')
 
   const sortedPositions = useMemo(() => {
     if (!sort) return positions
@@ -102,7 +101,7 @@ export default function PortfolioPage() {
   return (
     <div data-testid="portfolio-page" className="flex flex-col h-full">
       <PortfolioHeader
-        asOf={asOf}
+        asOf={asOf ?? undefined}
         portfolio={portfolio}
         positions={positions}
         refreshAvailable={refreshAvailable}
@@ -115,22 +114,27 @@ export default function PortfolioPage() {
       />
 
       {showManage && <PortfolioBucketManager taxonomy={taxonomy} onRefresh={handleBucketRefresh} />}
+      {showManage && taxonomyError && (
+        <Banner status="error" title="Portfolio buckets could not be loaded" description={taxonomyError} />
+      )}
 
-      <div className="flex gap-1 px-6 pt-2 border-b border-border">
-        {(['holdings', 'closed', 'watchlist'] as PortfolioTab[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            data-testid={`tab-${tab}`}
-            className={`px-3 py-1.5 text-xs rounded-t border-b-2 transition-colors ${
-              activeTab === tab
-                ? 'border-accent text-accent'
-                : 'border-transparent text-muted hover:text-fg'
-            }`}
-          >
-            {TAB_LABELS[tab]}
-          </button>
-        ))}
+      <div className="px-6 pt-2">
+        <TabList
+          value={activeTab}
+          onChange={(value) => setActiveTab(value as PortfolioTab)}
+          size="sm"
+          hasDivider
+          aria-label="Portfolio views"
+        >
+          {(['holdings', 'closed', 'watchlist'] as PortfolioTab[]).map((tab) => (
+            <Tab
+              key={tab}
+              value={tab}
+              label={TAB_LABELS[tab]}
+              data-testid={`tab-${tab}`}
+            />
+          ))}
+        </TabList>
       </div>
 
       <div className="flex-1 overflow-auto px-6 pb-4">
@@ -178,6 +182,7 @@ export default function PortfolioPage() {
                       onToggleSection={toggleSection}
                       taxonomy={taxonomy}
                       onAssign={handleAssign}
+                      returnsByKey={returnsByKey}
                     />
                   </div>
                 )

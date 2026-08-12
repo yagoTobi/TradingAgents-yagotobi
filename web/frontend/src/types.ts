@@ -1,4 +1,9 @@
 export type AgentStatusValue = 'pending' | 'in_progress' | 'completed' | 'error'
+import type {
+  AnalysisEvent,
+  ProgressResponse as GeneratedProgressResponse,
+  ProgressSnapshot as GeneratedProgressSnapshot,
+} from './generated/analysis'
 
 export interface AgentInfo {
   agent: string
@@ -86,21 +91,7 @@ export interface AnalysisState {
   streamDone: boolean
 }
 
-export type SSEEventType =
-  | 'agent_status'
-  | 'message'
-  | 'tool_call'
-  | 'report_update'
-  | 'debate_update'
-  | 'stats_update'
-  | 'analysis_complete'
-  | 'error'
-  | 'stream_end'
-
-export interface SSEEvent {
-  type: SSEEventType
-  payload: Record<string, unknown>
-}
+export type SSEEvent = AnalysisEvent
 
 export interface AnalysisFormData {
   ticker: string
@@ -119,37 +110,5 @@ export interface AnalysisFormData {
 
 export { TEAM_ORDER, SECTION_TITLES } from './generated/roster'
 
-export interface ProgressSnapshot {
-  status: string
-  jobId: string | null
-  ticker: string
-  analysisDate: string
-  decision: string | null
-  agentTeams: Array<{
-    team: string
-    agents: Array<{ agent: string; team: string; status: string }>
-  }>
-  messages: Array<{
-    id: string
-    timestamp: string
-    msg_type: string
-    content: string
-  }>
-  reportSections: Record<
-    string,
-    { key: string; title: string; content: string; is_final: boolean }
-  >
-  activeReportSection: string | null
-  researchDebate: ResearchDebate | null
-  riskDebate: RiskDebate | null
-  stats: Stats
-  errorMessage: string | null
-  streamDone: boolean
-}
-
-export interface ProgressResponse {
-  job_id: string
-  status: string
-  snapshot: ProgressSnapshot | null
-  progress_updated_at: number | null
-}
+export type ProgressSnapshot = GeneratedProgressSnapshot
+export type ProgressResponse = GeneratedProgressResponse

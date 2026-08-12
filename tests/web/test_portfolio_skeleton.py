@@ -21,13 +21,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from web.backend.main import app
+from web.backend.portfolio_models import PortfolioResponse
 
-EMPTY_PAYLOAD = {
-    "reconciled": False,
-    "positions": [],
-    "nav_eur": 0,
-    "account_id": None,
-}
+EMPTY_PAYLOAD = PortfolioResponse().model_dump(mode="json", by_alias=True)
 
 
 @pytest.fixture()
@@ -100,3 +96,38 @@ def test_slow_build_times_out_503(client, monkeypatch):
         assert resp.json() == {"detail": "portfolio fetch timed out"}
     finally:
         release.set()
+
+
+def test_portfolio_bundles_fast_closed_snapshot(client, monkeypatch):
+    monkeypatch.setenv("IBKR_ACCOUNT_ID", "U-TEST-ACCT")
+    monkeypatch.setattr(
+        "web.backend.router_portfolio.build_portfolio_payload",
+        lambda account_id, as_of_date=None: {
+            "reconciled": True,
+            "account_id": account_id,
+            "as_of_date": "2026-08-12",
+        },
+    )
+    calls: list[tuple[str | None, bool]] = []
+
+    def _closed(account_id, *, enrich=True):
+        calls.append((account_id, enrich))
+        return {
+            "matching_rule": "FIFO",
+            "view": "management",
+            "closed_positions": [],
+            "unmatched_count": 0,
+            "available": True,
+            "reason": None,
+        }
+
+    monkeypatch.setattr(
+        "web.backend.router_portfolio.build_closed_positions_payload",
+        _closed,
+    )
+
+    resp = client.get("/api/portfolio")
+
+    assert resp.status_code == 200
+    assert resp.json()["closed_history"]["available"] is True
+    assert calls == [("U-TEST-ACCT", False)]

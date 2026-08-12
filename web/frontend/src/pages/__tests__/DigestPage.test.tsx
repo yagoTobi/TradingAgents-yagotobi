@@ -346,10 +346,11 @@ describe('DigestPage', () => {
       // Poll GET was fired
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/digest/refresh/job1'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       )
       // Refetch of videos after done
       const videosCalls = mockFetch.mock.calls.filter((c: unknown[]) =>
-        String(c[0]).includes('/api/digest/videos') && c[1] === undefined,
+        String(c[0]).includes('/api/digest/videos'),
       )
       expect(videosCalls.length).toBeGreaterThanOrEqual(2)
     })
@@ -458,6 +459,38 @@ describe('DigestPage', () => {
       )
       expect(screen.getByText('No analyst summaries yet.')).toBeInTheDocument()
       expect(screen.getByText('No Dataroma data yet.')).toBeInTheDocument()
+    })
+
+    it('shows a load error instead of treating a failed request as empty data', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          const u = String(url)
+          if (u.includes('/api/digest/videos')) {
+            return Promise.resolve({
+              ok: false,
+              status: 503,
+              json: async () => ({ detail: 'video digest unavailable' }),
+            })
+          }
+          if (u.includes('/api/digest/analysts')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          }
+          if (u.includes('/api/digest/dataroma')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          }
+          return Promise.reject(new Error(`Unhandled: ${url}`))
+        }),
+      )
+
+      render(<DigestPage />, { wrapper: Wrapper })
+
+      expect(await screen.findByTestId('digest-load-error')).toHaveTextContent(
+        'Digest data could not be loaded',
+      )
+      expect(screen.getByTestId('digest-load-error')).toHaveTextContent(
+        'video digest unavailable',
+      )
     })
   })
 

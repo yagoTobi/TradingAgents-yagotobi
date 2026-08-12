@@ -11,8 +11,7 @@ import DashboardHeader from '../components/dashboard/DashboardHeader'
 import { useSSE } from '../hooks/useSSE'
 import { useAnalysisState } from '../hooks/useAnalysisState'
 import type { ProgressResponse, ReportSectionKey } from '../types'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { ApiError, requestJson } from '../api/client'
 
 export default function DashboardPage() {
   const { jobId } = useParams<{ jobId: string }>()
@@ -41,9 +40,9 @@ export default function DashboardPage() {
   const handleReconnect = useCallback(async () => {
     if (!jobId) return
     try {
-      const res = await fetch(`${API_BASE}/api/analysis/${jobId}/progress`)
-      if (!res.ok) return
-      const data = (await res.json()) as ProgressResponse
+      const data = await requestJson<ProgressResponse>(
+        `/api/analysis/${encodeURIComponent(jobId)}/progress`,
+      )
       if (data.snapshot) hydrate(data.snapshot)
     } catch {
       // best-effort; SSE continues regardless
@@ -61,29 +60,25 @@ export default function DashboardPage() {
       return
     }
 
+    const activeJobId = jobId
     const controller = new AbortController()
 
     async function seed() {
       try {
-        const res = await fetch(`${API_BASE}/api/analysis/${jobId}/progress`, {
-          signal: controller.signal,
-        })
-
-        if (res.status === 404) {
-          setSeedPhase(locationState ? 'seeded' : 'error')
-          return
-        }
-
-        if (!res.ok) {
-          setSeedPhase('seeded')
-          return
-        }
-
-        const data = (await res.json()) as ProgressResponse
+        const data = await requestJson<ProgressResponse>(
+          `/api/analysis/${encodeURIComponent(activeJobId)}/progress`,
+          {
+            signal: controller.signal,
+          },
+        )
         if (data.snapshot) hydrate(data.snapshot)
         setSeedPhase('seeded')
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return
+        if (err instanceof ApiError && err.status === 404) {
+          setSeedPhase(locationState ? 'seeded' : 'error')
+          return
+        }
         setSeedPhase('seeded')
       }
     }
@@ -112,7 +107,9 @@ export default function DashboardPage() {
     if (!jobId) return
     if (!confirm('Halt this analysis? Reports already generated will be lost.')) return
     try {
-      await fetch(`${API_BASE}/api/analysis/${jobId}/cancel`, { method: 'POST' })
+      await requestJson(`/api/analysis/${encodeURIComponent(jobId)}/cancel`, {
+        method: 'POST',
+      })
     } catch {
       // ignore
     }

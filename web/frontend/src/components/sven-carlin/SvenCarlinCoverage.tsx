@@ -11,9 +11,8 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { useChartColors } from '../../hooks/useChartColors'
+import { requestJson } from '../../api/client'
 import type { CoverageRow } from './svenCarlinTypes'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 function ratioBadgeVariant(ratio: number): 'success' | 'orange' | 'neutral' {
   if (ratio < 1) return 'success'
@@ -140,17 +139,21 @@ export function SvenCarlinCoverage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
-    fetch(`${API_BASE}/api/sven-carlin/coverage`)
-      .then((r) => r.json() as Promise<{ items: CoverageRow[] }>)
+    requestJson<{ items: CoverageRow[] }>('/api/sven-carlin/coverage', {
+      signal: controller.signal,
+    })
       .then((data) => {
         setItems(Array.isArray(data.items) ? data.items : [])
       })
       .catch((e: unknown) => {
+        if (e instanceof Error && e.name === 'AbortError') return
         setError(e instanceof Error ? e.message : 'Failed to load coverage')
       })
       .finally(() => setLoading(false))
+    return () => controller.abort()
   }, [])
 
   if (loading) {

@@ -19,15 +19,21 @@ _EMPTY: dict = {
     "view": "management",
     "closed_positions": [],
     "unmatched_count": 0,
+    "available": True,
+    "reason": None,
 }
 
 
 def empty_closed_positions_payload() -> dict:
     """Return the zero-state payload (no account / error fallback)."""
-    return dict(_EMPTY)
+    return {**_EMPTY, "closed_positions": []}
 
 
-def build_closed_positions_payload(account_id: str | None) -> dict:
+def build_closed_positions_payload(
+    account_id: str | None,
+    *,
+    enrich: bool = True,
+) -> dict:
     """Reconstruct closed positions for *account_id* and return the API payload.
 
     Returns an empty payload (never raises) when *account_id* is ``None``, the
@@ -38,9 +44,11 @@ def build_closed_positions_payload(account_id: str | None) -> dict:
     connection and embedded on each closed-position dict so the frontend can
     group by bucket without a separate call.
 
-    Since-exit enrichment is attempted best-effort (any failure leaves
-    ``since_exit`` absent from the returned dict, not null — so the frontend
-    can distinguish «no price data» from «not enriched»).
+    ``enrich=False`` is the fast path used by the canonical portfolio response:
+    it performs only local ledger work, so closed rows arrive with holdings.
+    ``enrich=True`` preserves the legacy endpoint's best-effort since-exit
+    lookup. Any enrichment failure leaves ``since_exit`` absent from the source
+    dict and the response model normalises it to ``null``.
     """
     if account_id is None:
         return empty_closed_positions_payload()
@@ -73,11 +81,12 @@ def build_closed_positions_payload(account_id: str | None) -> dict:
         logger.warning("closed-positions reconstruction error: %s", exc)
         return empty_closed_positions_payload()
 
-    # Enrich since-exit prices best-effort; failures leave since_exit=None on each CP.
-    try:
-        enrich_since_exit(result)
-    except Exception as exc:
-        logger.warning("closed-positions enrich error: %s", exc)
+    if enrich:
+        # Best-effort compatibility enrichment for the legacy endpoint.
+        try:
+            enrich_since_exit(result)
+        except Exception as exc:
+            logger.warning("closed-positions enrich error: %s", exc)
 
     positions: list[dict] = []
     for cp in result.closed_positions:
@@ -102,4 +111,6 @@ def build_closed_positions_payload(account_id: str | None) -> dict:
         "view": result.view,
         "closed_positions": positions,
         "unmatched_count": result.unmatched_count,
+        "available": True,
+        "reason": None,
     }

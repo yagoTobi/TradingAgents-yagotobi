@@ -19,8 +19,7 @@ import SetupProviderModels, {
   PROVIDERS_ALL,
 } from './SetupProviderModels'
 import type { AnalysisFormData } from '../../types'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { requestJson } from '../../api/client'
 
 const DEFAULTS: AnalysisFormData = {
   ticker: '',
@@ -57,8 +56,8 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '', submi
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API_BASE}/api/config/models`).then((r) => r.json()),
-      fetch(`${API_BASE}/api/config/defaults`).then((r) => r.json()),
+      requestJson<{ providers?: ModelCatalog }>('/api/config/models'),
+      requestJson<ModelDefaults>('/api/config/defaults'),
     ])
       .then(([modelsData, defaultsData]) => {
         const providers = (modelsData.providers ?? {}) as ModelCatalog
@@ -76,7 +75,7 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '', submi
           quick_think_llm: provider === defaultsData.provider ? defaultsData.quick_think_llm : '',
         }))
       })
-      .catch(() => setCatalogError(`Cannot reach backend at ${API_BASE || 'this origin'}`))
+      .catch((e) => setCatalogError(e instanceof Error ? e.message : 'Cannot reach backend'))
       .finally(() => setCatalogLoading(false))
   }, [])
 

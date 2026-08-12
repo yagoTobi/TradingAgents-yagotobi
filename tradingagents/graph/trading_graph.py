@@ -33,6 +33,7 @@ from tradingagents.dataflows.utils import safe_ticker_component
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.llm_clients import create_llm_client
 from tradingagents.reporting import write_report_tree
+from tradingagents.storage.artifacts import run_artifact_paths
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
 from .conditional_logic import ConditionalLogic
@@ -481,7 +482,7 @@ class TradingAgentsGraph:
 
         return final_state, self.process_signal(final_state["final_trade_decision"])
 
-    def _log_state(self, trade_date, final_state, *, ticker=None, meta=None):
+    def _log_state(self, trade_date, final_state, *, ticker=None, meta=None, run_id=None):
         """Log the final state to a JSON file.
 
         ``ticker`` overrides ``self.ticker`` so callers that bypass
@@ -527,12 +528,20 @@ class TradingAgentsGraph:
         # Save to file. Reject ticker values that would escape the
         # results directory when joined as a path component.
         safe_ticker = safe_ticker_component(ticker or self.ticker)
-        directory = Path(self.config["results_dir"]) / safe_ticker / "TradingAgentsStrategy_logs"
-        directory.mkdir(parents=True, exist_ok=True)
-
-        log_path = directory / f"full_states_log_{trade_date}.json"
+        if run_id:
+            log_path = run_artifact_paths(
+                self.config["results_dir"],
+                ticker=safe_ticker,
+                trade_date=str(trade_date),
+                run_id=run_id,
+            ).state_log
+        else:
+            directory = Path(self.config["results_dir"]) / safe_ticker / "TradingAgentsStrategy_logs"
+            log_path = directory / f"full_states_log_{trade_date}.json"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(log_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=4)
+        return log_path
 
     def process_signal(self, full_signal):
         """Process a signal to extract the core decision."""

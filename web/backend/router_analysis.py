@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 
 from tradingagents.storage.store import get_store
 
+from .analysis_models import ProgressResponse
 from .analysis_worker import run_analysis_worker
 from .job_manager import job_manager
 from .models import ERROR_RESPONSES, AnalysisRequest, AnalysisResponse
@@ -50,7 +51,7 @@ def _terminal_sse_event(row: dict) -> dict | None:
         message = "Analysis was interrupted before it finished"
     else:
         message = snap.get("errorMessage") or "Analysis failed"
-    return {"type": "error", "payload": {"message": message}}
+    return {"type": "error", "payload": {"message": message, "status": status}}
 
 
 @router.post("/analysis", response_model=AnalysisResponse, responses=ERROR_RESPONSES)
@@ -73,7 +74,11 @@ async def cancel_analysis(job_id: str):
     return {"job_id": job_id, "status": "cancelling"}
 
 
-@router.get("/analysis/{job_id}/progress", responses=ERROR_RESPONSES)
+@router.get(
+    "/analysis/{job_id}/progress",
+    response_model=ProgressResponse,
+    responses=ERROR_RESPONSES,
+)
 async def analysis_progress(job_id: str):
     """Return the latest progress snapshot for a job, resolved from memory or the DB row."""
     store = get_store()

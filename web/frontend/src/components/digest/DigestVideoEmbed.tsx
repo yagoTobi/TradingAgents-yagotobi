@@ -21,7 +21,7 @@ export function DigestVideoEmbed({ video }: Props) {
       <div className="aspect-video w-full rounded overflow-hidden" data-testid="video-embed">
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${video.video_id}?autoplay=1`}
-          title={video.title}
+          title={video.title ?? video.video_id}
           className="w-full h-full"
           allowFullScreen
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -45,7 +45,7 @@ export function DigestVideoEmbed({ video }: Props) {
         type="button"
         className="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onClick={() => setPlaying(true)}
-        aria-label={`Play: ${video.title}`}
+        aria-label={`Play: ${video.title ?? video.video_id}`}
       >
         <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
           <svg

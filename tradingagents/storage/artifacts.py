@@ -12,8 +12,43 @@ short-lived URL when the artifact lives on S3.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
+from tradingagents.dataflows.utils import safe_ticker_component
+
+
+@dataclass(frozen=True)
+class RunArtifactPaths:
+    """Canonical local artifact layout owned by one analysis run."""
+
+    root: Path
+    state_log: Path
+    reports: Path
+    message_log: Path
+
+
+def run_artifact_paths(
+    results_dir: str | Path,
+    *,
+    ticker: str,
+    trade_date: str,
+    run_id: str,
+) -> RunArtifactPaths:
+    """Return the run-scoped local paths shared by CLI and web."""
+    root = (
+        Path(results_dir).expanduser()
+        / safe_ticker_component(ticker)
+        / trade_date
+        / "runs"
+        / safe_ticker_component(run_id, max_len=160)
+    )
+    return RunArtifactPaths(
+        root=root,
+        state_log=root / "state.json",
+        reports=root / "reports",
+        message_log=root / "message_tool.log",
+    )
 
 def is_cloud_mode() -> bool:
     """Return ``True`` when ``TRADINGAGENTS_STORAGE`` selects the cloud (S3/DynamoDB) backend."""

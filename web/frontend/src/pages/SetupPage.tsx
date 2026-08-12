@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import SetupForm from '../components/setup/SetupForm'
 import type { AnalysisFormData } from '../types'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { requestJson } from '../api/client'
 
 export default function SetupPage() {
   const navigate = useNavigate()
@@ -16,7 +15,7 @@ export default function SetupPage() {
     setLoading(true)
     setSubmitError(null)
     try {
-      const res = await fetch(`${API_BASE}/api/analysis`, {
+      const response = await requestJson<{ job_id: string }>('/api/analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -33,12 +32,7 @@ export default function SetupPage() {
           backend_url: data.backend_url || null,
         }),
       })
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        throw new Error(body.detail ?? `Server error ${res.status}`)
-      }
-      const { job_id } = await res.json()
-      navigate(`/tradingagents/dashboard/${job_id}`, {
+      navigate(`/tradingagents/dashboard/${response.job_id}`, {
         state: {
           ticker: data.ticker,
           analysisDate: data.analysis_date,

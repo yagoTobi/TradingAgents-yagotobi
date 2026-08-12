@@ -1,12 +1,36 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { Spinner } from '@astryxdesign/core/Spinner'
 import AppShellLayout from './components/layout/AppShellLayout'
-import PortfolioPage from './pages/PortfolioPage'
-import InstrumentPage from './pages/InstrumentPage'
-import DigestPage from './pages/DigestPage'
-import SvenCarlinPage from './pages/SvenCarlinPage'
-import SetupPage from './pages/SetupPage'
-import DashboardPage from './pages/DashboardPage'
-import ReportViewerPage from './pages/ReportViewerPage'
+
+const PortfolioPage = lazy(() => import('./pages/PortfolioPage'))
+const InstrumentPage = lazy(() => import('./pages/InstrumentPage'))
+const DigestPage = lazy(() => import('./pages/DigestPage'))
+const SvenCarlinPage = lazy(() => import('./pages/SvenCarlinPage'))
+const SetupPage = lazy(() => import('./pages/SetupPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const ReportViewerPage = lazy(() => import('./pages/ReportViewerPage'))
+
+function RouteFallback() {
+  return (
+    <div
+      className="flex h-full min-h-48 items-center justify-center"
+      role="status"
+      aria-label="Loading page"
+      data-testid="route-loading"
+    >
+      <Spinner />
+    </div>
+  )
+}
+
+function LazyRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      {children}
+    </Suspense>
+  )
+}
 
 export function RedirectDashboard() {
   const { jobId } = useParams<{ jobId: string }>()
@@ -29,17 +53,18 @@ export default function App() {
       <Routes>
         <Route element={<AppShellLayout />}>
           {/* Portfolio — default landing + instrument detail */}
-          <Route path="/" element={<PortfolioPage />} />
-          <Route path="/portfolio/instrument/:key" element={<InstrumentPage />} />
+          <Route path="/" element={<LazyRoute><PortfolioPage /></LazyRoute>} />
+          <Route path="/portfolio/instrument/:key" element={<LazyRoute><InstrumentPage /></LazyRoute>} />
 
           {/* Analyst app — nested under /tradingagents */}
-          <Route path="/tradingagents" element={<div className="h-full"><SetupPage /></div>} />
-          <Route path="/tradingagents/dashboard/:jobId" element={<div className="h-full"><DashboardPage /></div>} />
-          <Route path="/tradingagents/report/:ticker/:tradeDate" element={<div className="h-full"><ReportViewerPage /></div>} />
+          <Route path="/tradingagents" element={<LazyRoute><div className="h-full"><SetupPage /></div></LazyRoute>} />
+          <Route path="/tradingagents/dashboard/:jobId" element={<LazyRoute><div className="h-full"><DashboardPage /></div></LazyRoute>} />
+          <Route path="/tradingagents/report/run/:runId" element={<LazyRoute><div className="h-full"><ReportViewerPage /></div></LazyRoute>} />
+          <Route path="/tradingagents/report/:ticker/:tradeDate" element={<LazyRoute><div className="h-full"><ReportViewerPage /></div></LazyRoute>} />
 
           {/* Digest */}
-          <Route path="/digest" element={<DigestPage />} />
-          <Route path="/digest/sven-carlin" element={<SvenCarlinPage />} />
+          <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
+          <Route path="/digest/sven-carlin" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}
           <Route path="/dashboard/:jobId" element={<RedirectDashboard />} />

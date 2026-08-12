@@ -27,6 +27,22 @@ from tradingagents.storage import news_store
 
 # ---------- fixtures ----------
 
+
+@pytest.fixture(autouse=True)
+def _stub_feed_http(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return b""
+
+    monkeypatch.setattr(youtube, "urlopen", lambda *args, **kwargs: Response())
+
+
 # A YouTube Atom feed (the real shape of
 # https://www.youtube.com/feeds/videos.xml?channel_id=<id>): the `yt:` namespace
 # carries <yt:videoId>, which feedparser maps to entry.yt_videoid.

@@ -7,6 +7,7 @@ DBs gain them via idempotent ``ALTER TABLE`` guarded by ``if current < 3``.
 """
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -174,3 +175,58 @@ def test_existing_v3_db_untouched_by_reinit(db_path: Path):
     assert after_ver == 3
     assert after_cols == before_cols
     assert after_row == before_row
+
+
+@pytest.mark.unit
+def test_run_ids_do_not_collide_within_the_same_second():
+    first = analysis_store.make_run_id("AAPL", "2026-01-15", 1700000000.000001)
+    second = analysis_store.make_run_id("AAPL", "2026-01-15", 1700000000.000002)
+    assert first != second
+
+
+@pytest.mark.unit
+def test_start_does_not_replace_an_existing_run(db_path: Path):
+    with analysis_store.open_db(db_path) as conn:
+        analysis_store.record_run_started(
+            conn,
+            run_id="R1",
+            ticker="AAPL",
+            trade_date="2026-01-15",
+            started_at=1700000000.0,
+        )
+        with pytest.raises(sqlite3.IntegrityError):
+            analysis_store.record_run_started(
+                conn,
+                run_id="R1",
+                ticker="MSFT",
+                trade_date="2026-01-16",
+                started_at=1700000001.0,
+            )
+        assert analysis_store.get_run(conn, "R1")["ticker"] == "AAPL"
+
+
+@pytest.mark.unit
+def test_completion_requires_a_started_run(db_path: Path):
+    with (
+        analysis_store.open_db(db_path) as conn,
+        pytest.raises(LookupError, match="unknown analysis run"),
+    ):
+        analysis_store.record_run_completed(
+            conn,
+            run_id="missing",
+            completed_at=1700003600.0,
+            rating_raw=None,
+            decision_bucket=None,
+            price_target=None,
+            horizon_days_min=None,
+            horizon_days_max=None,
+            horizon_raw=None,
+            llm_calls=0,
+            tool_calls=0,
+            tokens_in=0,
+            tokens_out=0,
+            state_log_path=None,
+            reports_dir=None,
+            pretty_report_dir=None,
+            state_summary=None,
+        )

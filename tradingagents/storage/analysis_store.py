@@ -118,14 +118,9 @@ def _default_db_path() -> Path:
 
 
 def make_run_id(ticker: str, trade_date: str, started_at: float) -> str:
-    """Build the canonical human-readable run ID.
-
-    Uses ``int(started_at)`` so two runs with the same ticker+trade_date+second
-    can collide (vanishingly rare for a single user) — natural-key UNIQUE
-    constraint on ``(ticker, trade_date, started_at)`` will surface any clash.
-    """
+    """Build a human-readable run ID with microsecond resolution."""
     safe_ticker = ticker.upper().replace("/", "_")
-    return f"{safe_ticker}_{trade_date}_{int(started_at)}"
+    return f"{safe_ticker}_{trade_date}_{int(started_at * 1_000_000)}"
 
 
 @contextmanager
@@ -182,7 +177,7 @@ def record_run_started(
     """Insert a run row in the ``running`` state, keyed by ``run_id`` and linked to ``job_id``."""
     conn.execute(
         """
-        INSERT OR REPLACE INTO analyses (
+        INSERT INTO analyses (
             run_id, job_id, ticker, trade_date, started_at, status,
             llm_provider, deep_think_llm, quick_think_llm,
             analysts_json, research_depth, output_language, source
@@ -221,11 +216,13 @@ def record_run_completed(
     row = conn.execute(
         "SELECT started_at FROM analyses WHERE run_id = ?", (run_id,)
     ).fetchone()
+    if row is None:
+        raise LookupError(f"cannot complete unknown analysis run: {run_id}")
     duration = None
-    if row is not None and row["started_at"] is not None:
+    if row["started_at"] is not None:
         duration = max(0.0, completed_at - float(row["started_at"]))
 
-    conn.execute(
+    cur = conn.execute(
         """
         UPDATE analyses SET
             completed_at = ?,
@@ -258,6 +255,8 @@ def record_run_completed(
             run_id,
         ),
     )
+    if cur.rowcount != 1:
+        raise RuntimeError(f"analysis run completion did not update exactly one row: {run_id}")
 
 
 def record_run_failed(

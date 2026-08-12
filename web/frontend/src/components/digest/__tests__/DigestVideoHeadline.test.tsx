@@ -39,12 +39,12 @@ function makeVideo(bullets: string[], headline?: string): VideoItem {
     published_at: '2026-07-17T10:00:00Z',
     report: {
       summary: bullets.join('\n'),
-      bullets: { status: 'ok', partial: false, headline, bullets },
+      bullets: { status: 'ok', partial: false, headline: headline ?? null, bullets },
       overall_stance: 'bullish',
     },
     tickers: [],
     wallet_relevant: false,
-    freshness: null,
+    freshness: { fetched_at: null, summarized_at: null },
   }
 }
 

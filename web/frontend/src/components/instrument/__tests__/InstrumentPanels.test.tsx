@@ -36,10 +36,14 @@ function Wrap({ children }: { children: React.ReactNode }) {
 const NULL_WINDOWS = { '5d': null, '2w': null, '1m': null, '3m': null, '6m': null, '1y': null, '3y': null, '5y': null }
 
 const SAMPLE_POSITION: Position = {
-  symbol: 'AAPL', asset_class: 'STK', quantity: 10, avg_cost_base: 150,
+  symbol: 'AAPL', asset_class: 'STK', currency: 'USD', listing_exchange: 'NASDAQ',
+  quantity: 10, avg_cost_base: 150,
   value: 1800, value_basis: 'market', weight_pct: 100, realized_pnl_ytd_base: 0,
+  name: 'Apple Inc.', sector: 'Technology', unrealized_pnl_base: 300,
+  first_bought: '2025-06-01',
   analyst_ticker: 'AAPL', ticker_unverified: false, isin: 'US0378331005',
   instrument_key: 'US0378331005',
+  subcategory: { id: 1, label: 'US Equities', color_hex: '#4f8ef7' },
   lots: [
     { trade_dt: '2025-06-01', quantity: 10, price_native: 150.0, currency: 'USD' },
   ],
@@ -127,12 +131,6 @@ describe('InstrumentLots', () => {
 
   it('shows no-lot message when lots are empty', () => {
     const noLots: Position = { ...SAMPLE_POSITION, lots: [] }
-    render(<Wrap><InstrumentLots position={noLots} /></Wrap>)
-    expect(screen.getByText(/no lot detail available/i)).toBeInTheDocument()
-  })
-
-  it('shows no-lot message when lots field is undefined', () => {
-    const noLots: Position = { ...SAMPLE_POSITION, lots: undefined }
     render(<Wrap><InstrumentLots position={noLots} /></Wrap>)
     expect(screen.getByText(/no lot detail available/i)).toBeInTheDocument()
   })

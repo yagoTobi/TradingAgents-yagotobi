@@ -7,9 +7,9 @@ import { useState, useEffect, useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
 import { ArrowUpRight } from 'lucide-react'
 import { useChartColors } from '../../hooks/useChartColors'
+import { requestJson } from '../../api/client'
 import type { Position, HistPoint } from '../portfolio/portfolioTypes'
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const HISTORY_CACHE = new Map<string, HistPoint[]>()
 
 interface Props {
@@ -50,20 +50,24 @@ export function InstrumentPriceChart({ position }: Props) {
       setPoints(HISTORY_CACHE.get(cacheKey)!)
       return
     }
-    let alive = true
+    const controller = new AbortController()
+    setFailed(false)
     const qs = new URLSearchParams({ ticker, from })
     if (position.isin) qs.set('isin', position.isin)
-    fetch(`${API_BASE}/api/portfolio/history?${qs}`)
-      .then((r) => r.json())
-      .then((d: unknown) => {
-        if (!alive) return
-        const data = d as { points?: HistPoint[] }
+    requestJson<{ points?: HistPoint[] }>(`/api/portfolio/history?${qs}`, {
+      signal: controller.signal,
+    })
+      .then((data) => {
         const pts = Array.isArray(data.points) ? data.points : []
         if (pts.length > 0) HISTORY_CACHE.set(cacheKey, pts)
         setPoints(pts)
       })
-      .catch(() => { if (alive) { setFailed(true); setPoints([]) } })
-    return () => { alive = false }
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setFailed(true)
+        setPoints([])
+      })
+    return () => controller.abort()
   }, [position.analyst_ticker, position.isin, from])
 
   const fullChartLink = (

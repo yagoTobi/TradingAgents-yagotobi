@@ -13,7 +13,7 @@
     "orientationAngle": 0,
     "orientationType": "landscape-primary"
   },
-  "timestamp": "2026-07-27T22:23:03.655Z",
+  "timestamp": "2026-08-12T20:26:13.774Z",
   "url": "http://localhost:4173/tradingagents",
   "toolOptions": {
     "runOnly": {
@@ -818,7 +818,7 @@
             }
           ],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -917,7 +917,73 @@
             }
           ],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-allowed-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attributes are used correctly for the defined role"
+            },
+            {
+              "id": "aria-allowed-attr-elm",
+              "data": null,
+              "relatedNodes": [],
+              "message": "ARIA attributes are allowed for this element",
+              "impact": "critical"
+            }
+          ],
+          "none": [
+            {
+              "id": "aria-unsupported-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute is supported"
+            }
+          ],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-allowed-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attributes are used correctly for the defined role"
+            },
+            {
+              "id": "aria-allowed-attr-elm",
+              "data": null,
+              "relatedNodes": [],
+              "message": "ARIA attributes are allowed for this element",
+              "impact": "critical"
+            }
+          ],
+          "none": [
+            {
+              "id": "aria-unsupported-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute is supported"
+            }
+          ],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -1049,40 +1115,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -1115,7 +1148,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -1148,9 +1181,9 @@
             }
           ],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -1250,7 +1283,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -1304,7 +1337,43 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-conditional-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "ARIA attribute is allowed"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-conditional-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "ARIA attribute is allowed"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -1376,25 +1445,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -1412,7 +1463,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -1430,9 +1481,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -1502,7 +1553,7 @@
             }
           ],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -1523,6 +1574,24 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
+          ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "deprecatedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "minor",
+              "message": "ARIA role is not deprecated"
+            }
+          ],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
           ]
         },
         {
@@ -1574,24 +1643,6 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "deprecatedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "minor",
-              "message": "ARIA role is not deprecated"
-            }
-          ],
-          "impact": null,
           "html": "<div role=\"main\" class=\"astryx-layout-content x9f619 x5yr21d x98rzlu x2lwn1j xysyzu8 x18gyask x1s0aq8i x1ydh6w3 x1l20ajd x1gu2k80 x91ghl5 x1i3qcxz xkunwnr\" id=\"astryx-app-shell-main\">",
           "target": [
             "#astryx-app-shell-main"
@@ -1610,7 +1661,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -1649,6 +1700,24 @@
           "html": "<span role=\"status\" aria-live=\"polite\" class=\"x10l6tqk x1i1rx1s xjm9jq1 xkdpibf x1717udv xb3r6kr xzpqnlu xuxw1ft xng3xce x13vifvy x1o0tod x47corl x87ps6o\"></span>",
           "target": [
             "button[type=\"submit\"] > .xzpqnlu[role=\"status\"][aria-live=\"polite\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "deprecatedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "minor",
+              "message": "ARIA role is not deprecated"
+            }
+          ],
+          "impact": null,
+          "html": "<div role=\"alert\" class=\"x78zum5 xdt5ytf xjb2p0i\" data-testid=\"recent-reports-error\">",
+          "target": [
+            "div[role=\"alert\"]"
           ]
         }
       ]
@@ -1864,6 +1933,38 @@
           ],
           "none": [],
           "impact": null,
+          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-down\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg>",
+          "target": [
+            ".lucide-chevron-down"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "focusable-modal-open",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements while a modal is open"
+            },
+            {
+              "id": "focusable-disabled",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            },
+            {
+              "id": "focusable-not-tabbable",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            }
+          ],
+          "none": [],
+          "impact": null,
           "html": "<svg xmlns=\"http://www.w3.org/20...\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sun as...\" aria-hidden=\"true\" data-size=\"sm\" data-color=\"inherit\">",
           "target": [
             ".lucide-sun"
@@ -1962,7 +2063,39 @@
           "impact": null,
           "html": "<span aria-hidden=\"true\"> ∙ </span>",
           "target": [
-            "span[aria-hidden=\"true\"]"
+            ".x141an7d.x1ltkj2j.x1sodnla > span[aria-hidden=\"true\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "focusable-modal-open",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements while a modal is open"
+            },
+            {
+              "id": "focusable-disabled",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            },
+            {
+              "id": "focusable-not-tabbable",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<div class=\"astryx-banner-icon error x78zum5 x6s0dn4 x2lah0s\" data-status=\"error\" aria-hidden=\"true\">",
+          "target": [
+            ".astryx-banner-icon"
           ]
         }
       ]
@@ -1996,7 +2129,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -2032,7 +2165,7 @@
             }
           ],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -2086,7 +2219,43 @@
             }
           ],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "aria-prohibited-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "ARIA attribute is allowed"
+            }
+          ],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
+          ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "aria-prohibited-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "ARIA attribute is allowed"
+            }
+          ],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -2158,25 +2327,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -2194,7 +2345,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -2212,9 +2363,9 @@
             }
           ],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -2284,7 +2435,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -2305,6 +2456,24 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "aria-required-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "All required ARIA attributes are present"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
           ]
         },
         {
@@ -2356,24 +2525,6 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-required-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "All required ARIA attributes are present"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
           "html": "<div role=\"main\" class=\"astryx-layout-content x9f619 x5yr21d x98rzlu x2lwn1j xysyzu8 x18gyask x1s0aq8i x1ydh6w3 x1l20ajd x1gu2k80 x91ghl5 x1i3qcxz xkunwnr\" id=\"astryx-app-shell-main\">",
           "target": [
             "#astryx-app-shell-main"
@@ -2392,7 +2543,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -2431,6 +2582,24 @@
           "html": "<span role=\"status\" aria-live=\"polite\" class=\"x10l6tqk x1i1rx1s xjm9jq1 xkdpibf x1717udv xb3r6kr xzpqnlu xuxw1ft xng3xce x13vifvy x1o0tod x47corl x87ps6o\"></span>",
           "target": [
             "button[type=\"submit\"] > .xzpqnlu[role=\"status\"][aria-live=\"polite\"]"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "aria-required-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "All required ARIA attributes are present"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div role=\"alert\" class=\"x78zum5 xdt5ytf xjb2p0i\" data-testid=\"recent-reports-error\">",
+          "target": [
+            "div[role=\"alert\"]"
           ]
         }
       ]
@@ -2478,7 +2647,7 @@
             }
           ],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -2513,6 +2682,38 @@
           "html": "<div class=\"astryx-side-nav-section x78zum5 xdt5ytf xu0wf1k\" role=\"group\" aria-labelledby=\"_r_2_-title\">",
           "target": [
             ".astryx-side-nav-section"
+          ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "invalidrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is valid"
+            },
+            {
+              "id": "abstractrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Abstract roles are not used"
+            },
+            {
+              "id": "unsupportedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is supported"
+            }
+          ],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
           ]
         },
         {
@@ -2606,38 +2807,6 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "invalidrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is valid"
-            },
-            {
-              "id": "abstractrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Abstract roles are not used"
-            },
-            {
-              "id": "unsupportedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is supported"
-            }
-          ],
-          "impact": null,
           "html": "<div role=\"main\" class=\"astryx-layout-content x9f619 x5yr21d x98rzlu x2lwn1j xysyzu8 x18gyask x1s0aq8i x1ydh6w3 x1l20ajd x1gu2k80 x91ghl5 x1i3qcxz xkunwnr\" id=\"astryx-app-shell-main\">",
           "target": [
             "#astryx-app-shell-main"
@@ -2670,7 +2839,7 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -2738,6 +2907,38 @@
           "target": [
             "button[type=\"submit\"] > .xzpqnlu[role=\"status\"][aria-live=\"polite\"]"
           ]
+        },
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "invalidrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is valid"
+            },
+            {
+              "id": "abstractrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Abstract roles are not used"
+            },
+            {
+              "id": "unsupportedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is supported"
+            }
+          ],
+          "impact": null,
+          "html": "<div role=\"alert\" class=\"x78zum5 xdt5ytf xjb2p0i\" data-testid=\"recent-reports-error\">",
+          "target": [
+            "div[role=\"alert\"]"
+          ]
         }
       ]
     },
@@ -2784,7 +2985,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -2880,7 +3081,71 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-valid-attr-value",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute values are valid"
+            },
+            {
+              "id": "aria-errormessage",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
+            },
+            {
+              "id": "aria-level",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "aria-level values are valid"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "aria-valid-attr-value",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute values are valid"
+            },
+            {
+              "id": "aria-errormessage",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
+            },
+            {
+              "id": "aria-level",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "aria-level values are valid"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -3008,39 +3273,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -3072,7 +3305,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -3104,9 +3337,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -3204,7 +3437,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
+          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\">",
           "target": [
             "nav"
           ]
@@ -3258,7 +3491,43 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "aria-valid-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute name is valid"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
+          "target": [
+            "#_r_7_-children"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "aria-valid-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA attribute name is valid"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -3330,25 +3599,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -3366,7 +3617,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -3384,9 +3635,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -3442,102 +3693,6 @@
       "help": "Inline text spacing must be adjustable with custom stylesheets",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/avoid-inline-spacing?application=playwright",
       "nodes": [
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<nav role=\"navigation\" aria-label=\"Side navigation\" class=\"astryx-side-nav x78zum5 xdt5ytf x5yr21d x1hfn5x7 xgcd1z6 x9f619 xb3r6kr\" style=\"width: 224px;\">",
-          "target": [
-            "nav"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
-          "target": [
-            ".x6k0iem"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div class=\"x10l6tqk x1vjfegm x5ve5x3 x87ps6o x12xnipv x13vifvy x1ey2m1c x1nrll8i xicojor xsqj5wx\" style=\"--x-transform: translateX(-33.33%);\"></div>",
-          "target": [
-            ".x5ve5x3"
-          ]
-        },
         {
           "any": [],
           "all": [
@@ -3629,7 +3784,7 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ]
@@ -3724,6 +3879,24 @@
         {
           "any": [
             {
+              "id": "aria-label",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "aria-label attribute exists and is not empty"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [
+            {
               "id": "button-has-visible-text",
               "data": null,
               "relatedNodes": [],
@@ -3741,7 +3914,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -3922,7 +4095,7 @@
           "impact": null,
           "html": "<span class=\"x98rzlu xeuugli xb3r6kr xlyipyv xuxw1ft\">Portfolio</span>",
           "target": [
-            ".xe9uy6x.xyxi2l3[href=\"/\"] > .xlyipyv.x98rzlu.xeuugli"
+            ".astryx-side-nav-item.xe9uy6x[href=\"/\"] > .xlyipyv.x98rzlu.xeuugli"
           ]
         },
         {
@@ -3972,7 +4145,32 @@
           "impact": null,
           "html": "<span class=\"x98rzlu xeuugli xb3r6kr xlyipyv xuxw1ft\">Analyst Digest</span>",
           "target": [
-            "a[href$=\"digest\"] > .xlyipyv.x98rzlu.xeuugli"
+            ".x1pd3egz > .xlyipyv.x98rzlu.xeuugli"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "fgColor": "#fafafa",
+                "bgColor": "#262626",
+                "contrastRatio": 14.49,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has sufficient color contrast of 14.49"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<span class=\"x98rzlu xeuugli xb3r6kr xlyipyv xuxw1ft\">Sven Carlin Research</span>",
+          "target": [
+            "a[href$=\"sven-carlin\"] > .xlyipyv.x98rzlu.xeuugli"
           ]
         },
         {
@@ -4095,7 +4293,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<label for=\"_r_c_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
+          "html": "<label for=\"_r_e_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
           "target": [
             "label"
           ]
@@ -4122,7 +4320,7 @@
           "impact": null,
           "html": "<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span>",
           "target": [
-            ".x1sodnla.x141an7d.x1ltkj2j"
+            "label > .x141an7d.x1ltkj2j.x1sodnla"
           ]
         },
         {
@@ -4145,9 +4343,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         },
         {
@@ -4173,6 +4371,56 @@
           "html": "<span class=\"xb3r6kr xlyipyv xeuugli\">Next</span>",
           "target": [
             "button[type=\"submit\"] > .xjp7ctv > .xlyipyv.xeuugli.xb3r6kr"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "fgColor": "#ffc6c1",
+                "bgColor": "#5a4341",
+                "contrastRatio": 6.09,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has sufficient color contrast of 6.09"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div class=\"x1ghz6dp xjb2p0i xcr08ib x2mo6ok x1kq96og x1tgivj0\">Recent analyses could not be loaded</div>",
+          "target": [
+            ".x1ghz6dp.x2mo6ok.xcr08ib"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "fgColor": "#ffc6c1",
+                "bgColor": "#5a4341",
+                "contrastRatio": 6.09,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has sufficient color contrast of 6.09"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div class=\"x1ghz6dp xjb2p0i x141an7d x1sodnla x1ltkj2j xv1l7n4\">Unexpected token '&lt;', \"&lt;!doctype \"... is not valid JSON</div>",
+          "target": [
+            ".x1ghz6dp.x141an7d.x1ltkj2j"
           ]
         }
       ]
@@ -4254,7 +4502,7 @@
           "any": [
             {
               "id": "duplicate-id-aria",
-              "data": "_r_j_",
+              "data": "_r_7_-children",
               "relatedNodes": [],
               "impact": "critical",
               "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
@@ -4263,16 +4511,16 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div id=\"_r_j_\" role=\"tooltip\" popover=\"manual\" class=\"astryx-tooltip xexx8...\" style=\"position-anchor: --a...\">",
+          "html": "<div id=\"_r_7_-children\" role=\"group\" aria-labelledby=\"_r_7_-label\" aria-hidden=\"false\" class=\"xrvj5dj x1tu4anv x1qn9uv2 x80gvsz xlr8y92\">",
           "target": [
-            "#_r_j_"
+            "#_r_7_-children"
           ]
         },
         {
           "any": [
             {
               "id": "duplicate-id-aria",
-              "data": "_r_b_",
+              "data": "_r_7_-label",
               "relatedNodes": [],
               "impact": "critical",
               "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
@@ -4281,16 +4529,16 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<span id=\"_r_b_\" class=\"x10l6tqk x1i1rx1s xjm9jq1 xkdpibf x1717udv xb3r6kr xzpqnlu xuxw1ft xng3xce x13vifvy x1o0tod x47corl x87ps6o\">Step 1 of 6</span>",
+          "html": "<span id=\"_r_7_-label\" hidden=\"\">Analyst Digest</span>",
           "target": [
-            "#_r_b_"
+            "#_r_7_-label"
           ]
         },
         {
           "any": [
             {
               "id": "duplicate-id-aria",
-              "data": "_r_c_",
+              "data": "_r_l_",
               "relatedNodes": [],
               "impact": "critical",
               "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
@@ -4299,9 +4547,45 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<div id=\"_r_l_\" role=\"tooltip\" popover=\"manual\" class=\"astryx-tooltip xexx8...\" style=\"position-anchor: --a...\">",
           "target": [
-            "#_r_c_"
+            "#_r_l_"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "duplicate-id-aria",
+              "data": "_r_d_",
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<span id=\"_r_d_\" class=\"x10l6tqk x1i1rx1s xjm9jq1 xkdpibf x1717udv xb3r6kr xzpqnlu xuxw1ft xng3xce x13vifvy x1o0tod x47corl x87ps6o\">Step 1 of 6</span>",
+          "target": [
+            "#_r_d_"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "duplicate-id-aria",
+              "data": "_r_e_",
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "target": [
+            "#_r_e_"
           ]
         }
       ]
@@ -4333,7 +4617,7 @@
               "data": null,
               "relatedNodes": [
                 {
-                  "html": "<label for=\"_r_c_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
+                  "html": "<label for=\"_r_e_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
                   "target": [
                     "label"
                   ]
@@ -4344,9 +4628,9 @@
             }
           ],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         }
       ]
@@ -4459,7 +4743,7 @@
               },
               "relatedNodes": [
                 {
-                  "html": "<label for=\"_r_c_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
+                  "html": "<label for=\"_r_e_\" class=\"astryx-field-label x78zum5 x6s0dn4 xzye2dw x9ynric xcr08ib x1kq96og x1e4wzip xv1l7n4 x1ypdohk\">Stock Ticker Symbol<span class=\"x1sodnla x141an7d x1ltkj2j xv1l7n4\"><span aria-hidden=\"true\"> ∙ </span>Required</span></label>",
                   "target": [
                     "label"
                   ]
@@ -4487,9 +4771,9 @@
             }
           ],
           "impact": null,
-          "html": "<input id=\"_r_c_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
+          "html": "<input id=\"_r_e_\" placeholder=\"e.g. NVDA, AAPL, SPY\" data-autofocus=\"true\" aria-required=\"true\" class=\"x1lliihq x98rzlu xeuugli xc342km xng3xce x1717udv x9ynric xjm74w1 x6pjikd xw6l6zx x1tgivj0 xjbqb8w x1a2a7pz xeyghm5\" type=\"text\" value=\"\">",
           "target": [
-            "#_r_c_"
+            "#_r_e_"
           ]
         }
       ]
@@ -4592,7 +4876,7 @@
           "impact": null,
           "html": "<a class=\"astryx-side-nav-item md x78zum5 x6s0dn4 x1txdalj xh8yej3 xt970qd xh6dtrn xc342km xng3xce xjbqb8w x1tgivj0 x1hl2dhg x1ypdohk xjb2p0i xcr08ib x1sodnla x1kq96og x1yc453h x9f619 xe9uy6x xyxi2l3 x1ueg155 xf314gf\" data-size=\"md\" href=\"/\">",
           "target": [
-            ".xe9uy6x.xyxi2l3[href=\"/\"]"
+            ".astryx-side-nav-item.xe9uy6x[href=\"/\"]"
           ]
         },
         {
@@ -4642,9 +4926,35 @@
             }
           ],
           "impact": null,
-          "html": "<a class=\"astryx-side-nav-item md x78zum5 x6s0dn4 x1txdalj xh8yej3 xt970qd xh6dtrn xc342km xng3xce xjbqb8w x1tgivj0 x1hl2dhg x1ypdohk xjb2p0i xcr08ib x1sodnla x1kq96og x1yc453h x9f619 xe9uy6x xyxi2l3 x1ueg155 xf314gf\" data-size=\"md\" href=\"/digest\">",
+          "html": "<a class=\"x78zum5 x6s0dn4 x1txdalj x98rzlu xeuugli x1heor9g x1hl2dhg x1717udv x1ghz6dp xc342km xng3xce xjbqb8w xjb2p0i x1qlqyl8 x1pd3egz x15bjb6t x1yc453h x1ypdohk\" href=\"/digest\">",
           "target": [
-            "a[href$=\"digest\"]"
+            ".x1pd3egz"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "has-visible-text",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has text that is visible to screen readers"
+            }
+          ],
+          "all": [],
+          "none": [
+            {
+              "id": "focusable-no-name",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element is not in tab order or has accessible text"
+            }
+          ],
+          "impact": null,
+          "html": "<a class=\"astryx-side-nav-item md x78zum5 x6s0dn4 x1txdalj xh8yej3 xt970qd xh6dtrn xc342km xng3xce xjbqb8w x1tgivj0 x1hl2dhg x1ypdohk xjb2p0i xcr08ib x1sodnla x1kq96og x1yc453h x9f619 xe9uy6x xyxi2l3 x1ueg155 xf314gf\" data-size=\"md\" href=\"/digest/sven-carlin\">",
+          "target": [
+            "a[href$=\"sven-carlin\"]"
           ]
         }
       ]
@@ -4717,7 +5027,25 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\" style=\"--x-width: 100%;\">",
+          "html": "<button type=\"button\" aria-label=\"Collapse Analyst Digest\" aria-expanded=\"true\" aria-controls=\"_r_7_-children\" class=\"x3nfvp2 x6s0dn4 xl56j7k x2lah0s x1717udv x1ghz6dp xc342km xng3xce xjbqb8w x1heor9g x1ypdohk xh6dtrn xe9uy6x xyxi2l3\">",
+          "target": [
+            "button[aria-label=\"Collapse Analyst Digest\"]"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "no-focusable-content",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element does not have focusable descendants"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<button type=\"button\" class=\"astryx-button ghost ...\" data-variant=\"ghost\" data-size=\"sm\" aria-label=\"Toggle theme\" data-astryx-edge-com...=\"\">",
           "target": [
             ".x6k0iem"
           ]
@@ -4753,25 +5081,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"separator\" aria-orientation=\"vertical\" aria-valuenow=\"224\" aria-valuemin=\"192\" aria-valuemax=\"320\" aria-label=\"Resize sidebar\" tabindex=\"0\" class=\"astryx-resize-handle...\" data-testid=\"astryx-sidenav-resiz...\">",
-          "target": [
-            ".astryx-resize-handle"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_b_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
+          "html": "<div role=\"progressbar\" aria-valuenow=\"1\" aria-valuemin=\"0\" aria-valuemax=\"6\" aria-labelledby=\"_r_d_\" aria-valuetext=\"17%\" class=\"astryx-progressbar-track xh8yej3 xdk7pt xwmxj5m xjspbzw xb3r6kr\">",
           "target": [
             ".astryx-progressbar-track"
           ]
@@ -4848,7 +5158,7 @@
               },
               "relatedNodes": [
                 {
-                  "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+                  "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
                   "target": [
                     ".astryx-badge"
                   ]
@@ -4861,7 +5171,7 @@
           "all": [],
           "none": [],
           "impact": "serious",
-          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_j_\" style=\"anchor-name: --astryx-layer-_r_j_;\">",
+          "html": "<span class=\"astryx-badge info x3nfvp2 x6s0dn4 xl56j7k xzye2dw x1grt7ep xt970qd xf314gf xjspbzw xjb2p0i x141an7d x1ltkj2j x1e4wzip xuxw1ft x1ewilqj x17wrial\" data-variant=\"info\" aria-describedby=\"_r_l_\" style=\"anchor-name: --astryx-layer-_r_l_;\">",
           "target": [
             ".astryx-badge"
           ],
@@ -4884,7 +5194,7 @@
           "impact": "serious",
           "html": "<span aria-hidden=\"true\"> ∙ </span>",
           "target": [
-            "span[aria-hidden=\"true\"]"
+            ".x141an7d.x1ltkj2j.x1sodnla > span[aria-hidden=\"true\"]"
           ],
           "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
         }

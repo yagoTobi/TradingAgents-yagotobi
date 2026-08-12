@@ -2,58 +2,31 @@
 // Dense-table pattern mirroring PortfolioHoldingsTable.tsx.
 // Since-exit figures are counterfactual percentages — NEVER money, visually distinct from realised P&L.
 
-import { Fragment } from 'react'
-import { AlertTriangle } from 'lucide-react'
-import { SEMANTIC_COLOR_CSS_VARIABLES } from '../../theme/semanticColors'
+import { Fragment, useState } from 'react'
+import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
 import { ClosedPositionSinceExitChart } from './ClosedPositionSinceExitChart'
-import type { SinceExit } from './ClosedPositionSinceExitChart'
 import { DenseTable } from '../common/DenseTable'
-import type { ColSpec } from '../common/DenseTable'
+import {
+  CLOSED_POSITIONS_COLS,
+  ClosedPositionsHeader,
+  formatAggregatePnl,
+  formatHoldingPeriod,
+  formatMoney,
+} from './ClosedPositionsColumns'
+import type {
+  ClosedPosition,
+  ClosedPositionsPayload,
+} from './portfolioTypes'
 
-const CLOSED_POSITIONS_COLS: readonly ColSpec[] = [
-  { width: '28%', align: 'left' },
-  { width: '13%', align: 'left' },
-  { width: '13%', align: 'left' },
-  { width: '14%', align: 'right' },
-  { width: '8%',  align: 'right' },
-  { width: '24%', align: 'right' },
-]
-
-export interface ClosedPosition {
-  symbol: string
-  name?: string | null
-  isin?: string | null
-  asset_class: string
-  episode_index: number
-  entry_date: string
-  entry_avg_price_native: number
-  exit_date: string
-  exit_avg_price_native: number
-  realized_pnl_base: number
-  holding_period_days: number
-  since_exit?: SinceExit | null
-  subcategory?: { id: number; label: string; color_hex: string } | null
-}
-
-export interface ClosedPositionsPayload {
-  matching_rule: string
-  view: string
-  closed_positions: ClosedPosition[]
-  unmatched_count: number
-  available?: boolean
-}
+export type { ClosedPosition, ClosedPositionsPayload } from './portfolioTypes'
 
 interface Props {
   payload: ClosedPositionsPayload | null
 }
 
-function fmtPeriod(days: number): string {
-  if (days < 30) return `${days}d`
-  if (days < 365) return `${Math.round(days / 30)}mo`
-  return `${(days / 365).toFixed(1)}y`
-}
-
 export function ClosedPositionsTable({ payload }: Props) {
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
+
   if (!payload) {
     return (
       <p role="status" className="text-muted text-sm py-8 text-center">
@@ -93,6 +66,22 @@ export function ClosedPositionsTable({ payload }: Props) {
     if (!grouped.has(key)) grouped.set(key, { subcat: sc, rows: [] })
     grouped.get(key)!.rows.push(cp)
   }
+  for (const group of grouped.values()) {
+    group.rows.sort((a, b) => {
+      const byExitDate = b.exit_date.localeCompare(a.exit_date)
+      if (byExitDate !== 0) return byExitDate
+      return b.episode_index - a.episode_index
+    })
+  }
+
+  function toggleGroup(key: string) {
+    setCollapsedGroups((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
 
   return (
     <div>
@@ -111,31 +100,28 @@ export function ClosedPositionsTable({ payload }: Props) {
       <DenseTable
         cols={CLOSED_POSITIONS_COLS}
         aria-label="Closed positions"
+        preserveFixedWidths
       >
         <thead>
-          <tr className="sticky top-0 z-30 bg-bg [&>th]:border-b [&>th]:border-border text-left text-xs text-muted">
-            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Instrument</th>
-            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Entry</th>
-            <th className="sticky top-0 z-30 py-2 pr-4 bg-bg">Exit</th>
-            <th className="sticky top-0 z-30 py-2 pr-4 text-right bg-bg">Realised P&amp;L</th>
-            <th className="sticky top-0 z-30 py-2 pr-4 text-right bg-bg">Period</th>
-            <th
-              className="sticky top-0 z-30 py-2 text-right bg-bg"
-              title="Counterfactual price move since you exited — not realised P&L"
-            >
-              Since Exit
-            </th>
-          </tr>
+          <ClosedPositionsHeader />
         </thead>
         <tbody>
           {[...grouped.values()].map(({ subcat, rows }) => (
             <Fragment key={subcat.id}>
               <tr data-testid={`section-header-${subcat.id}`}>
                 <td
-                  colSpan={6}
-                  className="py-0 px-0 bg-surface border-y border-border"
+                  colSpan={3}
+                  className="p-0 bg-surface border-b border-border"
                 >
-                  <span className="flex items-center gap-2 px-3 py-1.5 text-xs">
+                  <button
+                    type="button"
+                    aria-expanded={!collapsedGroups.has(String(subcat.id))}
+                    onClick={() => toggleGroup(String(subcat.id))}
+                    className="flex h-8 w-full items-center gap-2 px-2 text-xs text-left hover:bg-fg/5"
+                  >
+                    {collapsedGroups.has(String(subcat.id))
+                      ? <ChevronRight size={14} aria-hidden="true" />
+                      : <ChevronDown size={14} aria-hidden="true" />}
                     <span
                       aria-hidden="true"
                       className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -143,50 +129,58 @@ export function ClosedPositionsTable({ payload }: Props) {
                     />
                     <span className="font-medium text-fg">{subcat.label}</span>
                     <span className="text-muted">({rows.length})</span>
-                  </span>
+                  </button>
                 </td>
+                <td className="h-8 px-2 text-right text-xs tabular-nums text-muted bg-surface border-b border-border">
+                  {formatAggregatePnl(rows)}
+                </td>
+                <td
+                  colSpan={2}
+                  aria-hidden="true"
+                  className="bg-surface border-b border-border"
+                />
               </tr>
-              {rows.map((cp) => {
+              {!collapsedGroups.has(String(subcat.id)) && rows.map((cp) => {
                 const rowKey = `${cp.symbol}:${cp.episode_index}`
                 const pnl = cp.realized_pnl_base
-                const pnlColor =
-                  pnl >= 0
-                    ? SEMANTIC_COLOR_CSS_VARIABLES.positive
-                    : SEMANTIC_COLOR_CSS_VARIABLES.negative
                 return (
                   <tr
                     key={rowKey}
-                    className="[&>td]:border-b [&>td]:border-border/60 hover:bg-fg/5"
+                    className="group hover:bg-fg/5"
+                    data-testid={`closed-position-row-${cp.symbol}-${cp.episode_index}`}
                   >
-                    <td className="py-2 pr-4">
-                      <div className="font-medium text-fg">
+                    <td className="sticky left-0 z-20 h-12 px-2 bg-bg border-r border-b border-border/60 group-hover:bg-surface">
+                      <div className="truncate font-medium text-fg" title={cp.name ?? cp.symbol}>
                         {cp.name ?? cp.symbol}
                         {cp.episode_index > 1 && (
                           <span className="ml-1 text-xs text-muted">#{cp.episode_index}</span>
                         )}
                       </div>
-                      {cp.name && <div className="text-xs text-muted">{cp.symbol}</div>}
-                      <div className="text-xs text-muted">{cp.asset_class}</div>
+                      {cp.name && <div className="truncate text-xs text-muted">{cp.symbol}</div>}
                     </td>
-                    <td className="py-2 pr-4 text-xs">
+                    <td className="h-12 px-2 text-xs tabular-nums border-b border-border/60">
                       <div className="text-fg">{cp.entry_date}</div>
-                      <div className="text-muted">{cp.entry_avg_price_native.toFixed(2)}</div>
+                      <div className="text-muted">
+                        {formatMoney(cp.entry_avg_price_native, cp.currency, 2)}
+                      </div>
                     </td>
-                    <td className="py-2 pr-4 text-xs">
+                    <td className="h-12 px-2 text-xs tabular-nums border-b border-border/60">
                       <div className="text-fg">{cp.exit_date}</div>
-                      <div className="text-muted">{cp.exit_avg_price_native.toFixed(2)}</div>
+                      <div className="text-muted">
+                        {formatMoney(cp.exit_avg_price_native, cp.currency, 2)}
+                      </div>
                     </td>
                     <td
-                      className="py-2 pr-4 text-right text-sm font-medium"
-                      style={{ color: pnlColor }}
+                      className={`h-12 px-2 text-right text-sm font-medium tabular-nums border-b border-border/60 ${
+                        pnl > 0 ? 'text-positive' : pnl < 0 ? 'text-negative' : 'text-muted'
+                      }`}
                     >
-                      {pnl >= 0 ? '+' : ''}
-                      {pnl.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                      {formatMoney(pnl, cp.base_currency, 0, true)}
                     </td>
-                    <td className="py-2 pr-4 text-right text-xs text-muted">
-                      {fmtPeriod(cp.holding_period_days)}
+                    <td className="h-12 px-2 text-right text-xs text-muted tabular-nums border-b border-border/60">
+                      {formatHoldingPeriod(cp.holding_period_days)}
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="h-12 px-2 text-right border-b border-border/60">
                       <ClosedPositionSinceExitChart
                         symbol={cp.symbol}
                         exitDate={cp.exit_date}

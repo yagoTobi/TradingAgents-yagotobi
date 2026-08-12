@@ -17,6 +17,7 @@ from tradingagents.graph.trading_graph import TradingAgentsGraph
 from tradingagents.storage.analysis_store import make_run_id
 from tradingagents.storage.artifacts import (
     is_cloud_mode,
+    run_artifact_paths,
     upload_file,
     upload_run_directory,
 )
@@ -45,25 +46,20 @@ def run_analysis_worker(job: Job) -> None:
 
         store = get_store()
 
-        # Index the run as 'running' immediately so the listing UI shows it
-        # while the analysis is in progress.
-        try:
-            store.record_run_started(
-                run_id=run_id,
-                ticker=job.request.ticker,
-                trade_date=job.request.analysis_date,
-                started_at=run_started_at,
-                job_id=job.job_id,
-                source="web",
-                llm_provider=job.request.llm_provider,
-                deep_think_llm=job.request.deep_think_llm,
-                quick_think_llm=job.request.quick_think_llm,
-                analysts=list(job.request.analysts),
-                research_depth=job.request.max_debate_rounds,
-                output_language=job.request.output_language,
-            )
-        except Exception:
-            traceback.print_exc()
+        store.record_run_started(
+            run_id=run_id,
+            ticker=job.request.ticker,
+            trade_date=job.request.analysis_date,
+            started_at=run_started_at,
+            job_id=job.job_id,
+            source="web",
+            llm_provider=job.request.llm_provider,
+            deep_think_llm=job.request.deep_think_llm,
+            quick_think_llm=job.request.quick_think_llm,
+            analysts=list(job.request.analysts),
+            research_depth=job.request.max_debate_rounds,
+            output_language=job.request.output_language,
+        )
 
         config = {**DEFAULT_CONFIG}
         req = job.request
@@ -81,6 +77,12 @@ def run_analysis_worker(job: Job) -> None:
             selected_analysts=list(req.analysts),
             config=config,
             callbacks=[callback, stats_handler],
+        )
+        artifact_paths = run_artifact_paths(
+            graph.config["results_dir"],
+            ticker=req.ticker,
+            trade_date=req.analysis_date,
+            run_id=run_id,
         )
 
         buffer = MessageBuffer()
@@ -120,7 +122,10 @@ def run_analysis_worker(job: Job) -> None:
 
         for chunk in graph.graph.stream(init_state, **args):
             if job.cancelled:
-                callback._emit({"type": "error", "payload": {"message": "Analysis cancelled by user"}})
+                callback._emit({
+                    "type": "error",
+                    "payload": {"message": "Analysis cancelled by user", "status": "cancelled"},
+                })
                 job_manager.fail_job(job.job_id, "cancelled")
                 try:
                     store.record_run_failed(run_id=run_id, failed_at=time.time(), status="cancelled")
@@ -169,26 +174,15 @@ def run_analysis_worker(job: Job) -> None:
             "source": "web",
             **stats_snapshot,
         }
-        state_log_path_str = None
-        try:
-            graph._log_state(req.analysis_date, final_state, ticker=req.ticker, meta=meta)
-            # Reconstruct the path the graph wrote to so the DB can pin it.
-            state_log_path_str = str(
-                Path(graph.config["results_dir"]).expanduser()
-                / req.ticker
-                / "TradingAgentsStrategy_logs"
-                / f"full_states_log_{req.analysis_date}.json"
+        state_log_path_str = str(
+            graph._log_state(
+                req.analysis_date,
+                final_state,
+                ticker=req.ticker,
+                meta=meta,
+                run_id=run_id,
             )
-        except Exception as log_err:
-            traceback.print_exc()
-            callback._emit({
-                "type": "message",
-                "payload": {
-                    "timestamp": time.strftime("%H:%M:%S"),
-                    "msg_type": "System",
-                    "content": f"Warning: state log not written ({type(log_err).__name__}: {log_err})",
-                },
-            })
+        )
 
         # Index the completed run.
         try:
@@ -198,12 +192,7 @@ def run_analysis_worker(job: Job) -> None:
                 rating_raw, decision_bucket = decision, (decision or "").upper() or None
             price_target = parse_price_target(final_decision_text)
             h_min, h_max, h_raw = parse_horizon(final_decision_text)
-            reports_dir = (
-                Path(graph.config["results_dir"]).expanduser()
-                / req.ticker
-                / req.analysis_date
-                / "reports"
-            )
+            reports_dir = artifact_paths.reports
 
             # Project structured PortfolioDecision into card.json next to the
             # other report artifacts. No-op when the PM ran in free-text
@@ -280,7 +269,7 @@ def run_analysis_worker(job: Job) -> None:
                 state_summary=None,
             )
         except Exception:
-            traceback.print_exc()
+            raise
 
         # Mark all remaining agents completed and emit final report sections
         for agent in buffer.agent_status:

@@ -37,6 +37,8 @@ from tradingagents.roster import (
     TEAM_ORDER,
 )
 
+from .analysis_models import ANALYSIS_EVENT_ADAPTER, ProgressSnapshot
+
 _MESSAGE_CAP = 50
 _HIGH_VALUE_TERMINAL = frozenset({"analysis_complete", "error", "stream_end"})
 
@@ -122,8 +124,9 @@ class ProgressSnapshotter:
         agent-status transition that actually changed a status, or a terminal
         event (analysis_complete / error / stream_end).
         """
-        etype = event.get("type")
-        payload = event.get("payload") or {}
+        validated = ANALYSIS_EVENT_ADAPTER.validate_python(event).model_dump(exclude_none=True)
+        etype = validated["type"]
+        payload = validated["payload"]
         with self._lock:
             if etype == "agent_status":
                 return self._apply_agent_status(payload)
@@ -225,7 +228,7 @@ class ProgressSnapshotter:
         self._state["decision"] = payload.get("decision")
 
     def _apply_error(self, payload: dict) -> None:
-        self._state["status"] = "error"
+        self._state["status"] = payload.get("status", "error")
         self._state["errorMessage"] = payload.get("message")
 
     def _apply_stream_end(self, payload: dict) -> None:
@@ -250,7 +253,7 @@ class ProgressSnapshotter:
             return json.loads(json.dumps(self._state))
 
     def _serialize_locked(self) -> str:
-        return json.dumps(self._state, ensure_ascii=False)
+        return ProgressSnapshot.model_validate(self._state).model_dump_json()
 
     def maybe_write(self, store: Any, run_id: str, *, force: bool = False) -> bool:
         """Persist the snapshot if forced or the throttle interval has elapsed.

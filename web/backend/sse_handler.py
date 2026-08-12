@@ -29,6 +29,8 @@ from tradingagents.roster import (
     TEAM_MAP,
 )
 
+from .analysis_models import ANALYSIS_EVENT_ADAPTER
+
 
 def _is_empty(val) -> bool:
     if val is None:
@@ -86,7 +88,8 @@ class WebSSECallback(BaseCallbackHandler):
         self._run_models: dict[Any, str] = {}
 
     def _emit(self, event: dict) -> None:
-        json_str = json.dumps(event)
+        validated = ANALYSIS_EVENT_ADAPTER.validate_python(event)
+        json_str = json.dumps(validated.model_dump(exclude_none=True))
         self._job._loop.call_soon_threadsafe(
             self._job._event_queue.put_nowait, json_str
         )

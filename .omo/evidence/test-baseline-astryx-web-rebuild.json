@@ -311,12 +311,12 @@
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 15,
+        "expectCount": 19,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/ReportViewerPage.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 2,
+        "testCount": 3,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
@@ -410,7 +410,7 @@
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 19,
+        "expectCount": 20,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/hooks/__tests__/useSSE.test.tsx",
         "skippedTodoCount": 0,
@@ -434,6 +434,24 @@
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
         "testCount": 15,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 4,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/api/__tests__/polling.test.ts",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 2,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
+      },
+      {
+        "expectCount": 3,
+        "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
+        "file": "src/components/setup/__tests__/RecentReports.test.tsx",
+        "skippedTodoCount": 0,
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 2,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       }
     ],
@@ -468,12 +486,12 @@
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {
-        "expectCount": 50,
+        "expectCount": 52,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/DigestPage.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 19,
+        "testCount": 20,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
@@ -495,21 +513,21 @@
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 11,
+        "expectCount": 22,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/PortfolioPage.test.tsx",
         "skippedTodoCount": 0,
-        "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 7,
-        "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
+        "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
+        "testCount": 8,
+        "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 9,
+        "expectCount": 12,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/PortfolioPageStates.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "npx vitest run --reporter=json statuses pending/todo/skipped",
-        "testCount": 8,
+        "testCount": 9,
         "testCountSource": "npx vitest run --reporter=json testResults[].assertionResults length"
       },
       {

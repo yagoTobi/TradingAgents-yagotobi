@@ -1,12 +1,14 @@
 // usePortfolioData — owns all portfolio API state: data fetch, taxonomy, and refresh flow.
 // Extracted from PortfolioPage.tsx to keep that file under the 250 pure-LOC cap.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { clearSparklineCache } from '../components/portfolio/PortfolioSparkline'
 import type { PortfolioData, SubcatBucket } from '../components/portfolio/portfolioTypes'
+import { requestJson } from '../api/client'
+import { pollUntil } from '../api/polling'
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const POLL_INTERVAL_MS = 2000
+const POLL_TIMEOUT_MS = 10 * 60 * 1000
 
 let portfolioCache: PortfolioData | null = null
 
@@ -24,6 +26,7 @@ export interface PortfolioDataResult {
   refreshing: boolean
   refreshError: string | null
   taxonomy: SubcatBucket[]
+  taxonomyError: string | null
   subcatOrder: Map<number, number>
   handleRefresh: () => Promise<void>
   handleAssign: (instrumentKey: string, subcategoryId: number) => Promise<void>
@@ -39,15 +42,15 @@ export function usePortfolioData(): PortfolioDataResult {
   const [refreshing, setRefreshing] = useState(false)
   const [refreshError, setRefreshError] = useState<string | null>(null)
   const [taxonomy, setTaxonomy] = useState<SubcatBucket[]>([])
+  const [taxonomyError, setTaxonomyError] = useState<string | null>(null)
   const [subcatOrder, setSubcatOrder] = useState<Map<number, number>>(new Map())
+  const refreshControllerRef = useRef<AbortController | null>(null)
 
-  const fetchPortfolio = useCallback(async () => {
+  const fetchPortfolio = useCallback(async (signal?: AbortSignal) => {
     if (portfolioCache === null) setPortfolioLoading(true)
     setPortfolioError(null)
     try {
-      const r = await fetch(`${API_BASE}/api/portfolio`)
-      if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      const data = (await r.json()) as PortfolioData
+      const data = await requestJson<PortfolioData>('/api/portfolio', { signal })
       portfolioCache = data
       setPortfolio(data)
     } catch (e) {
@@ -57,55 +60,85 @@ export function usePortfolioData(): PortfolioDataResult {
     }
   }, [])
 
-  const refreshTaxonomy = useCallback(async () => {
+  const refreshTaxonomy = useCallback(async (signal?: AbortSignal) => {
+    setTaxonomyError(null)
     try {
-      const d = await fetch(`${API_BASE}/api/portfolio/subcategories`).then((r) => r.json())
+      const d = await requestJson<{ subcategories?: SubcatBucket[] }>(
+        '/api/portfolio/subcategories',
+        { signal },
+      )
       const buckets: SubcatBucket[] = d.subcategories ?? []
       setTaxonomy(buckets)
       setSubcatOrder(new Map(buckets.map((b) => [b.id, b.sort_order])))
-    } catch {}
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return
+      setTaxonomyError(e instanceof Error ? e.message : 'Taxonomy load failed')
+    }
   }, [])
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/portfolio/refresh`).then((r) => r.json()).then((d) => {
-      setRefreshAvailable(Boolean(d.available))
-      setRefreshReason(d.reason ?? '')
-    }).catch(() => setRefreshAvailable(false))
-    fetchPortfolio()
-    refreshTaxonomy()
+    const controller = new AbortController()
+    requestJson<{ available?: boolean; reason?: string }>('/api/portfolio/refresh', {
+      signal: controller.signal,
+    })
+      .then((d) => {
+        setRefreshAvailable(Boolean(d.available))
+        setRefreshReason(d.reason ?? '')
+      })
+      .catch(() => setRefreshAvailable(false))
+    fetchPortfolio(controller.signal)
+    refreshTaxonomy(controller.signal)
+    return () => {
+      controller.abort()
+      refreshControllerRef.current?.abort()
+    }
   }, [fetchPortfolio, refreshTaxonomy])
 
   const handleRefresh = useCallback(async () => {
     if (!refreshAvailable || refreshing) return
     setRefreshing(true)
     setRefreshError(null)
+    const controller = new AbortController()
+    refreshControllerRef.current?.abort()
+    refreshControllerRef.current = controller
     try {
-      const postRes = await fetch(`${API_BASE}/api/portfolio/refresh`, { method: 'POST' })
-      const postJson = await postRes.json()
+      const postJson = await requestJson<{ available?: boolean; reason?: string; job_id?: string }>(
+        '/api/portfolio/refresh',
+        { method: 'POST', signal: controller.signal },
+      )
       if (postJson.available === false) { setRefreshError(postJson.reason ?? 'Not available'); return }
-      const jobId: string = postJson.job_id
-      const poll = async (): Promise<void> => {
-        const r = await fetch(`${API_BASE}/api/portfolio/refresh/${jobId}`)
-        const j = await r.json()
-        if (j.status === 'done') { await fetchPortfolio(); return }
-        if (j.status === 'error') throw new Error(j.error ?? 'Refresh failed')
-        await new Promise((res) => setTimeout(res, POLL_INTERVAL_MS))
-        return poll()
-      }
-      await poll()
+      const jobId = postJson.job_id
+      if (!jobId) throw new Error('Refresh job was not created')
+      const result = await pollUntil({
+        load: (signal) => requestJson<{ status: string; error?: string }>(
+          `/api/portfolio/refresh/${encodeURIComponent(jobId)}`,
+          { signal },
+        ),
+        isTerminal: (value) => value.status === 'done' || value.status === 'error',
+        intervalMs: POLL_INTERVAL_MS,
+        timeoutMs: POLL_TIMEOUT_MS,
+        signal: controller.signal,
+      })
+      if (result.status === 'error') throw new Error(result.error ?? 'Refresh failed')
+      await fetchPortfolio(controller.signal)
     } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return
       setRefreshError(e instanceof Error ? e.message : 'Refresh error')
     } finally {
+      if (refreshControllerRef.current === controller) refreshControllerRef.current = null
       setRefreshing(false)
     }
   }, [refreshAvailable, refreshing, fetchPortfolio])
 
   const handleAssign = useCallback(async (instrumentKey: string, subcategoryId: number) => {
-    const r = await fetch(
-      `${API_BASE}/api/portfolio/holdings/${encodeURIComponent(instrumentKey)}/subcategory`,
-      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subcategory_id: subcategoryId }) },
+    await requestJson(
+      `/api/portfolio/holdings/${encodeURIComponent(instrumentKey)}/subcategory`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subcategory_id: subcategoryId }),
+      },
     )
-    if (!r.ok) throw new Error(`${r.status}`)
     await fetchPortfolio()
     await refreshTaxonomy()
   }, [fetchPortfolio, refreshTaxonomy])
@@ -124,6 +157,7 @@ export function usePortfolioData(): PortfolioDataResult {
     refreshing,
     refreshError,
     taxonomy,
+    taxonomyError,
     subcatOrder,
     handleRefresh,
     handleAssign,

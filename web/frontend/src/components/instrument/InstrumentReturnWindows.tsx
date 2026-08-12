@@ -5,9 +5,8 @@
 
 import { useState, useEffect } from 'react'
 import { useChartColors } from '../../hooks/useChartColors'
+import { requestJson } from '../../api/client'
 import type { PriceReturns, PriceReturnWindowKey } from '../portfolio/portfolioTypes'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 const WINDOW_LABELS: Record<PriceReturnWindowKey, string> = {
   '5d': '5D', '2w': '2W', '1m': '1M', '3m': '3M',
@@ -31,16 +30,20 @@ export function InstrumentReturnWindows({ ticker, isin }: Props) {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    let alive = true
+    const controller = new AbortController()
     setData(null)
     setFailed(false)
     const qs = new URLSearchParams({ ticker })
     if (isin) qs.set('isin', isin)
-    fetch(`${API_BASE}/api/portfolio/returns?${qs}`)
-      .then((r) => r.json())
-      .then((d: unknown) => { if (alive) setData(d as PriceReturns) })
-      .catch(() => { if (alive) setFailed(true) })
-    return () => { alive = false }
+    requestJson<PriceReturns>(`/api/portfolio/returns?${qs}`, {
+      signal: controller.signal,
+    })
+      .then(setData)
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setFailed(true)
+      })
+    return () => controller.abort()
   }, [ticker, isin])
 
   return (

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from functools import partial
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -31,12 +32,25 @@ from .portfolio_instrument_transactions import (
     empty_instrument_transactions,
     fetch_instrument_transactions,
 )
+from .portfolio_models import (
+    ClosedPositionsResponse,
+    PortfolioResponse,
+    PortfolioReturnsBatchRequest,
+    PortfolioReturnsBatchResponse,
+    PortfolioSubcategoriesResponse,
+    PriceReturns,
+)
 from .portfolio_refresh import (
     is_refresh_available,
     refresh_job_store,
     run_portfolio_refresh_worker,
 )
-from .portfolio_returns import compute_returns_for_ticker, empty_returns
+from .portfolio_returns import (
+    compute_returns_batch,
+    compute_returns_for_ticker,
+    empty_returns,
+    empty_returns_batch,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -45,36 +59,79 @@ logger = logging.getLogger(__name__)
 # 503. Module-level so tests can shrink it via monkeypatch instead of sleeping
 # the full production budget. The >10s contract is preserved by the default.
 PORTFOLIO_FETCH_TIMEOUT_S = 10.0
+# Closed-position reconstruction in the combined response is local-only and
+# intentionally excludes price enrichment. Keep its budget short so historical
+# ledger work can never delay the primary holdings response for ten seconds.
+CLOSED_POSITIONS_SNAPSHOT_TIMEOUT_S = 2.0
 
 
-@router.get("/portfolio")
+async def _get_closed_positions_snapshot(
+    loop: asyncio.AbstractEventLoop,
+    executor,
+    account_id: str | None,
+) -> ClosedPositionsResponse:
+    """Return the fast closed-position snapshot embedded in ``/portfolio``."""
+    if is_cloud_mode():
+        return ClosedPositionsResponse(available=False, reason="local-only")
+    try:
+        payload = await asyncio.wait_for(
+            loop.run_in_executor(
+                executor,
+                partial(build_closed_positions_payload, account_id, enrich=False),
+            ),
+            timeout=CLOSED_POSITIONS_SNAPSHOT_TIMEOUT_S,
+        )
+        return ClosedPositionsResponse.model_validate(payload)
+    except asyncio.TimeoutError:
+        logger.warning("combined closed-positions snapshot timed out")
+    except Exception as exc:
+        logger.warning("combined closed-positions snapshot error: %s", exc)
+    return ClosedPositionsResponse()
+
+
+@router.get("/portfolio", response_model=PortfolioResponse)
 async def get_portfolio(request: Request, account_id: str | None = None):
-    """Return the reconciled portfolio payload for an account; 503 on fetch timeout, empty payload on error."""
+    """Return one canonical holdings + closed-position snapshot for an account."""
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     resolved = resolve_account_web(account_id)
-    try:
-        payload = await asyncio.wait_for(
-            loop.run_in_executor(executor, build_portfolio_payload, resolved, None),
-            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
-        )
-        return payload
-    except asyncio.TimeoutError:
+    portfolio_future = asyncio.wait_for(
+        loop.run_in_executor(executor, build_portfolio_payload, resolved, None),
+        timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+    )
+    closed_future = _get_closed_positions_snapshot(loop, executor, resolved)
+    portfolio_result, closed_result = await asyncio.gather(
+        portfolio_future,
+        closed_future,
+        return_exceptions=True,
+    )
+
+    if isinstance(portfolio_result, asyncio.TimeoutError):
         logger.warning("portfolio fetch timed out")
         return JSONResponse(
             status_code=503, content={"detail": "portfolio fetch timed out"}
         )
-    except Exception as e:
-        logger.exception("portfolio fetch error: %s", e)
-        return JSONResponse(
-            status_code=200,
-            content={
-                "reconciled": False,
-                "positions": [],
-                "nav_eur": 0,
-                "account_id": None,
-            },
+    if isinstance(portfolio_result, BaseException):
+        logger.exception(
+            "portfolio fetch error",
+            exc_info=(
+                type(portfolio_result),
+                portfolio_result,
+                portfolio_result.__traceback__,
+            ),
         )
+        portfolio_result = {}
+
+    if isinstance(closed_result, BaseException):
+        logger.warning("combined closed-positions snapshot failed: %s", closed_result)
+        closed_result = ClosedPositionsResponse()
+
+    return PortfolioResponse.model_validate(
+        {
+            **portfolio_result,
+            "closed_history": closed_result,
+        }
+    )
 
 
 # ── Flex refresh (cockpit-m2 T9) ─────────────────────────────────────────────
@@ -152,7 +209,7 @@ async def get_portfolio_history(
     return {"ticker": ticker, "from": from_, "points": points}
 
 
-@router.get("/portfolio/returns")
+@router.get("/portfolio/returns", response_model=PriceReturns)
 async def get_portfolio_returns(
     request: Request,
     ticker: str,
@@ -180,6 +237,41 @@ async def get_portfolio_returns(
         return empty_returns(ticker)
 
 
+@router.post("/portfolio/returns/batch", response_model=PortfolioReturnsBatchResponse)
+async def get_portfolio_returns_batch(
+    request: Request,
+    body: PortfolioReturnsBatchRequest,
+):
+    """Return keyed trailing price windows for a portfolio in one request.
+
+    The blocking batch helper uses a bounded worker pool and isolates failures
+    per instrument. The endpoint itself follows the same timeout contract as
+    the single-instrument route and never returns 500.
+    """
+    if len(body.instruments) > 100:
+        raise HTTPException(status_code=400, detail="At most 100 instruments are allowed")
+
+    instruments = [
+        {"key": item.key, "ticker": item.ticker, "isin": item.isin}
+        for item in body.instruments
+    ]
+    if not instruments:
+        return {"items": []}
+
+    loop = asyncio.get_event_loop()
+    executor = request.app.state.portfolio_executor
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(executor, compute_returns_batch, instruments),
+            timeout=PORTFOLIO_FETCH_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        return empty_returns_batch(instruments)
+    except Exception as e:
+        logger.warning("batch returns endpoint error: %s", e)
+        return empty_returns_batch(instruments)
+
+
 # ── Subcategory taxonomy (T4) ─────────────────────────────────────────────────
 class _SubcatCreate(BaseModel):
     label: str
@@ -196,7 +288,7 @@ class _AssignBody(BaseModel):
     subcategory_id: int
 
 
-@router.get("/portfolio/subcategories")
+@router.get("/portfolio/subcategories", response_model=PortfolioSubcategoriesResponse)
 async def list_portfolio_subcategories(request: Request):
     """Return all subcategory buckets ordered by sort_order."""
     loop = asyncio.get_event_loop()
@@ -342,13 +434,11 @@ async def delete_portfolio_subcategory(subcategory_id: int, request: Request):
 # ── Closed positions (T27) ───────────────────────────────────────────────────
 
 
-@router.get("/portfolio/closed-positions")
+@router.get("/portfolio/closed-positions", response_model=ClosedPositionsResponse)
 async def get_closed_positions(request: Request, account_id: str | None = None):
     """Closed-position history (FIFO, management view). Local-only — 200 {available:false} in cloud."""
     if is_cloud_mode():
-        return JSONResponse(
-            status_code=200, content={"available": False, "reason": "local-only"}
-        )
+        return ClosedPositionsResponse(available=False, reason="local-only")
     loop = asyncio.get_event_loop()
     executor = request.app.state.portfolio_executor
     resolved = resolve_account_web(account_id)

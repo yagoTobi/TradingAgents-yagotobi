@@ -46,7 +46,7 @@ function Consumer({
 }: {
   jobId: string | null
   enabled?: boolean
-  onReconnect?: () => void
+  onReconnect?: () => void | Promise<void>
 }) {
   const events = useRef<SSEEvent[]>([])
   const { connected, error, reconnecting } = useSSE(
@@ -139,8 +139,10 @@ describe('useSSE — reconnect backoff', () => {
     expect(screen.queryByTestId('reconnecting')).not.toBeInTheDocument()
   })
 
-  it('calls onReconnect after a successful reconnect', async () => {
-    const onReconnect = vi.fn()
+  it('hydrates through onReconnect before opening the replacement stream', async () => {
+    let finishHydration: (() => void) | undefined
+    const hydration = new Promise<void>((resolve) => { finishHydration = resolve })
+    const onReconnect = vi.fn(() => hydration)
     render(<Consumer jobId="job-1" onReconnect={onReconnect} />)
     await act(async () => {})
 
@@ -148,11 +150,13 @@ describe('useSSE — reconnect backoff', () => {
     expect(screen.getByTestId('reconnecting')).toBeInTheDocument()
 
     await act(async () => { vi.runAllTimers() })
-    expect(FakeEventSource.active()).toHaveLength(1)
+    expect(onReconnect).toHaveBeenCalledOnce()
+    expect(FakeEventSource.created()).toHaveLength(1)
+
+    await act(async () => { finishHydration?.() })
+    expect(FakeEventSource.created()).toHaveLength(2)
 
     act(() => FakeEventSource.triggerOpen())
-
-    expect(onReconnect).toHaveBeenCalledOnce()
     expect(screen.queryByTestId('reconnecting')).not.toBeInTheDocument()
   })
 

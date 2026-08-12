@@ -68,11 +68,14 @@ const matchMediaStub = (query: string) => ({
   dispatchEvent: () => false,
 })
 
-function renderReportViewer() {
+function renderReportViewer(
+  initialEntry = '/tradingagents/report/AAPL/2024-01-15',
+) {
   return render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={['/tradingagents/report/AAPL/2024-01-15']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
+          <Route path="/tradingagents/report/run/:runId" element={<ReportViewerPage />} />
           <Route path="/tradingagents/report/:ticker/:tradeDate" element={<ReportViewerPage />} />
           <Route path="/tradingagents" element={<div>Setup</div>} />
         </Routes>
@@ -157,15 +160,61 @@ describe('ReportViewerPage — GFM + highlight regression [MarkdownRenderer todo
     const outline = screen.getByTestId('report-outline')
     fireEvent.click(within(outline).getByText('Market Analyst'))
 
+    await waitFor(() => {
+      expect(screen.getByTestId('report-content')).toHaveTextContent('Market Analyst')
+    })
+
     // GFM table rendered
-    await waitFor(() => expect(document.querySelector('table')).toBeInTheDocument())
-    expect(document.querySelector('th')).toBeInTheDocument()
+    const reportContent = screen.getByTestId('report-content')
+    const table = await within(reportContent).findByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Symbol' })).toBeInTheDocument()
 
     // highlight.js token classes present on code elements
-    await waitFor(() => expect(document.querySelector('[class*="hljs"]')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(reportContent.querySelector('[class*="hljs"]')).toBeInTheDocument()
+    })
 
     // .prose ancestor wraps the markdown output
-    const table = document.querySelector('table')
-    expect(table!.closest('.prose')).not.toBeNull()
+    expect(table.closest('.prose')).not.toBeNull()
+  })
+})
+
+describe('ReportViewerPage — canonical run identity and cloud artifacts', () => {
+  it('loads the selected run by run_id and follows state_url when state is stored remotely', async () => {
+    const cloudResponse = {
+      ...MOCK_RESPONSE,
+      state: null,
+      state_url: 'https://artifacts.example/test-run-26/state.json',
+    }
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const urlStr = String(url)
+      if (urlStr.endsWith('/api/reports/test-run-26')) {
+        return new Response(JSON.stringify(cloudResponse), { status: 200 })
+      }
+      if (urlStr === cloudResponse.state_url) {
+        return new Response(JSON.stringify(MOCK_RESPONSE.state), { status: 200 })
+      }
+      if (urlStr.endsWith('/api/reports/test-run-26/card')) {
+        return new Response('null', { status: 200 })
+      }
+      if (urlStr.includes('/api/config/defaults')) {
+        return new Response(
+          JSON.stringify({
+            provider: 'openai',
+            deep_think_llm: 'gpt-4o',
+            quick_think_llm: 'gpt-4o-mini',
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    })
+
+    renderReportViewer('/tradingagents/report/run/test-run-26')
+
+    await waitFor(() => expect(screen.getByTestId('report-outline')).toBeInTheDocument())
+    expect(fetchMock).toHaveBeenCalledWith('/api/reports/test-run-26', expect.anything())
+    expect(fetchMock).toHaveBeenCalledWith(cloudResponse.state_url, expect.anything())
+    expect(screen.queryByText('Loading report…')).not.toBeInTheDocument()
   })
 })

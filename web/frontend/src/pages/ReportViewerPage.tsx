@@ -22,11 +22,19 @@ import {
   TEAMS, extractDecision, buildResearchDebate, buildRiskDebate, ratingVariant,
   type SavedState,
 } from '../components/report/reportData'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import {
+  getReportByKey,
+  getReportByRunId,
+  getReportCard,
+  loadReportState,
+} from '../api/reports'
 
 export default function ReportViewerPage() {
-  const { ticker, tradeDate } = useParams<{ ticker: string; tradeDate: string }>()
+  const { runId, ticker, tradeDate } = useParams<{
+    runId: string
+    ticker: string
+    tradeDate: string
+  }>()
   const navigate = useNavigate()
   const [state, setState] = useState<SavedState | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -34,52 +42,62 @@ export default function ReportViewerPage() {
   const [card, setCard] = useState<RecommendationCardData | null>(null)
 
   useEffect(() => {
-    if (!ticker || !tradeDate) return
-    fetch(`${API_BASE}/api/reports/by-key/${ticker}/${tradeDate}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json()
-      })
-      .then((d) => {
-        const runId = d.run_id as string | undefined
-        if (runId) {
-          fetch(`${API_BASE}/api/reports/${runId}/card`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((c) => setCard(c))
-            .catch(() => setCard(null))
-        }
+    if (!runId && (!ticker || !tradeDate)) return
+    const controller = new AbortController()
+
+    async function load() {
+      try {
+        const envelope = runId
+          ? await getReportByRunId<SavedState>(runId, controller.signal)
+          : await getReportByKey<SavedState>(ticker!, tradeDate!, controller.signal)
+        const stateData = await loadReportState(envelope, controller.signal)
+        getReportCard<RecommendationCardData>(envelope.run_id, controller.signal)
+          .then(setCard)
+          .catch(() => setCard(null))
+
         // Merge DB summary into state.meta so the metadata strip works for
         // both fresh runs (meta in JSON) and backfilled runs (meta in DB only).
-        const stateData = d.state as SavedState | null
         if (stateData) {
-          const summary = d.summary ?? {}
-          stateData.meta = {
-            ...summary,
-            ...(stateData.meta ?? {}),
-            decision: stateData.meta?.decision ?? summary.decision,
-            llm_provider: stateData.meta?.llm_provider ?? summary.llm_provider,
-            deep_think_llm: stateData.meta?.deep_think_llm ?? summary.deep_think_llm,
-            quick_think_llm: stateData.meta?.quick_think_llm ?? summary.quick_think_llm,
-            duration_seconds: stateData.meta?.duration_seconds ?? summary.duration_seconds,
-            run_completed_at: stateData.meta?.run_completed_at ?? summary.completed_at,
-            run_started_at: stateData.meta?.run_started_at ?? summary.started_at,
-            llm_calls: stateData.meta?.llm_calls ?? summary.llm_calls,
-            tool_calls: stateData.meta?.tool_calls ?? summary.tool_calls,
-            tokens_in: stateData.meta?.tokens_in ?? summary.tokens_in,
-            tokens_out: stateData.meta?.tokens_out ?? summary.tokens_out,
-            cost_usd: stateData.meta?.cost_usd ?? summary.cost_usd,
-            price_target: summary.price_target,
-            horizon_raw: summary.horizon_raw,
-            return_pct: summary.return_pct,
-            alpha_vs_market: summary.alpha_vs_market,
-            alpha_vs_sector: summary.alpha_vs_sector,
-            was_correct: summary.was_correct,
+          const summary = envelope.summary ?? {}
+          const stateWithMeta: SavedState = {
+            ...stateData,
+            meta: {
+              ...(stateData.meta ?? {}),
+              decision: stateData.meta?.decision ?? summary.decision ?? undefined,
+              decision_bucket: stateData.meta?.decision_bucket ?? summary.decision_bucket ?? undefined,
+              source: stateData.meta?.source ?? summary.source ?? undefined,
+              llm_provider: stateData.meta?.llm_provider ?? summary.llm_provider ?? undefined,
+              deep_think_llm: stateData.meta?.deep_think_llm ?? summary.deep_think_llm ?? undefined,
+              quick_think_llm: stateData.meta?.quick_think_llm ?? summary.quick_think_llm ?? undefined,
+              duration_seconds: stateData.meta?.duration_seconds ?? summary.duration_seconds ?? undefined,
+              run_completed_at: stateData.meta?.run_completed_at ?? summary.completed_at ?? undefined,
+              run_started_at: stateData.meta?.run_started_at ?? summary.started_at ?? undefined,
+              llm_calls: stateData.meta?.llm_calls ?? summary.llm_calls ?? undefined,
+              tool_calls: stateData.meta?.tool_calls ?? summary.tool_calls ?? undefined,
+              tokens_in: stateData.meta?.tokens_in ?? summary.tokens_in ?? undefined,
+              tokens_out: stateData.meta?.tokens_out ?? summary.tokens_out ?? undefined,
+              cost_usd: stateData.meta?.cost_usd ?? summary.cost_usd,
+              price_target: summary.price_target,
+              horizon_raw: summary.horizon_raw,
+              return_pct: summary.return_pct,
+              alpha_vs_market: summary.alpha_vs_market,
+              alpha_vs_sector: summary.alpha_vs_sector,
+              was_correct: summary.was_correct,
+            },
           }
+          setState(stateWithMeta)
+        } else {
+          setError('Report state is unavailable')
         }
-        setState(stateData)
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Load failed'))
-  }, [ticker, tradeDate])
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return
+        setError(e instanceof Error ? e.message : 'Load failed')
+      }
+    }
+
+    load()
+    return () => controller.abort()
+  }, [runId, ticker, tradeDate])
 
   const populatedTeams = useMemo(() => {
     if (!state) return []

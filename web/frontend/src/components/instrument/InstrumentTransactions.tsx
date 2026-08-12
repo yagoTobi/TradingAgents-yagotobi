@@ -10,10 +10,9 @@ import type {
   InstrumentTrade,
   InstrumentCorporateAction,
 } from '../portfolio/portfolioTypes'
+import { requestJson } from '../../api/client'
 import { DenseTable } from '../common/DenseTable'
 import type { ColSpec } from '../common/DenseTable'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 const TRADES_COLS: readonly ColSpec[] = [
   { width: '18%', align: 'left' },
@@ -113,15 +112,20 @@ export function InstrumentTransactions({ instrumentKey }: Props) {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    let alive = true
+    const controller = new AbortController()
     setData(null)
     setFailed(false)
     const safeKey = encodeURIComponent(instrumentKey)
-    fetch(`${API_BASE}/api/portfolio/instrument/${safeKey}/transactions`)
-      .then((r) => r.json())
-      .then((d: unknown) => { if (alive) setData(d as InstrumentTransactionHistory) })
-      .catch(() => { if (alive) setFailed(true) })
-    return () => { alive = false }
+    requestJson<InstrumentTransactionHistory>(
+      `/api/portfolio/instrument/${safeKey}/transactions`,
+      { signal: controller.signal },
+    )
+      .then(setData)
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setFailed(true)
+      })
+    return () => controller.abort()
   }, [instrumentKey])
 
   const hasTrades = (data?.trades?.length ?? 0) > 0

@@ -99,7 +99,10 @@ class DynamoAnalysisStore:
             "research_depth": research_depth,
             "output_language": output_language,
         })
-        self._table.put_item(Item=item)
+        self._table.put_item(
+            Item=item,
+            ConditionExpression="attribute_not_exists(run_id)",
+        )
 
     def record_run_completed(
         self,
@@ -124,6 +127,8 @@ class DynamoAnalysisStore:
     ) -> None:
         """Update the run item with results, metrics, and computed duration on completion."""
         existing = self._table.get_item(Key={"run_id": run_id}).get("Item") or {}
+        if not existing:
+            raise LookupError(f"cannot complete unknown analysis run: {run_id}")
         started_at = existing.get("started_at")
         duration = None
         if started_at is not None:

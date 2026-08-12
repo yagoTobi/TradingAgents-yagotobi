@@ -171,31 +171,18 @@ def _persist(
     transcript: Any = _UNSET,
     transcript_type: Any = _UNSET,
 ) -> None:
-    """Write transcript state back, round-tripping non-transcript fields.
-
-    ``upsert_video`` is a full-row replace, so title / channel / url / lang /
-    published_at are passed back from ``video`` to avoid clobbering them, and
-    ``transcript`` / ``transcript_type`` are preserved on failure paths (only
-    overwritten when explicitly supplied).
-    """
-    news_store.upsert_video(
+    """Write only transcript-owned state back to the video row."""
+    news_store.update_transcript_state(
         conn,
         video_id=video["video_id"],
-        channel_id=video.get("channel_id"),
-        channel_name=video.get("channel_name"),
-        lang=video.get("lang"),
-        title=video.get("title"),
-        published_at=video.get("published_at"),
-        url=video.get("url"),
-        transcript=video.get("transcript") if transcript is _UNSET else transcript,
-        transcript_type=(
-            video.get("transcript_type") if transcript_type is _UNSET else transcript_type
-        ),
+        transcript=None if transcript is _UNSET else transcript,
+        transcript_type=None if transcript_type is _UNSET else transcript_type,
         transcript_status=transcript_status,
         attempt_count=attempt_count,
         next_retry_at=next_retry_at,
         last_error=last_error,
         fetched_at=fetched_at,
+        preserve_transcript=transcript is _UNSET and transcript_type is _UNSET,
     )
 
 

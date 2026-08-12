@@ -1,30 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
 import { HStack } from '@astryxdesign/core/HStack'
 import { List, ListItem } from '@astryxdesign/core/List'
 import { Section } from '@astryxdesign/core/Section'
 import { Text } from '@astryxdesign/core/Text'
 import { Timestamp } from '@astryxdesign/core/Timestamp'
 import { VStack } from '@astryxdesign/core/VStack'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
-
-interface ReportItem {
-  run_id: string
-  ticker: string
-  trade_date: string
-  modified_at: number
-  decision?: string | null
-  decision_bucket?: string | null
-  llm_provider?: string | null
-  deep_think_llm?: string | null
-  duration_seconds?: number | null
-  return_pct?: number | null
-  was_correct?: number | null
-  cost_usd?: number | null
-  status?: string
-}
+import { listReports, type ReportSummary } from '../../api/reports'
 
 function fmtCost(n?: number | null): string | null {
   if (n == null || n <= 0) return null
@@ -42,18 +26,36 @@ function decisionVariant(bucket?: string | null): 'success' | 'warning' | 'error
 
 export default function RecentReports() {
   const navigate = useNavigate()
-  const [reports, setReports] = useState<ReportItem[]>([])
+  const [reports, setReports] = useState<ReportSummary[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/reports`)
-      .then((r) => r.json())
-      .then((d) => setReports(d.reports ?? []))
-      .catch(() => setReports([]))
+    const controller = new AbortController()
+    setError(null)
+    listReports(controller.signal)
+      .then(setReports)
+      .catch((loadError: unknown) => {
+        if (loadError instanceof Error && loadError.name === 'AbortError') return
+        setError(loadError instanceof Error ? loadError.message : 'Report list failed')
+      })
       .finally(() => setLoading(false))
+    return () => controller.abort()
   }, [])
 
-  if (loading || reports.length === 0) return null
+  if (loading) return null
+  if (error) {
+    return (
+      <Banner
+        status="error"
+        title="Recent analyses could not be loaded"
+        description={error}
+        container="section"
+        data-testid="recent-reports-error"
+      />
+    )
+  }
+  if (reports.length === 0) return null
 
   return (
     <Section variant="section" padding={4}>
@@ -112,7 +114,7 @@ export default function RecentReports() {
                 label={labelContent}
                 description={descContent}
                 endContent={endContent}
-                onClick={() => navigate(`/tradingagents/report/${r.ticker}/${r.trade_date}`)}
+                onClick={() => navigate(`/tradingagents/report/run/${encodeURIComponent(r.run_id)}`)}
               />
             )
           })}

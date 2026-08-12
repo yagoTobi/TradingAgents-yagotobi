@@ -1,8 +1,13 @@
 /// <reference types="@testing-library/jest-dom" />
 import React from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from '../../../context/ThemeContext'
-import { ClosedPositionsTable, type ClosedPositionsPayload } from '../ClosedPositionsTable'
+import {
+  ClosedPositionsTable,
+  type ClosedPosition,
+  type ClosedPositionsPayload,
+} from '../ClosedPositionsTable'
 import { clearSinceExitChartCache } from '../ClosedPositionSinceExitChart'
 
 vi.mock('recharts', () => ({
@@ -55,31 +60,68 @@ function makeFetch(points: { date: string; close: number }[] = []) {
   return mockFn
 }
 
-const AAPL_ROW = {
+const AAPL_ROW: ClosedPosition = {
+  account_id: 'U123',
+  con_id: 101,
   symbol: 'AAPL',
+  name: null,
+  isin: 'US0378331005',
+  listing_exchange: 'NASDAQ',
   asset_class: 'STK',
+  currency: 'USD',
+  base_currency: 'EUR',
+  matching_rule: 'FIFO',
+  view: 'management',
   episode_index: 1,
+  quantity: 10,
   entry_date: '2024-01-02',
   entry_avg_price_native: 150.0,
+  entry_avg_price_base: 138.0,
   exit_date: '2024-06-01',
   exit_avg_price_native: 180.0,
+  exit_avg_price_base: 165.6,
+  cost_basis_base: 1380,
+  proceeds_base: 1680,
+  fees_base: 0,
   realized_pnl_base: 300.0,
   holding_period_days: 150,
   since_exit: null,
   subcategory: { id: 1, label: 'US Equities', color_hex: '#4f8ef7' },
 }
 
-const MSFT_ROW = {
+const MSFT_ROW: ClosedPosition = {
+  account_id: 'U123',
+  con_id: 102,
   symbol: 'MSFT',
+  name: null,
+  isin: 'US5949181045',
+  listing_exchange: 'NASDAQ',
   asset_class: 'STK',
+  currency: 'USD',
+  base_currency: 'EUR',
+  matching_rule: 'FIFO',
+  view: 'management',
   episode_index: 1,
+  quantity: 10,
   entry_date: '2023-03-01',
   entry_avg_price_native: 250.0,
+  entry_avg_price_base: 230.0,
   exit_date: '2023-09-01',
   exit_avg_price_native: 320.0,
+  exit_avg_price_base: 294.0,
+  cost_basis_base: 2300,
+  proceeds_base: 3000,
+  fees_base: 0,
   realized_pnl_base: 700.0,
   holding_period_days: 184,
-  since_exit: { pct_change: 15.3, as_of: '2024-12-01' },
+  since_exit: {
+    analyst_ticker: 'MSFT',
+    ticker_unverified: false,
+    pct_change: 15.3,
+    as_of: '2024-12-01',
+    exit_price: 320,
+    current_price: 368.96,
+  },
   subcategory: { id: 2, label: 'Tech', color_hex: '#f7954f' },
 }
 
@@ -88,6 +130,8 @@ const SAMPLE: ClosedPositionsPayload = {
   view: 'management',
   unmatched_count: 0,
   closed_positions: [AAPL_ROW, MSFT_ROW],
+  available: true,
+  reason: null,
 }
 
 describe('ClosedPositionsTable', () => {
@@ -97,10 +141,29 @@ describe('ClosedPositionsTable', () => {
 
     expect(screen.getByText('AAPL')).toBeInTheDocument()
     expect(screen.getByText('2024-01-02')).toBeInTheDocument()
-    expect(screen.getByText('150.00')).toBeInTheDocument()
+    expect(screen.getByText('USD 150.00')).toBeInTheDocument()
     expect(screen.getByText('2024-06-01')).toBeInTheDocument()
-    expect(screen.getByText('180.00')).toBeInTheDocument()
+    expect(screen.getByText('USD 180.00')).toBeInTheDocument()
     expect(screen.getByText('5mo')).toBeInTheDocument()
+  })
+
+  it('labels native prices and base-currency realised P&L explicitly', () => {
+    makeFetch()
+    render(<ClosedPositionsTable payload={{ ...SAMPLE, closed_positions: [AAPL_ROW] }} />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.getByText('USD 150.00')).toBeInTheDocument()
+    expect(screen.getByText('USD 180.00')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('closed-position-row-AAPL-1')).getByText('+EUR 300'),
+    ).toBeInTheDocument()
+  })
+
+  it('does not repeat the irrelevant asset-class field', () => {
+    makeFetch()
+    render(<ClosedPositionsTable payload={SAMPLE} />, { wrapper: Wrapper })
+    expect(screen.queryByText('STK')).not.toBeInTheDocument()
   })
 
   it('groups rows by subcategory bucket with section header per bucket', () => {
@@ -111,6 +174,52 @@ describe('ClosedPositionsTable', () => {
     expect(screen.getByTestId('section-header-2')).toBeInTheDocument()
     expect(screen.getByText('US Equities')).toBeInTheDocument()
     expect(screen.getByText('Tech')).toBeInTheDocument()
+  })
+
+  it('shows aggregate realised P&L in each group header', () => {
+    makeFetch()
+    render(<ClosedPositionsTable payload={SAMPLE} />, { wrapper: Wrapper })
+
+    expect(within(screen.getByTestId('section-header-1')).getByText('+EUR 300')).toBeInTheDocument()
+    expect(within(screen.getByTestId('section-header-2')).getByText('+EUR 700')).toBeInTheDocument()
+  })
+
+  it('collapses and expands category groups', async () => {
+    const user = userEvent.setup()
+    makeFetch()
+    render(<ClosedPositionsTable payload={SAMPLE} />, { wrapper: Wrapper })
+
+    const groupButton = screen.getByRole('button', { name: /US Equities/i })
+    expect(groupButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('closed-position-row-AAPL-1')).toBeInTheDocument()
+
+    await user.click(groupButton)
+    expect(groupButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('closed-position-row-AAPL-1')).not.toBeInTheDocument()
+
+    await user.click(groupButton)
+    expect(screen.getByTestId('closed-position-row-AAPL-1')).toBeInTheDocument()
+  })
+
+  it('sorts newest exits first within each group', () => {
+    makeFetch()
+    const newer = {
+      ...MSFT_ROW,
+      exit_date: '2025-01-15',
+      subcategory: AAPL_ROW.subcategory,
+    }
+    render(
+      <ClosedPositionsTable
+        payload={{ ...SAMPLE, closed_positions: [AAPL_ROW, newer] }}
+      />,
+      { wrapper: Wrapper },
+    )
+
+    const rows = screen.getAllByTestId(/closed-position-row-/)
+    expect(rows.map((row) => row.getAttribute('data-testid'))).toEqual([
+      'closed-position-row-MSFT-1',
+      'closed-position-row-AAPL-1',
+    ])
   })
 
   it('shows FIFO and management-view label sourced from payload fields', () => {
@@ -206,6 +315,29 @@ describe('ClosedPositionsTable', () => {
     })
   })
 
+  it('uses fixed column widths and keeps the instrument column sticky', () => {
+    makeFetch()
+    render(<ClosedPositionsTable payload={SAMPLE} />, { wrapper: Wrapper })
+
+    const table = screen.getByRole('table', { name: 'Closed positions' })
+    expect(table).toHaveStyle({ minWidth: '61rem' })
+    const cols = table.querySelectorAll('col')
+    expect(Array.from(cols).map((col) => col.getAttribute('style'))).toEqual([
+      'width: 16rem;',
+      'width: 9rem;',
+      'width: 9rem;',
+      'width: 10rem;',
+      'width: 5.5rem;',
+      'width: 11.5rem;',
+    ])
+
+    expect(screen.getByRole('columnheader', { name: 'Instrument' })).toHaveClass('left-0', 'z-40')
+    expect(screen.getByTestId('closed-position-row-AAPL-1').firstElementChild).toHaveClass(
+      'sticky',
+      'left-0',
+    )
+  })
+
   it('since-exit chart renders with history data', async () => {
     makeFetch([
       { date: '2024-06-01', close: 180 },
@@ -252,5 +384,6 @@ describe('ClosedPositionsTable', () => {
     const refLine = screen.getByTestId('reference-line')
     expect(refLine).toBeInTheDocument()
     expect(refLine.getAttribute('data-y')).toBe(String(MSFT_ROW.exit_avg_price_native))
+    expect(refLine.getAttribute('data-label')).toBe('')
   })
 })

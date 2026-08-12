@@ -30,6 +30,7 @@ from tradingagents.storage.analysis_store import (
     record_run_completed,
     record_run_started,
 )
+from tradingagents.storage.artifacts import run_artifact_paths
 from tradingagents.storage.parsing import (
     extract_decision,
     parse_horizon,
@@ -194,12 +195,14 @@ def _record_run_started(cli_run_id, selections, start_time, config, selected_ana
 
 def _persist_state_log(graph, selections, final_state, config, cli_meta):
     try:
-        graph._log_state(selections["analysis_date"], final_state, ticker=selections["ticker"], meta=cli_meta)
         return str(
-            Path(config["results_dir"]).expanduser()
-            / selections["ticker"]
-            / "TradingAgentsStrategy_logs"
-            / f"full_states_log_{selections['analysis_date']}.json"
+            graph._log_state(
+                selections["analysis_date"],
+                final_state,
+                ticker=selections["ticker"],
+                meta=cli_meta,
+                run_id=cli_meta["run_id"],
+            )
         )
     except Exception:
         traceback.print_exc()
@@ -294,11 +297,16 @@ def run_analysis(
     cli_run_id = make_run_id(selections["ticker"], selections["analysis_date"], start_time)
     _record_run_started(cli_run_id, selections, start_time, config, selected_analyst_keys)
 
-    results_dir = Path(config["results_dir"]) / selections["ticker"] / selections["analysis_date"]
-    results_dir.mkdir(parents=True, exist_ok=True)
-    report_dir = results_dir / "reports"
+    artifact_paths = run_artifact_paths(
+        config["results_dir"],
+        ticker=selections["ticker"],
+        trade_date=selections["analysis_date"],
+        run_id=cli_run_id,
+    )
+    artifact_paths.root.mkdir(parents=True, exist_ok=True)
+    report_dir = artifact_paths.reports
     report_dir.mkdir(parents=True, exist_ok=True)
-    log_file = results_dir / "message_tool.log"
+    log_file = artifact_paths.message_log
     log_file.touch(exist_ok=True)
 
     _wire_log_decorators(buffer, log_file, report_dir)

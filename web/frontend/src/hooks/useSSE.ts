@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SSEEvent } from '../types'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { apiUrl } from '../api/client'
 
 const MAX_RECONNECT_ATTEMPTS = 5
 const BASE_DELAY_MS = 1000
@@ -14,7 +13,7 @@ function jitteredDelay(attempt: number): number {
 
 export interface UseSSEOptions {
   enabled?: boolean
-  onReconnect?: () => void
+  onReconnect?: () => void | Promise<void>
 }
 
 export interface UseSSEResult {
@@ -59,7 +58,7 @@ export function useSSE(
     function connect() {
       if (cancelled) return
 
-      const es = new EventSource(`${API_BASE}/api/analysis/${jobId}/stream`)
+      const es = new EventSource(apiUrl(`/api/analysis/${jobId}/stream`))
       esRef.current = es
 
       es.onopen = () => {
@@ -70,13 +69,8 @@ export function useSSE(
         setConnected(true)
         setError(null)
 
-        const wasReconnect = attemptsRef.current > 0
         attemptsRef.current = 0
-
-        if (wasReconnect) {
-          setReconnecting(false)
-          onReconnectRef.current?.()
-        }
+        setReconnecting(false)
       }
 
       es.onmessage = (e) => {
@@ -111,7 +105,14 @@ export function useSSE(
         setReconnecting(true)
         clearTimer()
         timerRef.current = setTimeout(() => {
-          if (!cancelled) connect()
+          void (async () => {
+            try {
+              await onReconnectRef.current?.()
+            } catch {
+              // Snapshot hydration is best-effort; reconnect the live stream regardless.
+            }
+            if (!cancelled) connect()
+          })()
         }, jitteredDelay(attempt))
       }
     }

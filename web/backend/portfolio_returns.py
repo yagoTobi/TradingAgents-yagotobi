@@ -31,6 +31,7 @@ import calendar
 import datetime
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 from .portfolio import fetch_price_history
 
@@ -65,6 +66,7 @@ WINDOW_KEYS: tuple[str, ...] = tuple(
 # caps history at 5Y, so requesting earlier is harmless.
 _LONGEST_MONTHS = 60
 _FETCH_BUFFER_DAYS = 7
+_BATCH_MAX_WORKERS = 8
 
 
 def _months_before(day: datetime.date, months: int) -> datetime.date:
@@ -197,3 +199,43 @@ def compute_returns_for_ticker(ticker: str, isin: str | None = None) -> dict:
     """
     points = fetch_price_history(ticker, _history_from_date(), isin)
     return compute_returns(points, ticker=ticker)
+
+
+def empty_returns_batch(instruments: list[dict]) -> dict:
+    """Return one keyed all-null item for every requested instrument."""
+    return {
+        "items": [
+            {"key": item["key"], **empty_returns(item.get("ticker"))}
+            for item in instruments
+        ]
+    }
+
+
+def compute_returns_batch(instruments: list[dict]) -> dict:
+    """Compute keyed price returns concurrently with per-instrument isolation.
+
+    The router offloads this blocking helper once to the portfolio executor.
+    This bounded inner pool prevents a large portfolio from serialising every
+    remote history lookup while avoiding one shared-executor task per holding.
+    Input order is preserved so the response remains deterministic.
+    """
+    if not instruments:
+        return {"items": []}
+
+    def _compute(item: dict) -> dict:
+        key = item["key"]
+        ticker = item["ticker"]
+        try:
+            returns = compute_returns_for_ticker(ticker, item.get("isin"))
+        except Exception as exc:
+            logger.warning("batch returns error for %s: %s", ticker, exc)
+            returns = empty_returns(ticker)
+        return {"key": key, **returns}
+
+    worker_count = min(_BATCH_MAX_WORKERS, len(instruments))
+    with ThreadPoolExecutor(
+        max_workers=worker_count,
+        thread_name_prefix="portfolio-returns",
+    ) as executor:
+        items = list(executor.map(_compute, instruments))
+    return {"items": items}

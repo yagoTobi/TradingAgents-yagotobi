@@ -1,5 +1,5 @@
-"""Tests for trailing price returns (cockpit task-21): compute_returns +
-compute_returns_for_ticker + GET /api/portfolio/returns.
+"""Tests for trailing price returns (cockpit task-21): compute_returns,
+single/batch helpers, and the GET/POST API routes.
 
 Fully synthetic/mocked series — no live yfinance. Unit tests feed
 ``compute_returns`` hand-built daily series; the single-fetch test patches
@@ -168,6 +168,26 @@ def test_single_fetch_backs_all_eight_windows(monkeypatch):
     assert result["windows"]["5y"] is not None
 
 
+def test_batch_preserves_keys_and_isolates_instrument_errors(monkeypatch):
+    def fake_compute(ticker, isin=None):
+        if ticker == "BROKEN":
+            raise RuntimeError("history unavailable")
+        return _stub_returns(ticker)
+
+    monkeypatch.setattr(pr, "compute_returns_for_ticker", fake_compute)
+
+    result = pr.compute_returns_batch(
+        [
+            {"key": "SYM:AAPL", "ticker": "AAPL", "isin": None},
+            {"key": "SYM:BROKEN", "ticker": "BROKEN", "isin": "XX000"},
+        ]
+    )
+
+    assert [item["key"] for item in result["items"]] == ["SYM:AAPL", "SYM:BROKEN"]
+    assert result["items"][0]["ticker"] == "AAPL"
+    assert all(value is None for value in result["items"][1]["windows"].values())
+
+
 def _stub_returns(ticker):
     return {
         "ticker": ticker,
@@ -218,3 +238,53 @@ def test_returns_endpoint_timeout_yields_null(client, monkeypatch):
     body = resp.json()
     assert body["ticker"] == "AAPL"
     assert all(v is None for v in body["windows"].values())
+
+
+def test_returns_batch_endpoint_200(client, monkeypatch):
+    monkeypatch.setattr(
+        "web.backend.router_portfolio.compute_returns_batch",
+        lambda instruments: {
+            "items": [
+                {"key": item["key"], **_stub_returns(item["ticker"])}
+                for item in instruments
+            ]
+        },
+    )
+
+    resp = client.post(
+        "/api/portfolio/returns/batch",
+        json={
+            "instruments": [
+                {"key": "SYM:AAPL", "ticker": "AAPL"},
+                {"key": "ISIN:IE00BK5BQT80", "ticker": "VWCE.DE", "isin": "IE00BK5BQT80"},
+            ]
+        },
+    )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert [item["key"] for item in body["items"]] == [
+        "SYM:AAPL",
+        "ISIN:IE00BK5BQT80",
+    ]
+    assert body["items"][1]["ticker"] == "VWCE.DE"
+
+
+def test_returns_batch_endpoint_timeout_yields_keyed_nulls(client, monkeypatch):
+    monkeypatch.setattr("web.backend.router_portfolio.PORTFOLIO_FETCH_TIMEOUT_S", 0.05)
+
+    def _slow(instruments):
+        time.sleep(1.0)
+        return {"items": []}
+
+    monkeypatch.setattr("web.backend.router_portfolio.compute_returns_batch", _slow)
+
+    resp = client.post(
+        "/api/portfolio/returns/batch",
+        json={"instruments": [{"key": "SYM:AAPL", "ticker": "AAPL"}]},
+    )
+
+    assert resp.status_code == 200
+    item = resp.json()["items"][0]
+    assert item["key"] == "SYM:AAPL"
+    assert all(value is None for value in item["windows"].values())

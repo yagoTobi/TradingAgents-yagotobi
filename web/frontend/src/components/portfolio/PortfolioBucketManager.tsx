@@ -4,8 +4,7 @@
 import { useState } from 'react'
 import { useChartColors } from '../../hooks/useChartColors'
 import type { SubcatBucket } from './portfolioTypes'
-
-const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+import { ApiError, requestJson } from '../../api/client'
 
 interface Props {
   taxonomy: SubcatBucket[]
@@ -24,18 +23,20 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
     if (!newBucketLabel.trim()) return
     setManageError(null)
     try {
-      const r = await fetch(`${API_BASE}/api/portfolio/subcategories`, {
+      await requestJson('/api/portfolio/subcategories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label: newBucketLabel.trim(), color_hex: newBucketColor }),
       })
-      if (r.status === 409) { setManageError('A bucket with that name already exists'); return }
-      if (!r.ok) throw new Error(`${r.status}`)
       setNewBucketLabel('')
       setNewBucketColor(defaultBucketColor)
       await onRefresh()
     } catch (e) {
-      if (!(e instanceof Error && e.message === '409')) setManageError('Could not create bucket')
+      setManageError(
+        e instanceof ApiError && e.status === 409
+          ? 'A bucket with that name already exists'
+          : 'Could not create bucket',
+      )
     }
   }
 
@@ -43,17 +44,19 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
     if (!editingBucket) return
     setManageError(null)
     try {
-      const r = await fetch(`${API_BASE}/api/portfolio/subcategories/${id}`, {
+      await requestJson(`/api/portfolio/subcategories/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label: editingBucket.label, color_hex: editingBucket.color_hex }),
       })
-      if (r.status === 409) { setManageError('A bucket with that name already exists'); return }
-      if (!r.ok) throw new Error(`${r.status}`)
       setEditingBucket(null)
       await onRefresh()
     } catch (e) {
-      if (!(e instanceof Error && e.message === '409')) setManageError('Could not update bucket')
+      setManageError(
+        e instanceof ApiError && e.status === 409
+          ? 'A bucket with that name already exists'
+          : 'Could not update bucket',
+      )
     }
   }
 
@@ -61,15 +64,10 @@ export function PortfolioBucketManager({ taxonomy, onRefresh }: Props) {
     if (!confirm(`Delete "${label}"? Holdings will be moved to Unassigned.`)) return
     setManageError(null)
     try {
-      const r = await fetch(`${API_BASE}/api/portfolio/subcategories/${id}`, { method: 'DELETE' })
-      if (!r.ok) {
-        const errData = await r.json().catch(() => ({ detail: 'unknown' }))
-        setManageError(`Could not delete: ${errData.detail}`)
-        return
-      }
+      await requestJson(`/api/portfolio/subcategories/${id}`, { method: 'DELETE' })
       await onRefresh()
-    } catch {
-      setManageError('Could not delete bucket')
+    } catch (e) {
+      setManageError(`Could not delete: ${e instanceof Error ? e.message : 'unknown'}`)
     }
   }
 

@@ -97,9 +97,35 @@ def test_progress_live_job_returns_snapshot_and_memory_status(client):
     _seed_started(store, run_id=run_id, job_id="job-live")
     snapshot = {
         "status": "running",
+        "jobId": "job-live",
         "ticker": "AAPL",
+        "analysisDate": "2026-01-15",
+        "decision": None,
         "agentTeams": [],
-        "messages": [{"id": "1", "content": "working"}],
+        "messages": [
+            {
+                "id": "1",
+                "timestamp": "12:00:00",
+                "msg_type": "System",
+                "content": "working",
+            }
+        ],
+        "reportSections": {},
+        "activeReportSection": None,
+        "researchDebate": None,
+        "riskDebate": None,
+        "stats": {
+            "llm_calls": 0,
+            "tool_calls": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0,
+            "elapsed_seconds": 0,
+            "agents_completed": 0,
+            "agents_total": 0,
+        },
+        "errorMessage": None,
+        "streamDone": False,
     }
     store.record_run_progress(
         run_id=run_id, progress_json=json.dumps(snapshot), progress_updated_at=1700000123.0
@@ -144,7 +170,31 @@ def test_progress_absent_job_falls_back_to_db(client):
     store = get_store()
     run_id = "MSFT_2026-01-15_1700000001"
     _seed_started(store, run_id=run_id, job_id="job-dead", ticker="MSFT", started_at=1700000001.0)
-    snapshot = {"status": "completed", "decision": "BUY", "ticker": "MSFT"}
+    snapshot = {
+        "status": "completed",
+        "jobId": "job-dead",
+        "decision": "BUY",
+        "ticker": "MSFT",
+        "analysisDate": "2026-01-15",
+        "agentTeams": [],
+        "messages": [],
+        "reportSections": {},
+        "activeReportSection": None,
+        "researchDebate": None,
+        "riskDebate": None,
+        "stats": {
+            "llm_calls": 0,
+            "tool_calls": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0,
+            "elapsed_seconds": 0,
+            "agents_completed": 0,
+            "agents_total": 0,
+        },
+        "errorMessage": None,
+        "streamDone": True,
+    }
     store.record_run_progress(
         run_id=run_id, progress_json=json.dumps(snapshot), progress_updated_at=1700000200.0
     )
