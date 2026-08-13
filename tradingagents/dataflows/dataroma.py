@@ -37,17 +37,21 @@ from __future__ import annotations
 import datetime
 import http.client
 import logging
+import re
 import sqlite3
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
 from tradingagents.storage.news_store import (
     AGG_INVESTOR_CODE,
     DATAROMA_KINDS,
     list_dataroma_snapshots,
+    upsert_dataroma_activity,
     upsert_dataroma_snapshot,
 )
 
@@ -59,7 +63,7 @@ _TIMEOUT = 20.0
 
 _HOME_URL = "https://www.dataroma.com/m/home.php"
 _INVESTOR_URL = "https://www.dataroma.com/m/holdings.php?m={code}"
-_RSS_URL = "https://www.dataroma.com/m/rss.php"
+_RSS_URL = "https://feeds.feedburner.com/dataroma"
 
 # 13F filings are disclosed quarterly and lagged 45–135 days, so Dataroma always
 # reflects PRIOR-quarter positioning. Baked into every derived summary.
@@ -112,6 +116,19 @@ class DataromaDerived:
     count: int
     source_url: str
     as_of: str
+
+
+@dataclass(frozen=True)
+class DataromaActivity:
+    """Normalized manager activity discovered from Dataroma's public RSS feed."""
+
+    guid: str
+    manager_code: str
+    manager_name: str
+    filing_quarter: str | None
+    published_at: str | None
+    source_url: str
+    actions: dict[str, list[str]]
 
 
 # ======================================================================
@@ -311,9 +328,208 @@ def to_api_payload(derived: Iterable[DataromaDerived]) -> list[dict]:
 
 
 # ======================================================================
-# RSS trigger (internal) — reads the feed ONLY to decide whether to re-scrape.
-# Persists/logs nothing from it.
+# RSS activity discovery
 # ======================================================================
+
+
+_ACTION_LABELS = {
+    "bought": "bought",
+    "added to": "added",
+    "reduced": "reduced",
+    "sold out of": "sold",
+}
+_ACTION_PATTERN = re.compile(
+    r"\b(Bought|Added\s+to|Reduced|Sold\s+out\s+of)\b\s*:?",
+    re.IGNORECASE,
+)
+_SYMBOL_PATTERN = re.compile(r"\b[A-Z][A-Z0-9.-]{0,9}\b")
+_SYMBOL_STOPWORDS = {
+    "BOUGHT",
+    "ADDED",
+    "TO",
+    "REDUCED",
+    "SOLD",
+    "OUT",
+    "OF",
+    "NEW",
+    "PORTFOLIO",
+    "ACTIVITY",
+}
+
+
+class _DescriptionTextParser(HTMLParser):
+    """Flatten RSS description HTML while retaining action-group boundaries."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in {"br", "p", "li", "tr", "div"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"p", "li", "tr", "div"}:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+    def text(self) -> str:
+        return " ".join("".join(self.parts).split())
+
+
+def _parse_actions(description: str) -> dict[str, list[str]]:
+    parser = _DescriptionTextParser()
+    parser.feed(description)
+    text = parser.text()
+    matches = list(_ACTION_PATTERN.finditer(text))
+    actions: dict[str, list[str]] = {}
+    for index, match in enumerate(matches):
+        label = " ".join(match.group(1).lower().split())
+        action = _ACTION_LABELS[label]
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        segment = text[match.end():end]
+        symbols: list[str] = []
+        for symbol in _SYMBOL_PATTERN.findall(segment):
+            if symbol in _SYMBOL_STOPWORDS or symbol in symbols:
+                continue
+            symbols.append(symbol)
+        if symbols:
+            actions[action] = symbols
+    return actions
+
+
+def _manager_code(link: str) -> str | None:
+    values = parse_qs(urlparse(link).query).get("m")
+    if not values:
+        return None
+    code = values[0].strip().upper()
+    return code or None
+
+
+def _quarter_from_guid(guid: str) -> str | None:
+    match = re.search(r"#(\d{4})([1-4])(?:\D|$)", guid)
+    if not match:
+        return None
+    return f"{match.group(1)}Q{match.group(2)}"
+
+
+def _published_iso(value: str | None) -> str | None:
+    if not value:
+        return None
+    try:
+        return parsedate_to_datetime(value).astimezone(datetime.timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return value.strip() or None
+
+
+def _child_text(item: ET.Element, *names: str) -> str:
+    for name in names:
+        node = item.find(name)
+        if node is not None and node.text:
+            return node.text.strip()
+    return ""
+
+
+def parse_activity_feed(content: str | bytes) -> list[DataromaActivity]:
+    """Parse Dataroma RSS into normalized, deduplicable manager activity rows."""
+    try:
+        root = ET.fromstring(content)
+    except (ET.ParseError, TypeError):
+        return []
+
+    entries = root.findall(".//item")
+    if not entries:
+        entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+    activity: list[DataromaActivity] = []
+    for item in entries:
+        link = _child_text(item, "link", "{http://www.w3.org/2005/Atom}link")
+        guid = _child_text(item, "guid", "id", "{http://www.w3.org/2005/Atom}id")
+        title = _child_text(item, "title", "{http://www.w3.org/2005/Atom}title")
+        description = _child_text(
+            item,
+            "description",
+            "{http://www.w3.org/2005/Atom}summary",
+            "{http://www.w3.org/2005/Atom}content",
+        )
+        code = _manager_code(link)
+        if not code or not guid:
+            continue
+        manager_name = re.sub(r"\s*\([^)]*\)\s*$", "", title).strip() or code
+        actions = _parse_actions(description)
+        if not actions:
+            continue
+        activity.append(
+            DataromaActivity(
+                guid=guid,
+                manager_code=code,
+                manager_name=manager_name,
+                filing_quarter=_quarter_from_guid(guid),
+                published_at=_published_iso(
+                    _child_text(
+                        item,
+                        "pubDate",
+                        "published",
+                        "{http://www.w3.org/2005/Atom}published",
+                        "{http://www.w3.org/2005/Atom}updated",
+                    )
+                ),
+                source_url=link,
+                actions=actions,
+            )
+        )
+    return activity
+
+
+def _fetch_rss(
+    *,
+    timeout: float = _TIMEOUT,
+    fetch: Callable[[str], str | None] | None = None,
+) -> str | None:
+    if fetch is not None:
+        try:
+            return fetch(_RSS_URL)
+        except (OSError, http.client.HTTPException, ValueError):
+            return None
+    req = Request(_RSS_URL, headers={"User-Agent": _UA})
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            return response.read().decode("utf-8", errors="replace")
+    except (OSError, http.client.HTTPException):
+        return None
+
+
+def refresh_dataroma_activity(
+    conn: sqlite3.Connection,
+    *,
+    fetch: Callable[[str], str | None] | None = None,
+    now: Callable[[], datetime.datetime] | None = None,
+    timeout: float = _TIMEOUT,
+) -> dict[str, int]:
+    """Discover and persist public Dataroma manager activity from RSS."""
+    content = _fetch_rss(timeout=timeout, fetch=fetch)
+    if not content:
+        return {"seen": 0, "stored": 0}
+    rows = parse_activity_feed(content)
+    fetched_at = _coerce_utc((now or _utcnow)()).isoformat()
+    stored = 0
+    for row in rows:
+        stored += int(
+            upsert_dataroma_activity(
+                conn,
+                guid=row.guid,
+                manager_code=row.manager_code,
+                manager_name=row.manager_name,
+                filing_quarter=row.filing_quarter,
+                published_at=row.published_at,
+                source_url=row.source_url,
+                actions=row.actions,
+                fetched_at=fetched_at,
+            )
+        )
+    return {"seen": len(rows), "stored": stored}
 
 
 def _count_rss_entries(content) -> int:

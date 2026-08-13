@@ -40,7 +40,7 @@ from typing import Any
 
 from tradingagents.storage.sqlite_base import open_sqlite
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
 
 # Closed value sets — kept in one place so callers and CHECK constraints agree.
 TRANSCRIPT_STATUSES = (
@@ -130,6 +130,7 @@ CREATE INDEX IF NOT EXISTS idx_dataroma_kind ON dataroma_snapshots(kind, as_of D
 
 CREATE TABLE IF NOT EXISTS digest_refresh_jobs (
     job_id              TEXT PRIMARY KEY,
+    pipeline            TEXT NOT NULL DEFAULT 'legacy',
     status              TEXT CHECK(status IN {REFRESH_STATUSES}),
     sources_json        TEXT,
     counts_json         TEXT,
@@ -138,7 +139,62 @@ CREATE TABLE IF NOT EXISTS digest_refresh_jobs (
     ended_at            TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_refresh_status ON digest_refresh_jobs(status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_refresh_active_pipeline
+    ON digest_refresh_jobs(pipeline)
+    WHERE status IN ('queued', 'running');
+
+CREATE TABLE IF NOT EXISTS dataroma_managers (
+    manager_code        TEXT PRIMARY KEY,
+    display_name        TEXT NOT NULL,
+    sec_cik             TEXT,
+    enabled             BOOL NOT NULL DEFAULT 1,
+    priority            INTEGER NOT NULL DEFAULT 50,
+    source_url          TEXT,
+    created_at          TEXT NOT NULL,
+    updated_at          TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dataroma_managers_enabled
+    ON dataroma_managers(enabled, priority DESC, display_name);
+
+CREATE TABLE IF NOT EXISTS dataroma_activity (
+    guid                TEXT PRIMARY KEY,
+    manager_code        TEXT NOT NULL,
+    manager_name        TEXT NOT NULL,
+    filing_quarter      TEXT,
+    published_at        TEXT,
+    source_url          TEXT,
+    actions_json        TEXT NOT NULL,
+    fetched_at          TEXT NOT NULL,
+    FOREIGN KEY(manager_code) REFERENCES dataroma_managers(manager_code)
+);
+CREATE INDEX IF NOT EXISTS idx_dataroma_activity_published
+    ON dataroma_activity(published_at DESC, manager_code);
+
+CREATE TABLE IF NOT EXISTS sec13f_holdings (
+    manager_code        TEXT NOT NULL,
+    filing_quarter      TEXT NOT NULL,
+    cusip               TEXT NOT NULL,
+    ticker              TEXT,
+    company_name        TEXT NOT NULL,
+    shares              REAL,
+    value_usd           REAL,
+    weight_pct          REAL,
+    filed_at            TEXT,
+    source_url          TEXT,
+    fetched_at          TEXT NOT NULL,
+    PRIMARY KEY(manager_code, filing_quarter, cusip),
+    FOREIGN KEY(manager_code) REFERENCES dataroma_managers(manager_code)
+);
+CREATE INDEX IF NOT EXISTS idx_sec13f_holdings_ticker
+    ON sec13f_holdings(ticker, filing_quarter DESC);
 """
+
+_STARTER_MANAGERS = (
+    ("BRK", "Berkshire Hathaway", 100),
+    ("SAM", "SAM", 80),
+    ("PI", "PI", 70),
+    ("FS", "FS", 60),
+)
 
 
 class RefreshInProgressError(RuntimeError):
@@ -172,8 +228,107 @@ def _init_schema(conn: sqlite3.Connection) -> None:
     current = conn.execute("PRAGMA user_version").fetchone()[0]
     if current >= SCHEMA_VERSION:
         return
-    conn.executescript(_SCHEMA_SQL)
+    if current == 0:
+        conn.executescript(_SCHEMA_SQL)
+    else:
+        if current < 2:
+            _migrate_v2(conn)
+        if current < 3:
+            _migrate_v3(conn)
+    _seed_starter_managers(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def _migrate_v2(conn: sqlite3.Connection) -> None:
+    columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(digest_refresh_jobs)").fetchall()
+    }
+    if "pipeline" not in columns:
+        conn.execute(
+            "ALTER TABLE digest_refresh_jobs "
+            "ADD COLUMN pipeline TEXT NOT NULL DEFAULT 'legacy'"
+        )
+    conn.executescript(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_refresh_active_pipeline
+            ON digest_refresh_jobs(pipeline)
+            WHERE status IN ('queued', 'running');
+
+        CREATE TABLE IF NOT EXISTS dataroma_managers (
+            manager_code        TEXT PRIMARY KEY,
+            display_name        TEXT NOT NULL,
+            sec_cik             TEXT,
+            enabled             BOOL NOT NULL DEFAULT 1,
+            priority            INTEGER NOT NULL DEFAULT 50,
+            source_url          TEXT,
+            created_at          TEXT NOT NULL,
+            updated_at          TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_dataroma_managers_enabled
+            ON dataroma_managers(enabled, priority DESC, display_name);
+
+        CREATE TABLE IF NOT EXISTS dataroma_activity (
+            guid                TEXT PRIMARY KEY,
+            manager_code        TEXT NOT NULL,
+            manager_name        TEXT NOT NULL,
+            filing_quarter      TEXT,
+            published_at        TEXT,
+            source_url          TEXT,
+            actions_json        TEXT NOT NULL,
+            fetched_at          TEXT NOT NULL,
+            FOREIGN KEY(manager_code) REFERENCES dataroma_managers(manager_code)
+        );
+        CREATE INDEX IF NOT EXISTS idx_dataroma_activity_published
+            ON dataroma_activity(published_at DESC, manager_code);
+        """
+    )
+
+
+def _migrate_v3(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS sec13f_holdings (
+            manager_code        TEXT NOT NULL,
+            filing_quarter      TEXT NOT NULL,
+            cusip               TEXT NOT NULL,
+            ticker              TEXT,
+            company_name        TEXT NOT NULL,
+            shares              REAL,
+            value_usd           REAL,
+            weight_pct          REAL,
+            filed_at            TEXT,
+            source_url          TEXT,
+            fetched_at          TEXT NOT NULL,
+            PRIMARY KEY(manager_code, filing_quarter, cusip),
+            FOREIGN KEY(manager_code) REFERENCES dataroma_managers(manager_code)
+        );
+        CREATE INDEX IF NOT EXISTS idx_sec13f_holdings_ticker
+            ON sec13f_holdings(ticker, filing_quarter DESC);
+        """
+    )
+
+
+def _seed_starter_managers(conn: sqlite3.Connection) -> None:
+    now = _now_iso()
+    conn.executemany(
+        """
+        INSERT OR IGNORE INTO dataroma_managers (
+            manager_code, display_name, enabled, priority, source_url,
+            created_at, updated_at
+        ) VALUES (?, ?, 1, ?, ?, ?, ?)
+        """,
+        [
+            (
+                code,
+                name,
+                priority,
+                f"https://www.dataroma.com/m/holdings.php?m={code}",
+                now,
+                now,
+            )
+            for code, name, priority in _STARTER_MANAGERS
+        ],
+    )
 
 
 def _as_bool_int(value: bool | None) -> int | None:
@@ -570,14 +725,230 @@ def list_dataroma_snapshots(
     return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
+# ---------- dataroma_managers / dataroma_activity ----------
+
+
+def upsert_dataroma_manager(
+    conn: sqlite3.Connection,
+    *,
+    manager_code: str,
+    display_name: str,
+    sec_cik: str | None = None,
+    enabled: bool = True,
+    priority: int = 50,
+    source_url: str | None = None,
+) -> None:
+    now = _now_iso()
+    conn.execute(
+        """
+        INSERT INTO dataroma_managers (
+            manager_code, display_name, sec_cik, enabled, priority, source_url,
+            created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(manager_code) DO UPDATE SET
+            display_name = excluded.display_name,
+            sec_cik = COALESCE(excluded.sec_cik, dataroma_managers.sec_cik),
+            enabled = excluded.enabled,
+            priority = excluded.priority,
+            source_url = COALESCE(excluded.source_url, dataroma_managers.source_url),
+            updated_at = excluded.updated_at
+        """,
+        (
+            manager_code,
+            display_name,
+            sec_cik,
+            _as_bool_int(enabled),
+            priority,
+            source_url,
+            now,
+            now,
+        ),
+    )
+
+
+def list_dataroma_managers(
+    conn: sqlite3.Connection,
+    *,
+    enabled_only: bool = False,
+) -> list[dict]:
+    sql = "SELECT * FROM dataroma_managers"
+    if enabled_only:
+        sql += " WHERE enabled = 1"
+    sql += " ORDER BY priority DESC, display_name, manager_code"
+    return [dict(row) for row in conn.execute(sql).fetchall()]
+
+
+def upsert_dataroma_activity(
+    conn: sqlite3.Connection,
+    *,
+    guid: str,
+    manager_code: str,
+    manager_name: str,
+    filing_quarter: str | None,
+    published_at: str | None,
+    source_url: str | None,
+    actions: dict[str, list[str]],
+    fetched_at: str | None = None,
+) -> bool:
+    now = _now_iso()
+    conn.execute(
+        """
+        INSERT INTO dataroma_managers (
+            manager_code, display_name, enabled, priority, source_url,
+            created_at, updated_at
+        ) VALUES (?, ?, 1, 50, ?, ?, ?)
+        ON CONFLICT(manager_code) DO UPDATE SET
+            display_name = excluded.display_name,
+            source_url = COALESCE(excluded.source_url, dataroma_managers.source_url),
+            updated_at = excluded.updated_at
+        """,
+        (
+            manager_code,
+            manager_name,
+            f"https://www.dataroma.com/m/holdings.php?m={manager_code}",
+            now,
+            now,
+        ),
+    )
+    existed = conn.execute(
+        "SELECT 1 FROM dataroma_activity WHERE guid = ?",
+        (guid,),
+    ).fetchone() is not None
+    cur = conn.execute(
+        """
+        INSERT INTO dataroma_activity (
+            guid, manager_code, manager_name, filing_quarter, published_at,
+            source_url, actions_json, fetched_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(guid) DO UPDATE SET
+            manager_code = excluded.manager_code,
+            manager_name = excluded.manager_name,
+            filing_quarter = excluded.filing_quarter,
+            published_at = excluded.published_at,
+            source_url = excluded.source_url,
+            actions_json = excluded.actions_json,
+            fetched_at = excluded.fetched_at
+        """,
+        (
+            guid,
+            manager_code,
+            manager_name,
+            filing_quarter,
+            published_at,
+            source_url,
+            json.dumps(actions, sort_keys=True),
+            fetched_at or _now_iso(),
+        ),
+    )
+    return cur.rowcount == 1 and not existed
+
+
+def list_dataroma_activity(
+    conn: sqlite3.Connection,
+    *,
+    manager_code: str | None = None,
+    limit: int = 200,
+) -> list[dict]:
+    sql = "SELECT * FROM dataroma_activity"
+    params: list[Any] = []
+    if manager_code:
+        sql += " WHERE manager_code = ?"
+        params.append(manager_code)
+    sql += " ORDER BY COALESCE(published_at, fetched_at) DESC, guid LIMIT ?"
+    params.append(limit)
+    rows = [dict(row) for row in conn.execute(sql, params).fetchall()]
+    for row in rows:
+        try:
+            row["actions"] = json.loads(row.pop("actions_json"))
+        except (json.JSONDecodeError, TypeError):
+            row["actions"] = {}
+    return rows
+
+
+# ---------- sec13f_holdings ----------
+
+
+def replace_sec13f_holdings(
+    conn: sqlite3.Connection,
+    *,
+    manager_code: str,
+    filing_quarter: str,
+    holdings: list[dict[str, Any]],
+    filed_at: str | None = None,
+    source_url: str | None = None,
+    fetched_at: str | None = None,
+) -> int:
+    stamp = fetched_at or _now_iso()
+    conn.execute(
+        "DELETE FROM sec13f_holdings WHERE manager_code = ? AND filing_quarter = ?",
+        (manager_code, filing_quarter),
+    )
+    rows = [
+        (
+            manager_code,
+            filing_quarter,
+            str(holding["cusip"]),
+            holding.get("ticker"),
+            holding.get("company_name") or holding.get("ticker") or str(holding["cusip"]),
+            holding.get("shares"),
+            holding.get("value_usd"),
+            holding.get("weight_pct"),
+            filed_at,
+            source_url,
+            stamp,
+        )
+        for holding in holdings
+        if holding.get("cusip")
+    ]
+    conn.executemany(
+        """
+        INSERT INTO sec13f_holdings (
+            manager_code, filing_quarter, cusip, ticker, company_name, shares,
+            value_usd, weight_pct, filed_at, source_url, fetched_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        rows,
+    )
+    return len(rows)
+
+
+def list_sec13f_holdings(
+    conn: sqlite3.Connection,
+    *,
+    manager_code: str | None = None,
+    filing_quarter: str | None = None,
+) -> list[dict]:
+    where: list[str] = []
+    params: list[Any] = []
+    if manager_code:
+        where.append("manager_code = ?")
+        params.append(manager_code)
+    if filing_quarter:
+        where.append("filing_quarter = ?")
+        params.append(filing_quarter)
+    sql = "SELECT * FROM sec13f_holdings"
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += (
+        " ORDER BY filing_quarter DESC, "
+        "CASE WHEN weight_pct IS NULL THEN 1 ELSE 0 END, weight_pct DESC, company_name"
+    )
+    return [dict(row) for row in conn.execute(sql, params).fetchall()]
+
+
 # ---------- DigestRefreshJob (SQLite-persisted refresh state machine) ----------
 
 
-def create_refresh_job(conn: sqlite3.Connection, sources: list[str]) -> str:
+def create_refresh_job(
+    conn: sqlite3.Connection,
+    sources: list[str],
+    *,
+    pipeline: str = "legacy",
+) -> str:
     """Create a ``queued`` refresh job and return its ``job_id``.
 
-    Enforces the singleton invariant: if a job is already ``queued`` or
-    ``running``, a second concurrent refresh is rejected with
+    Enforces one active job per pipeline: if a job for ``pipeline`` is already
+    ``queued`` or ``running``, a second concurrent refresh is rejected with
     :class:`RefreshInProgressError`. The check-and-insert runs inside a
     ``BEGIN IMMEDIATE`` transaction so it is atomic against other writers.
     """
@@ -585,7 +956,9 @@ def create_refresh_job(conn: sqlite3.Connection, sources: list[str]) -> str:
     try:
         existing = conn.execute(
             "SELECT job_id, status FROM digest_refresh_jobs "
-            "WHERE status IN ('queued', 'running') ORDER BY started_at LIMIT 1"
+            "WHERE pipeline = ? AND status IN ('queued', 'running') "
+            "ORDER BY started_at LIMIT 1",
+            (pipeline,),
         ).fetchone()
         if existing is not None:
             raise RefreshInProgressError(
@@ -595,11 +968,11 @@ def create_refresh_job(conn: sqlite3.Connection, sources: list[str]) -> str:
         conn.execute(
             """
             INSERT INTO digest_refresh_jobs (
-                job_id, status, sources_json, counts_json, errors_json,
+                job_id, pipeline, status, sources_json, counts_json, errors_json,
                 started_at, ended_at
-            ) VALUES (?, 'queued', ?, NULL, NULL, NULL, NULL)
+            ) VALUES (?, ?, 'queued', ?, NULL, NULL, NULL, NULL)
             """,
-            (job_id, json.dumps(sources)),
+            (job_id, pipeline, json.dumps(sources)),
         )
         conn.execute("COMMIT")
         return job_id

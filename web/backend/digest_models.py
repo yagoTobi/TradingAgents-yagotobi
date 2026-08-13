@@ -127,10 +127,65 @@ class DigestRefreshCreatedResponse(DigestModel):
 
 class DigestRefreshStatusResponse(DigestModel):
     job_id: str
+    pipeline: str
     status: Literal["queued", "running", "done", "error"]
     sources: list[str]
     counts: dict[str, JsonValue]
     errors: dict[str, JsonValue]
     started_at: str | None = None
     ended_at: str | None = None
+    generated_at: str
+
+
+class SuperinvestorActivityItem(DigestModel):
+    guid: str
+    manager_code: str
+    manager_name: str
+    filing_quarter: str | None = None
+    published_at: str | None = None
+    source_url: str | None = None
+    actions: dict[str, list[str]]
+
+
+class SuperinvestorOpportunity(DigestModel):
+    symbol: str
+    company_name: str | None = None
+    score: int
+    manager_count: int
+    managers: list[str]
+    action_counts: dict[str, int]
+    latest_at: str | None = None
+    filing_quarter: str | None = None
+    owned: bool
+    watchlisted: bool
+    sec_manager_count: int
+    rationale: list[str]
+
+
+class SuperinvestorManagerItem(DigestModel):
+    manager_code: str
+    display_name: str
+    cik_configured: bool
+    enabled: bool
+    priority: int
+    source_url: str | None = None
+    last_activity_at: str | None = None
+    latest_quarter: str | None = None
+
+
+class SuperinvestorStats(DigestModel):
+    candidate_count: int
+    portfolio_signal_count: int
+    active_manager_count: int
+    latest_quarter: str | None = None
+    sec_manager_count: int
+
+
+class SuperinvestorOverviewResponse(DigestModel):
+    opportunities: list[SuperinvestorOpportunity]
+    portfolio_signals: list[SuperinvestorOpportunity]
+    recent_activity: list[SuperinvestorActivityItem]
+    managers: list[SuperinvestorManagerItem]
+    stats: SuperinvestorStats
+    lag_note: str
     generated_at: str

@@ -24,6 +24,7 @@ from .router_jobs import router as jobs_router
 from .router_portfolio import router as portfolio_router
 from .router_reports import router as reports_router
 from .router_sven_carlin import router as sven_carlin_router
+from .router_superinvestors import router as superinvestors_router
 from .router_watchlist import router as watchlist_router
 
 executor = ThreadPoolExecutor(max_workers=3)
@@ -99,6 +100,7 @@ app.include_router(digest_router, prefix="/api", responses=ERROR_RESPONSES)
 app.include_router(reports_router, prefix="/api", responses=ERROR_RESPONSES)
 app.include_router(portfolio_router, prefix="/api", responses=ERROR_RESPONSES)
 app.include_router(sven_carlin_router, prefix="/api", responses=ERROR_RESPONSES)
+app.include_router(superinvestors_router, prefix="/api", responses=ERROR_RESPONSES)
 app.include_router(watchlist_router, prefix="/api", responses=ERROR_RESPONSES)
 
 

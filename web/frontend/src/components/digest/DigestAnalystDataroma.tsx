@@ -1,9 +1,7 @@
-import { Badge } from '@astryxdesign/core/Badge'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { Link } from '@astryxdesign/core/Link'
 import MarkdownRenderer from '../common/MarkdownRenderer'
-import type { AnalystItem, DataromaItem } from './digestTypes'
+import type { AnalystItem } from './digestTypes'
 
 function relativeTime(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime()
@@ -17,10 +15,9 @@ function relativeTime(iso: string): string {
 
 interface Props {
   analysts: AnalystItem[]
-  dataroma: DataromaItem[]
 }
 
-export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
+export function DigestAnalystDataroma({ analysts }: Props) {
   return (
     <>
       {/* Analyst rolling views */}
@@ -49,46 +46,6 @@ export function DigestAnalystDataroma({ analysts, dataroma }: Props) {
                 <div className="text-xs text-primary" data-testid="rolling-summary">
                   <MarkdownRenderer content={a.rolling_summary ?? ''} />
                 </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Dataroma aggregates */}
-      <section aria-label="Dataroma aggregates">
-        <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
-          Dataroma aggregates
-        </p>
-        {dataroma.length === 0 ? (
-          <EmptyState title="No Dataroma data yet." />
-        ) : (
-          <div className="space-y-3">
-            {dataroma.map((d, i) => (
-              <Card key={i} padding={4} data-testid="dataroma-card">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <span className="text-sm font-medium text-primary">{d.investor_code}</span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {d.lag_note && (
-                      <Badge
-                        variant="neutral"
-                        label={d.lag_note}
-                        data-testid="lag-note"
-                      />
-                    )}
-                    {d.source_url && (
-                      <Link
-                        href={d.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid="dataroma-citation"
-                      >
-                        Source ↗
-                      </Link>
-                    )}
-                  </div>
-                </div>
-                <p className="text-xs text-primary leading-relaxed">{d.derived_summary}</p>
               </Card>
             ))}
           </div>

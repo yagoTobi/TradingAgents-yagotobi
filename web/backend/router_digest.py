@@ -34,6 +34,8 @@ from .digest_models import (
 router = APIRouter()
 
 DEFAULT_REFRESH_SOURCES: Final = ("youtube", "transcripts", "dataroma", "summarize", "cross_ref")
+YOUTUBE_REFRESH_SOURCES: Final = ("youtube", "transcripts", "summarize", "cross_ref")
+SUPERINVESTOR_REFRESH_SOURCES: Final = ("dataroma_rss", "sec13f")
 DIGEST_FETCH_TIMEOUT_S: Final = 10.0
 DIGEST_RESUMMARIZE_TIMEOUT_S: Final = 120.0
 DIGEST_REFRESH_STALE_AFTER: Final = timedelta(hours=6)
@@ -340,6 +342,7 @@ def _load_refresh_status(row: dict[str, Any]) -> DigestRefreshStatusResponse:
     errors = _loads_json(row.get("errors_json"), {})
     return DigestRefreshStatusResponse(
         job_id=row["job_id"],
+        pipeline=row.get("pipeline") or "legacy",
         status=row["status"],
         sources=sources if isinstance(sources, list) else [],
         counts=counts if isinstance(counts, dict) else {},
@@ -364,7 +367,9 @@ class DigestRefreshRunner:
             if not news_store.claim_refresh_job(conn, self.job_id):
                 return
             try:
-                stages = self._stages()
+                row = news_store.get_refresh_job(conn, self.job_id)
+                sources = _loads_json(row.get("sources_json") if row else None, [])
+                stages = self._stages(sources if isinstance(sources, list) else [])
             except Exception as exc:  # noqa: BLE001
                 news_store.update_refresh_job(
                     conn,
@@ -387,22 +392,26 @@ class DigestRefreshRunner:
                 errors=errors,
             )
 
-    def _stages(self) -> list[tuple[str, Callable[[Any], JsonValue]]]:
+    def _stages(self, sources: list[str]) -> list[tuple[str, Callable[[Any], JsonValue]]]:
         from tradingagents.dataflows import (
             dataroma,
+            sec13f,
             summarize,
             transcripts,
             wallet_crossref,
             youtube,
         )
 
-        return [
-            ("youtube", youtube.ingest_channels),
-            ("transcripts", transcripts.fetch_pending_transcripts),
-            ("dataroma", lambda conn: {"produced": len(dataroma.refresh_dataroma(conn))}),
-            ("summarize", summarize.summarize_pending),
-            ("cross_ref", wallet_crossref.rerun_cross_reference),
-        ]
+        available: dict[str, Callable[[Any], JsonValue]] = {
+            "youtube": youtube.ingest_channels,
+            "transcripts": transcripts.fetch_pending_transcripts,
+            "dataroma": lambda conn: {"produced": len(dataroma.refresh_dataroma(conn))},
+            "dataroma_rss": dataroma.refresh_dataroma_activity,
+            "sec13f": sec13f.refresh_sec13f,
+            "summarize": summarize.summarize_pending,
+            "cross_ref": wallet_crossref.rerun_cross_reference,
+        }
+        return [(source, available[source]) for source in sources if source in available]
 
 
 @router.get("/digest/videos", response_model=DigestVideosResponse | LocalOnlyUnavailable)
@@ -450,7 +459,41 @@ async def create_digest_refresh(request: Request) -> DigestRefreshCreatedRespons
     with news_store.open_db() as conn:
         reap_stale_jobs(conn, now=datetime.now(timezone.utc), stale_after=DIGEST_REFRESH_STALE_AFTER)
         try:
-            job_id = news_store.create_refresh_job(conn, list(DEFAULT_REFRESH_SOURCES))
+            job_id = news_store.create_refresh_job(
+                conn,
+                list(DEFAULT_REFRESH_SOURCES),
+                pipeline="legacy",
+            )
+        except RefreshInProgressError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    executor = getattr(request.app.state, "digest_executor", None)
+    if executor is None:
+        from .main import _digest_executor as default_executor
+
+        executor = default_executor
+    executor.submit(DigestRefreshRunner(job_id).run)
+    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
+
+
+@router.post(
+    "/digest/youtube/refresh",
+    response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable,
+)
+async def create_youtube_refresh(
+    request: Request,
+) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
+    """Enqueue the YouTube/transcript/summarization pipeline independently."""
+    unavailable = _cloud_unavailable()
+    if unavailable is not None:
+        return unavailable
+    with news_store.open_db() as conn:
+        reap_stale_jobs(conn, now=datetime.now(timezone.utc), stale_after=DIGEST_REFRESH_STALE_AFTER)
+        try:
+            job_id = news_store.create_refresh_job(
+                conn,
+                list(YOUTUBE_REFRESH_SOURCES),
+                pipeline="youtube",
+            )
         except RefreshInProgressError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
     executor = getattr(request.app.state, "digest_executor", None)

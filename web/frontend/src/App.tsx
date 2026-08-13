@@ -7,6 +7,7 @@ const PortfolioPage = lazy(() => import('./pages/PortfolioPage'))
 const InstrumentPage = lazy(() => import('./pages/InstrumentPage'))
 const DigestPage = lazy(() => import('./pages/DigestPage'))
 const SvenCarlinPage = lazy(() => import('./pages/SvenCarlinPage'))
+const SuperinvestorPage = lazy(() => import('./pages/SuperinvestorPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const ReportViewerPage = lazy(() => import('./pages/ReportViewerPage'))
@@ -65,6 +66,7 @@ export default function App() {
           {/* Digest */}
           <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
           <Route path="/digest/sven-carlin" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
+          <Route path="/digest/superinvestors" element={<LazyRoute><SuperinvestorPage /></LazyRoute>} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}
           <Route path="/dashboard/:jobId" element={<RedirectDashboard />} />
