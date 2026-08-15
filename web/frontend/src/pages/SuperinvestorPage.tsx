@@ -12,7 +12,6 @@ import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
 import { ApiError, requestJson } from '../api/client'
 import { pollUntil } from '../api/polling'
-import { PageContainer } from '../components/layout/PageContainer'
 import {
   SuperinvestorView,
   type SuperinvestorViewName,
@@ -125,7 +124,7 @@ export default function SuperinvestorPage() {
           <VStack gap={0.5}>
             <Heading level={3}>Superinvestor Signals</Heading>
             <Text type="supporting" color="secondary">
-              Dataroma activity discovery with SEC 13F confirmation
+              Recent buying disclosed by tracked professional investors, with SEC checks where available
             </Text>
           </VStack>
           <Button
@@ -153,7 +152,7 @@ export default function SuperinvestorPage() {
       </Section>
 
       <StackItem size="fill" isScrollable>
-        <PageContainer className="py-4">
+        <Section width="100%" padding={4} data-testid="superinvestor-content">
           <VStack gap={4}>
             {loadError && (
               <Banner
@@ -189,7 +188,7 @@ export default function SuperinvestorPage() {
               <SuperinvestorView view={view} data={data} />
             ) : null}
           </VStack>
-        </PageContainer>
+        </Section>
       </StackItem>
     </VStack>
   )

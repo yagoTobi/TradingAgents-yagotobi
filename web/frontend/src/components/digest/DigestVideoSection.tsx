@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Grid } from '@astryxdesign/core/Grid'
 import { Heading } from '@astryxdesign/core/Heading'
+import { Section } from '@astryxdesign/core/Section'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
+import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
-import type { TickerTag, VideoItem } from './digestTypes'
+import type { AnalystItem, TickerTag, VideoItem } from './digestTypes'
+import { DigestAnalystDataroma } from './DigestAnalystDataroma'
 import { DigestVideoEmbed } from './DigestVideoEmbed'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 import { requestJson } from '../../api/client'
@@ -32,18 +37,14 @@ function relativeTime(iso: string): string {
 }
 
 function TickerChip({ tag }: { tag: TickerTag }) {
+  const label = tag.held && tag.matched_symbol
+    ? `${tag.ticker} · ${tag.matched_symbol}`
+    : tag.ticker
   return (
     <Badge
       variant={stanceToBadgeVariant(tag.stance ?? 'neutral')}
       data-testid="ticker-chip"
-      label={
-        <>
-          {tag.ticker}
-          {tag.held && tag.matched_symbol && (
-            <span data-testid="wallet-badge"> · {tag.matched_symbol}</span>
-          )}
-        </>
-      }
+      label={label}
     />
   )
 }
@@ -89,91 +90,194 @@ function VideoCard({ video }: { video: VideoItem }) {
 
   return (
     <Card padding={4} data-testid="video-card">
-      <DigestVideoEmbed video={current} />
+      <VStack gap={3}>
+        <DigestVideoEmbed video={current} />
 
-      <div className="flex items-start justify-between gap-2 mt-2">
-        <div className="flex-1 min-w-0">
-          <Heading level={5} textWrap="wrap">
-            {current.title ?? current.video_id}
-          </Heading>
-          <p className="text-sm text-secondary mt-0.5">
-            {current.channel_name ?? current.channel_id}
-            {current.published_at && <> · {relativeTime(current.published_at)}</>}
-          </p>
-        </div>
-        {current.wallet_relevant && <Badge variant="info" label="Wallet" />}
-      </div>
+        <HStack hAlign="between" vAlign="start" gap={2}>
+          <StackItem size="fill">
+            <VStack gap={0.5}>
+              <Heading level={5} textWrap="wrap">
+                {current.title ?? current.video_id}
+              </Heading>
+              <Text type="supporting" color="secondary">
+                {current.published_at ? relativeTime(current.published_at) : 'Publication date unavailable'}
+              </Text>
+            </VStack>
+          </StackItem>
+          {current.wallet_relevant && <Badge variant="info" label="Wallet" />}
+        </HStack>
 
-      {isError ? (
-        <Banner
-          status="error"
-          title="Summary failed"
-          data-testid="summary-error"
-          endContent={
-            <Button
-              label={retrying ? 'Retrying…' : retryFailed ? 'Retry failed — try again' : 'Retry'}
-              variant="secondary"
-              size="sm"
-              isDisabled={retrying}
-              isLoading={retrying}
-              onClick={handleRetry}
-              data-testid="summary-retry"
-            />
-          }
-        />
-      ) : bullets.length > 0 ? (
-        <div data-testid="bullets-list" className="mt-1">
-          {headline && (
-            <Text as="p" type="large" weight="semibold" data-testid="video-headline" className="mb-1">
-              {headline}
-            </Text>
-          )}
-          <MarkdownRenderer content={bullets.map((b) => `- ${b}`).join('\n')} />
-        </div>
-      ) : current.report?.summary ? (
-        <p className="text-sm text-secondary mt-1" data-testid="summary-fallback">
-          {current.report.summary}
-        </p>
-      ) : null}
+        {isError ? (
+          <Banner
+            status="error"
+            title="Summary failed"
+            data-testid="summary-error"
+            endContent={
+              <Button
+                label={retrying ? 'Retrying' : retryFailed ? 'Try again' : 'Retry'}
+                variant="secondary"
+                size="sm"
+                isDisabled={retrying}
+                isLoading={retrying}
+                onClick={handleRetry}
+                data-testid="summary-retry"
+              />
+            }
+          />
+        ) : bullets.length > 0 ? (
+          <VStack gap={1} data-testid="bullets-list">
+            {headline && (
+              <Text as="p" type="large" weight="semibold" data-testid="video-headline">
+                {headline}
+              </Text>
+            )}
+            <MarkdownRenderer content={bullets.map((b) => `- ${b}`).join('\n')} />
+          </VStack>
+        ) : current.report?.summary ? (
+          <Text type="supporting" color="secondary" data-testid="summary-fallback">
+            {current.report.summary}
+          </Text>
+        ) : null}
 
-      {isPartial && !isError && (
-        <Badge variant="warning" label="Partial" data-testid="partial-badge" />
-      )}
+        {isPartial && !isError && (
+          <HStack>
+            <Badge variant="warning" label="Partial" data-testid="partial-badge" />
+          </HStack>
+        )}
 
-      {current.tickers.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-2" data-testid="tickers-row">
-          {current.tickers.map((t, i) => (
-            <TickerChip key={i} tag={t} />
-          ))}
-        </div>
-      )}
+        {current.tickers.length > 0 && (
+          <HStack gap={1.5} wrap="wrap" data-testid="tickers-row">
+            {current.tickers.map((tag) => (
+              <TickerChip key={`${tag.ticker}-${tag.stance ?? 'neutral'}`} tag={tag} />
+            ))}
+          </HStack>
+        )}
+      </VStack>
     </Card>
   )
 }
 
+interface ChannelOption {
+  id: string
+  name: string
+  videoCount: number
+}
+
 interface Props {
   videos: VideoItem[]
+  analysts?: AnalystItem[]
   walletFilter: boolean
 }
 
-export function DigestVideoSection({ videos, walletFilter }: Props) {
+function channelOptions(videos: VideoItem[], analysts: AnalystItem[]): ChannelOption[] {
+  const analystNames = new Map(
+    analysts.map((analyst) => [analyst.channel_id, analyst.channel_name ?? analyst.channel_id]),
+  )
+  const options = new Map<string, ChannelOption>()
+  for (const video of videos) {
+    const channelId = video.channel_id ?? 'unknown-channel'
+    const current = options.get(channelId)
+    if (current) {
+      current.videoCount += 1
+      continue
+    }
+    options.set(channelId, {
+      id: channelId,
+      name: video.channel_name ?? analystNames.get(channelId) ?? channelId,
+      videoCount: 1,
+    })
+  }
+  return [...options.values()]
+}
+
+export function DigestVideoSection({ videos, analysts = [], walletFilter }: Props) {
+  const channels = useMemo(() => channelOptions(videos, analysts), [videos, analysts])
+  const [selectedChannelId, setSelectedChannelId] = useState('')
+
+  useEffect(() => {
+    if (channels.length === 0) {
+      setSelectedChannelId('')
+      return
+    }
+    if (!channels.some((channel) => channel.id === selectedChannelId)) {
+      setSelectedChannelId(channels[0].id)
+    }
+  }, [channels, selectedChannelId])
+
+  const selectedChannel = channels.find((channel) => channel.id === selectedChannelId)
+    ?? channels[0]
+  const selectedVideos = selectedChannel
+    ? videos.filter((video) => (video.channel_id ?? 'unknown-channel') === selectedChannel.id)
+    : []
+  const selectedAnalyst = selectedChannel
+    ? analysts.find((analyst) => analyst.channel_id === selectedChannel.id)
+    : undefined
+
   return (
-    <section aria-label="Per-video reports">
-      <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
-        Per-video reports
+    <VStack as="section" gap={5} aria-label="YouTube analyst reports">
+      <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
+        <VStack gap={0.5}>
+          <Heading level={4}>YouTube channels</Heading>
+          <Text type="supporting" color="secondary">
+            Select a channel to compare its recent view and reports without mixing analysts together.
+          </Text>
+        </VStack>
         {walletFilter && (
-          <> · <Badge variant="info" label="Wallet only" /></>
+          <Text type="supporting" color="secondary">
+            Showing wallet-relevant reports only
+          </Text>
         )}
-      </p>
-      {videos.length === 0 ? (
-        <EmptyState title="No video reports yet." />
+      </HStack>
+
+      {channels.length === 0 ? (
+        <EmptyState
+          title={walletFilter ? 'No wallet-relevant video reports yet.' : 'No video reports yet.'}
+        />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2" data-testid="videos-grid">
-          {videos.map((v) => (
-            <VideoCard key={v.video_id} video={v} />
-          ))}
-        </div>
+        <>
+          <Section padding={0}>
+            <TabList
+              value={selectedChannel?.id ?? ''}
+              onChange={setSelectedChannelId}
+              size="sm"
+              hasDivider
+              data-testid="channel-tabs"
+            >
+              {channels.map((channel) => (
+                <Tab
+                  key={channel.id}
+                  value={channel.id}
+                  label={channel.name}
+                  endContent={<Badge variant="neutral" label={channel.videoCount} />}
+                />
+              ))}
+            </TabList>
+          </Section>
+
+          <DigestAnalystDataroma
+            analyst={selectedAnalyst}
+            channelName={selectedChannel?.name ?? 'Selected channel'}
+          />
+
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+              <Heading level={4}>Latest reports</Heading>
+              <Text type="supporting" color="secondary">
+                {selectedVideos.length} {selectedVideos.length === 1 ? 'video' : 'videos'}
+              </Text>
+            </HStack>
+            <Grid
+              columns={{ minWidth: 320, max: 2, repeat: 'fit' }}
+              gap={3}
+              data-testid="videos-grid"
+            >
+              {selectedVideos.map((video) => (
+                <VideoCard key={video.video_id} video={video} />
+              ))}
+            </Grid>
+          </VStack>
+        </>
       )}
-    </section>
+    </VStack>
   )
 }

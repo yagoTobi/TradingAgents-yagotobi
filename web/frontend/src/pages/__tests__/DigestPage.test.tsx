@@ -85,8 +85,31 @@ const ANALYSTS_RESPONSE = {
     {
       channel_id: 'TechChannel',
       channel_name: 'Tech Channel Research',
-      rolling_summary: 'Consistently bullish on AI semiconductor names.',
-      window_n: 5,
+      rolling_summary: [
+        '**Global view**',
+        '',
+        'The channel is maintaining a broadly bullish macro view across the last 10 videos.',
+        '',
+        '**Trend**',
+        '',
+        'The newer videos have shifted more bullish than the older videos in this window.',
+        '',
+        '**Dominant themes**',
+        '',
+        '- **AI and semiconductors (8 of 10):** AI demand and chip earnings repeatedly shape the channel view.',
+        '- **Earnings and valuation (6 of 10):** Earnings delivery and valuation expectations remain recurring anchors.',
+        '',
+        '**Stance mix**',
+        '',
+        '6 bullish · 2 neutral · 2 bearish',
+        '',
+        '**Consistency**',
+        '',
+        'Bullish is the recurring stance (6 of 10), but the sequence is not uniform.',
+        '',
+        '_This is a channel-level synthesis of up to 10 videos, not an individual video summary or investment recommendation._',
+      ].join('\n'),
+      window_n: 10,
       updated_at: '2026-07-17T09:00:00Z',
     },
   ],
@@ -136,11 +159,12 @@ describe('DigestPage', () => {
       )
     })
 
-    it('renders video card with title and channel', async () => {
+    it('renders the selected channel video and channel trend heading', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
       await waitFor(() => expect(screen.getByText('NVDA AI Bull Case')).toBeInTheDocument())
-      expect(within(screen.getByTestId('video-card')).getByText(/TechChannel/)).toBeInTheDocument()
+      expect(within(screen.getByTestId('video-card')).getByText('NVDA AI Bull Case')).toBeInTheDocument()
+      expect(screen.getByTestId('analyst-name')).toHaveTextContent('Tech Channel Research')
     })
 
     it('renders stance chips for video tickers', async () => {
@@ -152,11 +176,10 @@ describe('DigestPage', () => {
       expect(chips[1].textContent).toContain('AMD')
     })
 
-    it('renders wallet badge for held ticker', async () => {
+    it('shows the matched wallet symbol on a held ticker', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
-      await waitFor(() => expect(screen.getByTestId('wallet-badge')).toBeInTheDocument())
-      expect(screen.getByTestId('wallet-badge').textContent).toContain('NVDA')
+      await waitFor(() => expect(screen.getByText('NVDA · NVDA')).toBeInTheDocument())
     })
 
     it('renders bullet points from report', async () => {
@@ -171,16 +194,16 @@ describe('DigestPage', () => {
       render(<DigestPage />, { wrapper: Wrapper })
       await waitFor(() => expect(screen.getByTestId('analyst-card')).toBeInTheDocument())
       expect(
-        screen.getByText('Consistently bullish on AI semiconductor names.'),
+        screen.getByText(/broadly bullish macro view across the last 10 videos/i),
       ).toBeInTheDocument()
+      expect(screen.getByText(/channel-level synthesis of up to 10 videos/i)).toBeInTheDocument()
     })
 
-    it('shows the resolved channel_name (with channel_id as a secondary label) when present', async () => {
+    it('shows the resolved channel_name when present', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
       const name = await screen.findByTestId('analyst-name')
       expect(name).toHaveTextContent('Tech Channel Research')
-      expect(name).toHaveTextContent('TechChannel')
     })
 
     it('falls back to the raw channel_id when channel_name is null', async () => {
@@ -204,6 +227,85 @@ describe('DigestPage', () => {
       render(<DigestPage />, { wrapper: Wrapper })
       const name = await screen.findByTestId('analyst-name')
       expect(name).toHaveTextContent('TechChannel')
+    })
+
+    it('switches both the visible reports and trend panel when a channel tab is selected', async () => {
+      const multiChannelVideos = {
+        ...VIDEOS_RESPONSE,
+        items: [
+          VIDEOS_RESPONSE.items[0],
+          {
+            ...VIDEOS_RESPONSE.items[0],
+            video_id: 'vid2',
+            title: 'Energy Cash Flow Outlook',
+            channel_id: 'ValueChannel',
+            channel_name: 'Value Channel',
+            tickers: [],
+            wallet_relevant: false,
+          },
+        ],
+        total: 2,
+      }
+      const multiChannelAnalysts = {
+        ...ANALYSTS_RESPONSE,
+        items: [
+          ANALYSTS_RESPONSE.items[0],
+          {
+            channel_id: 'ValueChannel',
+            channel_name: 'Value Channel',
+            rolling_summary: [
+              '**Global view**',
+              '',
+              'The channel is maintaining a mixed to neutral macro view across the last 10 videos.',
+              '',
+              '**Trend**',
+              '',
+              'The overall tone is broadly steady.',
+              '',
+              '**Dominant themes**',
+              '',
+              '- **Energy and commodities (6 of 10):** Commodity cycles repeatedly shape the channel view.',
+              '',
+              '**Stance mix**',
+              '',
+              '7 neutral · 3 bullish',
+              '',
+              '**Consistency**',
+              '',
+              'Neutral is the recurring stance.',
+            ].join('\n'),
+            window_n: 10,
+            updated_at: '2026-07-17T09:00:00Z',
+          },
+        ],
+        total: 2,
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          const u = String(url)
+          if (u.includes('/api/digest/videos')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => multiChannelVideos })
+          }
+          if (u.includes('/api/digest/analysts')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => multiChannelAnalysts })
+          }
+          return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+        }),
+      )
+
+      render(<DigestPage />, { wrapper: Wrapper })
+
+      await screen.findByText('NVDA AI Bull Case')
+      expect(screen.queryByText('Energy Cash Flow Outlook')).not.toBeInTheDocument()
+      expect(screen.getByTestId('rolling-summary')).toHaveTextContent('broadly bullish macro view')
+
+      fireEvent.click(screen.getByRole('button', { name: /value channel/i }))
+
+      expect(await screen.findByText('Energy Cash Flow Outlook')).toBeInTheDocument()
+      expect(screen.queryByText('NVDA AI Bull Case')).not.toBeInTheDocument()
+      expect(screen.getByTestId('rolling-summary')).toHaveTextContent(/energy and commodities/i)
+      expect(screen.getByTestId('analyst-name')).toHaveTextContent('Value Channel')
     })
 
     it('does not request or render Dataroma on the YouTube digest page', async () => {
@@ -436,7 +538,7 @@ describe('DigestPage', () => {
       await waitFor(() =>
         expect(screen.getByText('No video reports yet.')).toBeInTheDocument(),
       )
-      expect(screen.getByText('No analyst summaries yet.')).toBeInTheDocument()
+      expect(screen.queryByTestId('analyst-card')).not.toBeInTheDocument()
     })
 
     it('shows a load error instead of treating a failed request as empty data', async () => {

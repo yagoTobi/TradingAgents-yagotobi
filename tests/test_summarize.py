@@ -276,7 +276,7 @@ def test_unknown_pricing_records_estimated_nonzero_cost(db_path: Path):
 
 
 @pytest.mark.unit
-def test_rolling_view_is_bounded_to_latest_ten_videos(db_path: Path):
+def test_rolling_view_synthesizes_latest_ten_without_repeating_video_summaries(db_path: Path):
     llm = _StubLLM([
         _Message(content=_summary_json([f"summary {i}"], [], "neutral"))
         for i in range(12)
@@ -298,15 +298,125 @@ def test_rolling_view_is_bounded_to_latest_ten_videos(db_path: Path):
         view = news_store.get_analyst_view(conn, "UCrolling")
 
     rolling_summary = view["rolling_summary"]
-    expected_ids = [f"vid{i:02d}" for i in range(11, 1, -1)]
     assert view["window_n"] == 10
-    titles_in_order = [
-        line for line in rolling_summary.splitlines() if line.startswith("- **")
+    assert "**Global view**\n\n" in rolling_summary
+    assert "mixed to neutral macro view across the last 10 videos" in rolling_summary
+    assert "**Trend**\n\n" in rolling_summary
+    assert "**Dominant themes**\n\n" in rolling_summary
+    assert "**Stance mix**\n\n10 neutral" in rolling_summary
+    assert "**Consistency**\n\nAll 10 completed reports are neutral" in rolling_summary
+    assert "summary 11" not in rolling_summary
+    assert "Video vid11" not in rolling_summary
+    assert "channel-level synthesis of up to 10 videos" in rolling_summary
+
+
+@pytest.mark.unit
+def test_rolling_view_derives_comparative_direction_and_recurring_mentions(db_path: Path):
+    rows = [
+        (
+            "old_bull_01",
+            "Bullish NVDA AI demand",
+            "NVDA demand and semiconductor revenue are improving.",
+            "bullish",
+        ),
+        (
+            "old_bull_02",
+            "AI chip upside",
+            "The AI chip cycle supports NVDA earnings.",
+            "bullish",
+        ),
+        (
+            "old_bull_03",
+            "Semiconductor earnings improve",
+            "Semiconductor earnings and AI revenue continue to improve.",
+            "bullish",
+        ),
+        (
+            "new_bear_01",
+            "NVDA valuation risk",
+            "NVDA valuation leaves little margin for error.",
+            "bearish",
+        ),
+        (
+            "new_bear_02",
+            "AI expectations look stretched",
+            "AI chip expectations appear too optimistic.",
+            "bearish",
+        ),
+        (
+            "new_bear_03",
+            "Semiconductor downside",
+            "Semiconductor revenue expectations may disappoint.",
+            "bearish",
+        ),
+        (
+            "new_bear_04",
+            "Semiconductor risk rises",
+            "AI chip expectations leave little margin for error.",
+            "bearish",
+        ),
+        (
+            "new_bear_05",
+            "NVDA downside scenario",
+            "NVDA earnings expectations may be too optimistic.",
+            "bearish",
+        ),
+        (
+            "new_bear_06",
+            "AI capex risk",
+            "AI spending may not produce sufficient returns.",
+            "bearish",
+        ),
+        (
+            "new_bear_07",
+            "Chip cycle concerns",
+            "Semiconductor demand could slow from elevated expectations.",
+            "bearish",
+        ),
     ]
-    assert len(titles_in_order) == 10
-    for video_id, line in zip(expected_ids, titles_in_order, strict=True):
-        assert f"Video {video_id}" in line
-    assert "Stance mix (last 10 videos)" in rolling_summary
+
+    with news_store.open_db(db_path) as conn:
+        for index, (video_id, title, summary, stance) in enumerate(rows, start=1):
+            _seed_video(
+                conn,
+                video_id,
+                channel_id="UCcomparative",
+                published_at=f"2026-07-{index:02d}T12:00:00+00:00",
+            )
+            conn.execute(
+                "UPDATE videos SET title = ? WHERE video_id = ?",
+                (title, video_id),
+            )
+            news_store.upsert_video_report(
+                conn,
+                video_id=video_id,
+                summary=summary,
+                bullets={"status": "ok", "partial": False, "bullets": [summary]},
+                overall_stance=stance,
+            )
+            if video_id not in {"new_bear_04", "new_bear_07"}:
+                news_store.upsert_report_ticker(
+                    conn,
+                    video_id=video_id,
+                    ticker="NVDA",
+                    stance=stance,
+                )
+
+        refreshed = summarize.refresh_analyst_views(conn)
+        view = news_store.get_analyst_view(conn, "UCcomparative")
+
+    rolling_summary = view["rolling_summary"]
+    assert refreshed == 1
+    assert "broadly bearish macro view across the last 10 videos" in rolling_summary
+    assert "shifted more bearish" in rolling_summary
+    assert "**Stance mix**\n\n7 bearish · 3 bullish" in rolling_summary
+    assert "- **AI and semiconductors (10 of 10):**" in rolling_summary
+    assert "chip capacity" in rolling_summary
+    theme_lines = [line for line in rolling_summary.splitlines() if line.startswith("- ")]
+    assert len(theme_lines) <= 3
+    assert "The 3 newest reports are consistently bearish" in rolling_summary
+    for _, _, summary, _ in rows:
+        assert summary not in rolling_summary
 
 
 @pytest.mark.unit
@@ -334,7 +444,8 @@ def test_summarize_pending_refreshes_rolling_view_even_with_nothing_pending(db_p
         view = news_store.get_analyst_view(conn, "UCstale")
 
     assert "json blob" not in view["rolling_summary"]
-    assert "Already summarized" in view["rolling_summary"]
+    assert "**Global view**" in view["rolling_summary"]
+    assert "Already summarized" not in view["rolling_summary"]
 
 
 @pytest.mark.unit
@@ -360,7 +471,8 @@ def test_refresh_analyst_views_backfills_stale_rolling_summary_without_an_llm(db
 
     assert refreshed == 1
     assert "json blob" not in view["rolling_summary"]
-    assert "Already summarized" in view["rolling_summary"]
+    assert "**Global view**" in view["rolling_summary"]
+    assert "Already summarized" not in view["rolling_summary"]
 
 
 @pytest.mark.unit

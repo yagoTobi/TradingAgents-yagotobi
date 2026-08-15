@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { RefreshCw, WalletCards } from 'lucide-react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
+import { Icon } from '@astryxdesign/core/Icon'
 import { Section } from '@astryxdesign/core/Section'
 import { Spinner } from '@astryxdesign/core/Spinner'
-import { DigestAnalystDataroma } from '../components/digest/DigestAnalystDataroma'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
+import { Text } from '@astryxdesign/core/Text'
 import { DigestVideoSection } from '../components/digest/DigestVideoSection'
 import type { AnalystItem, PullResult, VideoItem } from '../components/digest/digestTypes'
 import type {
@@ -163,41 +166,45 @@ export default function DigestPage() {
 
   if (!loading && localOnly) {
     return (
-      <div
-        className="flex flex-col items-center justify-center h-full text-center px-6"
-        data-testid="digest-page"
-      >
+      <VStack height="100%" hAlign="center" vAlign="center" padding={6} data-testid="digest-page">
         <EmptyState
           title="Analyst Digest"
           description={`Digest is local-only — unavailable in the cloud deployment.${localOnlyReason && localOnlyReason !== 'local-only' ? ` (${localOnlyReason})` : ''}`}
           data-testid="local-only-message"
         />
-      </div>
+      </VStack>
     )
   }
 
   return (
-    <div className="flex flex-col h-full" data-testid="digest-page">
+    <VStack height="100%" gap={0} data-testid="digest-page">
       <Section dividers={['bottom']} padding={4}>
-        <div className="flex items-center justify-between">
-          <Heading level={3}>Analyst Digest</Heading>
-          <div className="flex items-center gap-2">
+        <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+          <VStack gap={0.5}>
+            <Heading level={3}>Analyst Digest</Heading>
+            <Text type="supporting" color="secondary">
+              Compare one YouTube channel at a time and use the trend as research context, not advice.
+            </Text>
+          </VStack>
+          <HStack gap={2} vAlign="center">
             <Button
-              label="★ Wallet only"
+              label="Wallet only"
+              icon={<Icon icon={WalletCards} size="sm" />}
               variant={walletFilter ? 'secondary' : 'ghost'}
               onClick={handleWalletToggle}
               data-testid="wallet-filter-toggle"
             />
             <Button
-              label={pulling ? 'Pulling…' : 'Pull now'}
+              label={pulling ? 'Pulling' : 'Pull now'}
+              icon={<Icon icon={RefreshCw} size="sm" />}
               variant="ghost"
               isDisabled={pulling}
               isLoading={pulling}
               onClick={handlePullNow}
               data-testid="pull-now-button"
             />
-          </div>
-        </div>
+          </HStack>
+        </HStack>
       </Section>
 
       {pullError && (
@@ -228,20 +235,22 @@ export default function DigestPage() {
         />
       )}
 
-      <div className="flex-1 overflow-auto px-6 py-4 space-y-8">
-        <PageContainer className="space-y-8">
+      <StackItem size="fill" isScrollable>
+        <PageContainer className="px-6 py-4">
           {loading ? (
-            <div className="flex items-center gap-2 text-secondary text-sm">
+            <HStack gap={2} vAlign="center">
               <Spinner />
-            </div>
+              <Text type="supporting" color="secondary">Loading analyst reports</Text>
+            </HStack>
           ) : (
-            <>
-              <DigestVideoSection videos={videos} walletFilter={walletFilter} />
-              <DigestAnalystDataroma analysts={analysts} />
-            </>
+            <DigestVideoSection
+              videos={videos}
+              analysts={analysts}
+              walletFilter={walletFilter}
+            />
           )}
         </PageContainer>
-      </div>
-    </div>
+      </StackItem>
+    </VStack>
   )
 }

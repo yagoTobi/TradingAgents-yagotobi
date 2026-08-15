@@ -56,6 +56,100 @@ _FALLBACK_OUTPUT_PER_1M = 1.60
 _PAGE = 500
 _ROLLING_WINDOW = 10
 
+_STANCE_SCORES = {
+    "bearish": -1,
+    "neutral": 0,
+    "bullish": 1,
+}
+_STANCE_DISPLAY_ORDER = ("bearish", "neutral", "bullish", "mixed", "unknown", "error")
+_THEME_KEYWORDS = {
+    "AI and semiconductors": (
+        "ai",
+        "artificial intelligence",
+        "semiconductor",
+        "semiconductors",
+        "chip",
+        "chips",
+        "nvidia",
+        "nvda",
+        "amd",
+        "tsmc",
+    ),
+    "interest rates and inflation": (
+        "inflation",
+        "interest rate",
+        "interest rates",
+        "federal reserve",
+        "fed",
+        "bond",
+        "bonds",
+        "yield",
+        "yields",
+    ),
+    "earnings and valuation": (
+        "earnings",
+        "valuation",
+        "valuations",
+        "revenue",
+        "margin",
+        "margins",
+        "cash flow",
+        "guidance",
+    ),
+    "energy and commodities": (
+        "oil",
+        "gas",
+        "energy",
+        "commodity",
+        "commodities",
+        "gold",
+        "silver",
+        "copper",
+    ),
+    "consumer and housing": (
+        "consumer",
+        "retail",
+        "housing",
+        "mortgage",
+        "mortgages",
+        "homebuilder",
+        "homebuilders",
+    ),
+    "China and trade policy": (
+        "china",
+        "tariff",
+        "tariffs",
+        "trade war",
+        "export controls",
+    ),
+}
+_THEME_INTERPRETATIONS = {
+    "AI and semiconductors": (
+        "AI demand, chip capacity, capital spending, and semiconductor earnings "
+        "are recurring inputs to the channel's market view."
+    ),
+    "interest rates and inflation": (
+        "Rates, inflation, bond yields, and central-bank policy repeatedly shape "
+        "the channel's assessment of risk and market direction."
+    ),
+    "earnings and valuation": (
+        "Earnings delivery, revenue growth, margins, cash flow, and valuation "
+        "expectations repeatedly anchor the investment discussion."
+    ),
+    "energy and commodities": (
+        "Energy and commodity cycles repeatedly appear as drivers of inflation, "
+        "company fundamentals, or broader market opportunities."
+    ),
+    "consumer and housing": (
+        "Consumer demand, housing activity, affordability, and financing conditions "
+        "recur as signals for economic strength or weakness."
+    ),
+    "China and trade policy": (
+        "China exposure, tariffs, trade friction, and export policy repeatedly "
+        "feature in the channel's assessment of market and company risk."
+    ),
+}
+
 # Error-envelope discriminator (``bullets_json.error_type``). Credential/auth
 # failures are separated from every other terminal error so the digest UI can
 # distinguish "Bedrock credentials unavailable or expired" from "Summary
@@ -661,36 +755,145 @@ def _empty_stats() -> SummaryRunStats:
     }
 
 
-def _video_entry_date(published_at: str | None) -> str:
-    if not published_at:
-        return "undated"
-    try:
-        return dt.datetime.fromisoformat(published_at).strftime("%Y-%m-%d")
-    except ValueError:
-        return published_at[:10]
+def _stance_mix(rows: list[Mapping[str, str | None]]) -> str:
+    tally = Counter((row["overall_stance"] or "unknown").lower() for row in rows)
+    ordered = [
+        f"{tally[stance]} {stance}"
+        for stance in _STANCE_DISPLAY_ORDER
+        if tally[stance]
+    ]
+    ordered.extend(
+        f"{count} {stance}"
+        for stance, count in sorted(tally.items())
+        if stance not in _STANCE_DISPLAY_ORDER
+    )
+    return " · ".join(ordered)
 
 
-def _render_video_entry(row: Mapping[str, str | None]) -> str:
-    date = _video_entry_date(row["published_at"])
-    title = row["title"] or row["video_id"]
-    stance = row["overall_stance"] or "unknown"
-    header = f"- **{date}** — {title} _({stance})_"
-    if stance == "error":
-        return f"{header}\n  - _summary unavailable_"
-    bullets = [line.strip() for line in (row["summary"] or "").splitlines() if line.strip()]
-    if not bullets:
-        return header
-    return header + "\n" + "\n".join(f"  - {bullet}" for bullet in bullets)
+def _average_stance(rows: list[Mapping[str, str | None]]) -> float | None:
+    scores = [
+        _STANCE_SCORES[stance]
+        for row in rows
+        if (stance := (row["overall_stance"] or "").lower()) in _STANCE_SCORES
+    ]
+    if not scores:
+        return None
+    return sum(scores) / len(scores)
+
+
+def _global_posture(rows: list[Mapping[str, str | None]]) -> str:
+    average = _average_stance(rows)
+    if average is None:
+        return "There is not enough completed stance data to establish a global view yet."
+    if average >= 0.6:
+        posture = "strongly bullish"
+    elif average >= 0.2:
+        posture = "broadly bullish"
+    elif average <= -0.6:
+        posture = "strongly bearish"
+    elif average <= -0.2:
+        posture = "broadly bearish"
+    else:
+        posture = "mixed to neutral"
+    return (
+        f"The channel is maintaining a {posture} macro view across the "
+        f"last {len(rows)} videos."
+    )
+
+
+def _trend_direction(rows: list[Mapping[str, str | None]]) -> str:
+    comparable = [
+        row
+        for row in rows
+        if (row["overall_stance"] or "").lower() in _STANCE_SCORES
+    ]
+    if len(comparable) < 3:
+        return "More completed summaries are needed before a direction can be established."
+
+    comparison_size = min(3, len(comparable) // 2)
+    newest = _average_stance(comparable[:comparison_size])
+    oldest = _average_stance(comparable[-comparison_size:])
+    if newest is None or oldest is None:
+        return "More completed summaries are needed before a direction can be established."
+
+    change = newest - oldest
+    if change >= 0.5:
+        return "The newer videos have shifted more bullish than the older videos in this window."
+    if change <= -0.5:
+        return "The newer videos have shifted more bearish than the older videos in this window."
+    return "The overall tone is broadly steady between the newer and older videos in this window."
+
+
+def _stance_pattern(rows: list[Mapping[str, str | None]]) -> str:
+    stances = [
+        (row["overall_stance"] or "").lower()
+        for row in rows
+        if (row["overall_stance"] or "").lower() in _STANCE_SCORES
+    ]
+    if not stances:
+        return "No completed stance data is available yet."
+    if len(set(stances)) == 1:
+        return f"All {len(stances)} completed reports are {stances[0]}, so the tone is consistent."
+    if len(stances) >= 3 and len(set(stances[:3])) == 1:
+        return f"The 3 newest reports are consistently {stances[0]}, despite variation earlier."
+
+    tally = Counter(stances)
+    stance, count = tally.most_common(1)[0]
+    if count > len(stances) / 2:
+        return f"{stance.capitalize()} is the recurring stance ({count} of {len(stances)}), but the sequence is not uniform."
+    return "Stance varies across the window, with no single view appearing in a majority of reports."
+
+
+def _contains_term(text: str, term: str) -> bool:
+    return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", text) is not None
+
+
+def _dominant_theme_bullets(rows: list[Mapping[str, str | None]]) -> list[str]:
+    theme_counts: Counter[str] = Counter()
+
+    for row in rows:
+        row_data = dict(row)
+        text = f"{row_data.get('title') or ''}\n{row_data.get('summary') or ''}".lower()
+        matched_themes = {
+            theme
+            for theme, keywords in _THEME_KEYWORDS.items()
+            if any(_contains_term(text, keyword) for keyword in keywords)
+        }
+        theme_counts.update(matched_themes)
+
+    denominator = len(rows)
+    themes = [
+        (
+            f"- **{theme[:1].upper() + theme[1:]} ({count} of {denominator}):** "
+            f"{_THEME_INTERPRETATIONS[theme]}"
+        )
+        for theme, count in sorted(
+            theme_counts.items(),
+            key=lambda item: (-item[1], item[0]),
+        )
+        if count >= 2
+    ][:3]
+    if themes:
+        return themes
+    return [
+        "- No broad theme appears in at least two videos yet, so the channel's "
+        "macro focus is still too dispersed to summarize confidently."
+    ]
 
 
 def _render_rolling_commentary(rows: list[Mapping[str, str | None]]) -> str:
     if not rows:
         return "_No summarized videos yet._"
-    tally = Counter(row["overall_stance"] or "unknown" for row in rows)
-    tally_line = " · ".join(f"{count} {stance}" for stance, count in tally.most_common())
-    header = f"**Stance mix (last {len(rows)} videos):** {tally_line}"
-    entries = "\n".join(_render_video_entry(row) for row in rows)
-    return f"{header}\n\n{entries}"
+    theme_bullets = "\n".join(_dominant_theme_bullets(rows))
+    return "\n\n".join([
+        f"**Global view**\n\n{_global_posture(rows)}",
+        f"**Trend**\n\n{_trend_direction(rows)}",
+        f"**Dominant themes**\n\n{theme_bullets}",
+        f"**Stance mix**\n\n{_stance_mix(rows)}",
+        f"**Consistency**\n\n{_stance_pattern(rows)}",
+        "",
+        "_This is a channel-level synthesis of up to 10 videos, not an individual video summary or investment recommendation._",
+    ])
 
 
 def _all_report_channel_ids(conn) -> set[str]:
@@ -726,7 +929,18 @@ def _update_analyst_views(
     for channel_id in channel_ids:
         rows = conn.execute(
             """
-            SELECT v.video_id, v.title, v.published_at, r.summary, r.overall_stance
+            SELECT
+                v.video_id,
+                v.title,
+                v.published_at,
+                r.summary,
+                r.overall_stance,
+                (
+                    SELECT group_concat(rt.ticker, ',')
+                    FROM report_tickers rt
+                    WHERE rt.video_id = v.video_id
+                      AND COALESCE(rt.ticker_unverified, 0) = 0
+                ) AS tickers
             FROM videos v
             JOIN video_reports r ON r.video_id = v.video_id
             WHERE v.channel_id = ?
@@ -739,7 +953,7 @@ def _update_analyst_views(
             conn,
             channel_id=channel_id,
             rolling_summary=_render_rolling_commentary(rows),
-            window_n=_ROLLING_WINDOW,
+            window_n=len(rows),
             updated_at=now().isoformat(),
         )
 

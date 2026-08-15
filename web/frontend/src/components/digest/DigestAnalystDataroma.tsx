@@ -1,5 +1,8 @@
-import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Section } from '@astryxdesign/core/Section'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Text } from '@astryxdesign/core/Text'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 import type { AnalystItem } from './digestTypes'
 
@@ -14,43 +17,47 @@ function relativeTime(iso: string): string {
 }
 
 interface Props {
-  analysts: AnalystItem[]
+  analyst?: AnalystItem
+  channelName: string
 }
 
-export function DigestAnalystDataroma({ analysts }: Props) {
+export function DigestAnalystDataroma({ analyst, channelName }: Props) {
   return (
-    <>
-      {/* Analyst rolling views */}
-      <section aria-label="Analyst rolling views">
-        <p className="text-xs text-secondary uppercase tracking-wider mb-3" aria-hidden="true">
-          Analyst rolling views
-        </p>
-        {analysts.length === 0 ? (
-          <EmptyState title="No analyst summaries yet." />
+    <Section
+      variant="muted"
+      padding={4}
+      data-testid="analyst-card"
+      aria-label={`${channelName} trend analysis`}
+    >
+      <VStack gap={3}>
+        <HStack hAlign="between" vAlign="start" gap={4} wrap="wrap">
+          <VStack gap={0.5}>
+            <Text type="label" size="xsm" weight="semibold" color="secondary">
+              Channel trend
+            </Text>
+            <Heading level={4} data-testid="analyst-name">
+              {channelName}
+            </Heading>
+          </VStack>
+          {analyst && (
+            <Text type="supporting" color="secondary">
+              Latest {analyst.window_n ?? 0} available videos
+              {analyst.updated_at ? ` · updated ${relativeTime(analyst.updated_at)}` : ''}
+            </Text>
+          )}
+        </HStack>
+
+        {analyst?.rolling_summary ? (
+          <VStack gap={2} data-testid="rolling-summary">
+            <MarkdownRenderer content={analyst.rolling_summary} />
+          </VStack>
         ) : (
-          <div className="space-y-3">
-            {analysts.map((a, i) => (
-              <Card key={i} padding={4} data-testid="analyst-card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-primary" data-testid="analyst-name">
-                    {a.channel_name ?? a.channel_id}
-                    {a.channel_name && (
-                      <span className="text-xs text-secondary"> · {a.channel_id}</span>
-                    )}
-                  </span>
-                  <span className="text-xs text-secondary">
-                    {a.window_n ?? 0} videos
-                    {a.updated_at ? ` · ${relativeTime(a.updated_at)}` : ''}
-                  </span>
-                </div>
-                <div className="text-xs text-primary" data-testid="rolling-summary">
-                  <MarkdownRenderer content={a.rolling_summary ?? ''} />
-                </div>
-              </Card>
-            ))}
-          </div>
+          <EmptyState
+            title="Trend analysis is not available for this channel yet."
+            description="Refresh the digest after more video summaries have been collected."
+          />
         )}
-      </section>
-    </>
+      </VStack>
+    </Section>
   )
 }

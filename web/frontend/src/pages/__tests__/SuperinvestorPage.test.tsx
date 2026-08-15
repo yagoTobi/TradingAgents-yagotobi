@@ -1,14 +1,14 @@
 /// <reference types="@testing-library/jest-dom" />
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import SuperinvestorPage from '../SuperinvestorPage'
 
-beforeEach(() => {
+function installMatchMedia(narrow = false) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
+      matches: narrow && query === '(max-width: 1100px)',
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -18,6 +18,10 @@ beforeEach(() => {
       dispatchEvent: vi.fn(),
     })),
   })
+}
+
+beforeEach(() => {
+  installMatchMedia()
 })
 
 afterEach(() => {
@@ -146,13 +150,44 @@ function mockFetch() {
 }
 
 describe('SuperinvestorPage', () => {
-  it('shows ranked opportunities and one filing lag banner', async () => {
+  it('explains ranked filing signals in retail-investor language', async () => {
     vi.stubGlobal('fetch', mockFetch())
     render(<SuperinvestorPage />, { wrapper: Wrapper })
 
     expect(await screen.findByText('DPZ')).toBeInTheDocument()
     expect(screen.getByText('Dominos Pizza Inc.')).toBeInTheDocument()
     expect(screen.getAllByText('Quarterly filing context')).toHaveLength(1)
+    expect(screen.getByTestId('superinvestor-opportunity-table')).toBeInTheDocument()
+    expect(screen.getByText('Quick signal guide')).toBeInTheDocument()
+    expect(screen.getByText('Bought / added')).toBeInTheDocument()
+    expect(screen.getByText('Filing recency')).toBeInTheDocument()
+    expect(screen.getAllByText('Manager agreement').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('SEC confirmed').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('New idea').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Q2 2026').length).toBeGreaterThan(0)
+    expect(screen.getByText('2 managers agree')).toBeInTheDocument()
+    expect(screen.getByText('1 of 2 SEC confirmed')).toBeInTheDocument()
+    expect(screen.queryByText('2 new-buy signals · 2 managers agree')).not.toBeInTheDocument()
+
+    const content = screen.getByTestId('superinvestor-content')
+    expect(content.closest('[style*="max-width: 1100px"]')).toBeNull()
+  })
+
+  it('uses readable divided opportunity rows on narrower screens', async () => {
+    installMatchMedia(true)
+    vi.stubGlobal('fetch', mockFetch())
+    render(<SuperinvestorPage />, { wrapper: Wrapper })
+
+    const list = await screen.findByTestId('superinvestor-opportunity-list')
+    expect(screen.queryByTestId('superinvestor-opportunity-table')).not.toBeInTheDocument()
+
+    const dpz = within(list).getByTestId('superinvestor-opportunity-DPZ')
+    expect(within(dpz).getByText('Dominos Pizza Inc.')).toBeInTheDocument()
+    expect(within(dpz).getByText('84 / 100')).toBeInTheDocument()
+    expect(within(dpz).getByText('2 new positions')).toBeInTheDocument()
+    expect(within(dpz).getByText('2 managers agree')).toBeInTheDocument()
+    expect(within(dpz).getByText('New idea')).toBeInTheDocument()
+    expect(within(dpz).getByText('1 of 2 SEC confirmed')).toBeInTheDocument()
   })
 
   it('switches to portfolio overlap without hiding external opportunities from the product', async () => {
@@ -164,6 +199,20 @@ describe('SuperinvestorPage', () => {
 
     expect(await screen.findByText('Apple Inc.')).toBeInTheDocument()
     expect(screen.queryByText('Dominos Pizza Inc.')).not.toBeInTheDocument()
+  })
+
+  it('makes manager tracking and source coverage understandable', async () => {
+    vi.stubGlobal('fetch', mockFetch())
+    render(<SuperinvestorPage />, { wrapper: Wrapper })
+    await screen.findByText('DPZ')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Managers' }))
+
+    expect(await screen.findByText('Tracked manager sources')).toBeInTheDocument()
+    expect(screen.getByText('Included')).toBeInTheDocument()
+    expect(screen.getByText('Dataroma + SEC 13F')).toBeInTheDocument()
+    expect(screen.getByText('Official filing checks available')).toBeInTheDocument()
+    expect(screen.getByText('Signal tie-breaker')).toBeInTheDocument()
   })
 
   it('refreshes the independent Superinvestor pipeline', async () => {
