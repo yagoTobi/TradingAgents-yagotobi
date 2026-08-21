@@ -102,3 +102,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E tests (Playwright)
         run: npx playwright test
+      - name: Upload Playwright artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: web/frontend/test-results/
+          if-no-files-found: ignore

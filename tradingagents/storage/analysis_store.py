@@ -577,19 +577,3 @@ def runs_needing_outcomes(
             continue
         eligible.append(dict(r))
     return eligible
-
-
-# ---------- thin wrapper class for callers that prefer OO ----------
-
-
-class AnalysisStore:
-    """Optional stateful wrapper around an open connection."""
-
-    def __init__(self, path: Path | None = None) -> None:
-        self._path = path or _default_db_path()
-
-    @contextmanager
-    def conn(self) -> Iterator[sqlite3.Connection]:
-        """Yield an open connection to the analyses database as a context manager."""
-        with open_db(self._path) as c:
-            yield c

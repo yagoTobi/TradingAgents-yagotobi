@@ -86,13 +86,11 @@ function mockRoutes(page: import('@playwright/test').Page, marketReport: string)
   ])
 }
 
-const EVIDENCE = '../../.omo/evidence/task-26-astryx-web-rebuild'
-
 // ---------------------------------------------------------------------------
 // QA HAPPY — mocked report, three outline clicks, table + hljs present
 // ---------------------------------------------------------------------------
 test.describe('ReportViewerPage QA HAPPY', () => {
-  test('light mode — three outline clicks, GFM table and hljs code present', async ({ page, context }) => {
+  test('light mode — three outline clicks, GFM table and hljs code present', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await mockRoutes(page, GFM_CONTENT)
     await page.goto(REPORT_URL)
@@ -119,10 +117,10 @@ test.describe('ReportViewerPage QA HAPPY', () => {
     await page.getByTestId('report-outline').getByText('Portfolio Manager').click()
     await expect(page.getByTestId('report-content')).toContainText('Portfolio Manager')
 
-    await page.screenshot({ path: `${EVIDENCE}/qa-happy-light.png` })
+    await page.screenshot({ path: testInfo.outputPath('qa-happy-light.png') })
   })
 
-  test('dark mode — outline activates sections and report renders', async ({ page, context }) => {
+  test('dark mode — outline activates sections and report renders', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await mockRoutes(page, GFM_CONTENT)
     await page.goto(REPORT_URL)
@@ -133,7 +131,7 @@ test.describe('ReportViewerPage QA HAPPY', () => {
     await page.getByTestId('report-outline').getByText('Market Analyst').click()
     await expect(page.locator('table').first()).toBeVisible()
 
-    await page.screenshot({ path: `${EVIDENCE}/qa-happy-dark.png` })
+    await page.screenshot({ path: testInfo.outputPath('qa-happy-dark.png') })
   })
 })
 
@@ -141,7 +139,7 @@ test.describe('ReportViewerPage QA HAPPY', () => {
 // QA FAILURE — malformed table: page renders rest of content, does not blank
 // ---------------------------------------------------------------------------
 test.describe('ReportViewerPage QA FAILURE (malformed table resilience)', () => {
-  test('renders remaining report content when markdown contains a malformed table', async ({ page, context }) => {
+  test('renders remaining report content when markdown contains a malformed table', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await mockRoutes(page, MALFORMED_CONTENT)
     await page.goto(REPORT_URL)
@@ -160,6 +158,6 @@ test.describe('ReportViewerPage QA FAILURE (malformed table resilience)', () => 
     await expect(page.getByRole('heading', { name: TICKER })).toBeVisible()
     await expect(page.getByTestId('report-outline')).toBeVisible()
 
-    await page.screenshot({ path: `${EVIDENCE}/qa-failure-malformed.png` })
+    await page.screenshot({ path: testInfo.outputPath('qa-failure-malformed.png') })
   })
 })

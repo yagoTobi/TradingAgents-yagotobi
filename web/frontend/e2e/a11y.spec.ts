@@ -1,12 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import * as fs from 'node:fs'
-import * as path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const _dir = path.dirname(fileURLToPath(import.meta.url))
-const EVIDENCE_DIR = path.resolve(_dir, '../../../.omo/evidence/task-31-astryx-web-rebuild')
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -252,9 +246,9 @@ async function seedDigest(page: Page) {
 // ---------------------------------------------------------------------------
 type AxeResults = Awaited<ReturnType<InstanceType<typeof AxeBuilder>['analyze']>>
 
-function saveAxeReport(filename: string, results: AxeResults) {
+function saveAxeReport(testInfo: TestInfo, filename: string, results: AxeResults) {
   fs.writeFileSync(
-    path.join(EVIDENCE_DIR, filename),
+    testInfo.outputPath(filename),
     JSON.stringify(results, null, 2),
   )
 }
@@ -292,11 +286,11 @@ test.describe('axe — portfolio (/)', () => {
     await expect(page.getByText('Apple Inc.')).toBeVisible({ timeout: 10_000 })
   }
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
+  test('light mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await loadPortfolio(page)
     const results = await runAxe(page)
-    saveAxeReport('portfolio-light.json', results)
+    saveAxeReport(testInfo, 'portfolio-light.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -304,11 +298,11 @@ test.describe('axe — portfolio (/)', () => {
     ).toHaveLength(0)
   })
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
+  test('dark mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await loadPortfolio(page)
     const results = await runAxe(page)
-    saveAxeReport('portfolio-dark.json', results)
+    saveAxeReport(testInfo, 'portfolio-dark.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -327,11 +321,11 @@ test.describe('axe — setup (/tradingagents)', () => {
     await expect(page.getByRole('button', { name: /Next|Run Analysis/i })).toBeVisible({ timeout: 10_000 })
   }
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
+  test('light mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await loadSetup(page)
     const results = await runAxe(page)
-    saveAxeReport('setup-light.json', results)
+    saveAxeReport(testInfo, 'setup-light.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -339,11 +333,11 @@ test.describe('axe — setup (/tradingagents)', () => {
     ).toHaveLength(0)
   })
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
+  test('dark mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await loadSetup(page)
     const results = await runAxe(page)
-    saveAxeReport('setup-dark.json', results)
+    saveAxeReport(testInfo, 'setup-dark.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -364,11 +358,11 @@ test.describe('axe — dashboard (/tradingagents/dashboard/:jobId)', () => {
     await expect(page.getByText('BUY')).toBeVisible({ timeout: 10_000 })
   }
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
+  test('light mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await loadDashboard(page)
     const results = await runAxe(page)
-    saveAxeReport('dashboard-light.json', results)
+    saveAxeReport(testInfo, 'dashboard-light.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -376,11 +370,11 @@ test.describe('axe — dashboard (/tradingagents/dashboard/:jobId)', () => {
     ).toHaveLength(0)
   })
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
+  test('dark mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await loadDashboard(page)
     const results = await runAxe(page)
-    saveAxeReport('dashboard-dark.json', results)
+    saveAxeReport(testInfo, 'dashboard-dark.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -416,11 +410,11 @@ test.describe('axe — report-viewer (/tradingagents/report/:ticker/:tradeDate)'
     )
   }
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
+  test('light mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await loadReport(page)
     const results = await runAxe(page)
-    saveAxeReport('report-viewer-light.json', results)
+    saveAxeReport(testInfo, 'report-viewer-light.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -428,11 +422,11 @@ test.describe('axe — report-viewer (/tradingagents/report/:ticker/:tradeDate)'
     ).toHaveLength(0)
   })
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
+  test('dark mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await loadReport(page)
     const results = await runAxe(page)
-    saveAxeReport('report-viewer-dark.json', results)
+    saveAxeReport(testInfo, 'report-viewer-dark.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -453,11 +447,11 @@ test.describe('axe — digest (/digest)', () => {
     await expect(page.getByTestId('video-card').first()).toBeVisible({ timeout: 10_000 })
   }
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
+  test('light mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await loadDigest(page)
     const results = await runAxe(page)
-    saveAxeReport('digest-light.json', results)
+    saveAxeReport(testInfo, 'digest-light.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,
@@ -465,11 +459,11 @@ test.describe('axe — digest (/digest)', () => {
     ).toHaveLength(0)
   })
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
+  test('dark mode: zero serious/critical violations', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await loadDigest(page)
     const results = await runAxe(page)
-    saveAxeReport('digest-dark.json', results)
+    saveAxeReport(testInfo, 'digest-dark.json', results)
     const serious = seriousOrCritical(results)
     expect(
       serious,

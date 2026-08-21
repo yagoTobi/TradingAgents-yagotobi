@@ -10,8 +10,7 @@ payload surfaces cash honestly:
   - no cash flows -> cash is None and nav_eur is unchanged
 
 The USD-degraded numbers ({EUR: 3169398.42, USD: 397022.77}, base 3239111.54,
-degraded USD) are the real local-ledger result recorded in
-.omo/evidence/task-17-cockpit-ux-repair.txt.
+degraded USD) are a fixed regression fixture for the cash-degradation path.
 """
 
 from __future__ import annotations

@@ -42,8 +42,8 @@ BASE_SUMMARY_CURRENCY = "BASE_SUMMARY"
 # Which flow_type values move the account's cash balance. IBKR CashTransactions
 # carry SIGNED amounts (debits negative, credits positive), so the aggregation
 # sums the signed amount directly — no sign flipping. The real ledger contains
-# only DEPOSIT / DIVIDEND / FEE / INTEREST_RECEIVED / WITHHOLDING_TAX today (see
-# .omo/evidence/task-17-cockpit-ux-repair.txt), but flow_type is TEXT NOT NULL
+# only DEPOSIT / DIVIDEND / FEE / INTEREST_RECEIVED / WITHHOLDING_TAX in the
+# historical fixture, but flow_type is TEXT NOT NULL
 # with no CHECK, so we map the full CashFlowType enum space, not just what exists.
 INCLUDED_CASH_FLOW_TYPES: frozenset[str] = frozenset({
     CashFlowType.DEPOSIT.value,            # external cash in (+)

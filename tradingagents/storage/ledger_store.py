@@ -1055,16 +1055,3 @@ def delete_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> bool:
     """Hard-delete a watchlist row. Returns True iff a row was removed."""
     cur = conn.execute("DELETE FROM watchlist WHERE watchlist_id = ?", (watchlist_id,))
     return cur.rowcount == 1
-
-
-class LedgerStore:
-    """Optional stateful wrapper for callers that prefer OO style."""
-
-    def __init__(self, path: Path | None = None) -> None:
-        self._path = path or _default_db_path()
-
-    @contextmanager
-    def conn(self) -> Iterator[sqlite3.Connection]:
-        """Yield an open connection to the ledger database as a context manager."""
-        with open_db(self._path) as c:
-            yield c
