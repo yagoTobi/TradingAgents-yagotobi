@@ -102,16 +102,94 @@ const STOCK_DETAIL_RESPONSE = {
   exchange: 'Euronext Amsterdam',
   country: 'Netherlands',
   sector: 'Financials',
+  lynchType: 'Hedge',
   ratingCurrent: 'AMAZING BUY',
+  keyStats: {
+    pe: 8.7,
+    marketCap: '€1.12B',
+    fcfYieldPct: 11.4,
+  },
   story: {
     what: 'Market maker that quotes prices for ETFs',
     why: 'Long volatility hedge',
     catch: 'Bleeds in calm markets',
   },
   risks: [{ title: 'Low volatility', plain: 'Spreads tighten in calm markets' }],
-  ratingHistory: [{ date: '2026-07-01', rating: 'AMAZING BUY', source: 'overview.pdf' }],
+  ratingHistory: [
+    { date: '2026-07-01', rating: 'AMAZING BUY', source: 'overview.pdf' },
+    { date: '2026-08-18', rating: 'AMAZING BUY — results update', source: 'results.pdf' },
+  ],
   verdictQuote: 'Downside limited, upside is there.',
-  writeup: null,
+  writeup: {
+    body: `## The Business
+
+Flow provides liquidity across global markets.
+
+## The Thesis
+
+Volatility creates unusually attractive trading conditions.
+
+## The Numbers
+
+The source note values the company using scenarios.
+
+## Risks
+
+Extended calm markets can suppress earnings.
+
+## Sven's Verdict
+
+> Downside limited, upside is there.`,
+  },
+}
+
+const SPARSE_STOCK_DETAIL_RESPONSE = {
+  ticker: '0941.HK',
+  name: 'China Mobile Limited',
+  exchange: 'Hong Kong',
+  country: 'China',
+  sector: 'Telecom',
+  lynchType: 'Div growth',
+  ratingCurrent: 'Stable dividend buy',
+  keyStats: {
+    pe: 11.2,
+    divYieldPct: 7.86,
+    marketCap: 'HKD 1.68T',
+  },
+  story: {
+    what: 'A scaled telecom network with recurring subscriber revenue.',
+    why: 'A high dividend yield plus measured earnings growth.',
+    catch: 'Sanctions and state influence can constrain the investment case.',
+  },
+  risks: [
+    {
+      title: 'Policy and sanctions',
+      plain: 'External restrictions can reduce the available investor base.',
+    },
+  ],
+  ratingHistory: [],
+  verdictQuote: 'A stable dividend holding, sized with the geopolitical risk in mind.',
+  writeup: {
+    body: `## The Business
+
+China Mobile operates the largest mobile network in China.
+
+## The Thesis
+
+The case rests on durable cash generation and dividends.
+
+## The Numbers
+
+This note uses earnings and yield rather than a formal intrinsic-value estimate.
+
+## Risks
+
+The geopolitical discount may persist.
+
+## Sven's Verdict
+
+Treat it as a diversified dividend position.`,
+  },
 }
 
 // Two snapshots so the value-over-time line chart renders (needs ≥ 2 points).
@@ -584,6 +662,72 @@ describe('SvenCarlinPage', () => {
       expect(screen.getByText(/Market maker that quotes prices for ETFs/)).toBeInTheDocument()
       expect(screen.getByTestId('stock-valuation-snapshot')).toBeInTheDocument()
       expect(screen.getByText('29.84')).toBeInTheDocument()
+    })
+
+    it('standardises a stock page into a decision brief, research trail, and readable article', async () => {
+      renderSvenPage(
+        makeDefaultFetch(),
+        '/sven-carlin/research/FLOW',
+      )
+
+      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
+
+      expect(screen.getByTestId('stock-hero')).toBeInTheDocument()
+      expect(screen.getByTestId('stock-metric-strip')).toHaveTextContent('FCF yield')
+      expect(screen.getByTestId('stock-decision-brief')).toHaveTextContent('The business')
+      expect(screen.getByTestId('stock-decision-brief')).toHaveTextContent('Why it may work')
+      expect(screen.getByTestId('stock-decision-brief')).toHaveTextContent('What can go wrong')
+      expect(screen.getByTestId('stock-risk-register')).toHaveTextContent('Low volatility')
+
+      const history = screen.getByTestId('stock-rating-history')
+      expect(history.firstElementChild).toHaveTextContent('2026-08-18')
+
+      expect(screen.getByTestId('stock-research-note')).toBeInTheDocument()
+      expect(screen.getByTestId('stock-research-article')).toHaveClass('max-w-3xl')
+
+      const outline = screen.getByTestId('stock-research-outline')
+      const outlineLinks = Array.from(outline.querySelectorAll('a'))
+      expect(outlineLinks).toHaveLength(5)
+      expect(outlineLinks.map((link) => link.getAttribute('href'))).toEqual([
+        '#the-business',
+        '#the-thesis',
+        '#the-numbers',
+        '#risks',
+        '#svens-verdict',
+      ])
+    })
+
+    it('keeps the standard stock layout useful without a formal valuation', async () => {
+      const sparseFetch = vi.fn().mockImplementation((url: string) => {
+        const u = String(url)
+        if (u.includes('/api/sven-carlin/stocks/0941.HK')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => SPARSE_STOCK_DETAIL_RESPONSE,
+          })
+        }
+        return makeDefaultFetch()(url)
+      })
+
+      renderSvenPage(
+        sparseFetch,
+        '/sven-carlin/research/0941.HK',
+      )
+
+      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
+
+      const metrics = screen.getByTestId('stock-metric-strip')
+      expect(metrics).toHaveTextContent('Market cap')
+      expect(metrics).toHaveTextContent('P/E')
+      expect(metrics).toHaveTextContent('Dividend yield')
+      expect(metrics).not.toHaveTextContent('Intrinsic value')
+      expect(metrics).not.toHaveTextContent('Intrinsic / price')
+      expect(screen.getByTestId('stock-decision-brief')).toBeInTheDocument()
+      expect(screen.getByTestId('stock-risk-register')).toBeInTheDocument()
+      expect(screen.getByTestId('stock-research-article')).toHaveTextContent(
+        'This note uses earnings and yield rather than a formal intrinsic-value estimate.',
+      )
     })
 
     it('returns from a stock story to the same Research index', async () => {

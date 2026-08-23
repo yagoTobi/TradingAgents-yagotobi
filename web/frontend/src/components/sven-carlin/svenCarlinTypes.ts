@@ -48,11 +48,20 @@ export interface RatingEntry {
   rating: string
 }
 
+export interface StockKeyStats {
+  pe?: number | null
+  divYieldPct?: number | null
+  marketCap?: string | null
+  fcfYieldPct?: number | null
+}
+
 export interface Writeup {
   body: string
+  frontmatter?: Record<string, unknown>
 }
 
 export interface StockDetail extends StockSummary {
+  keyStats?: StockKeyStats | null
   ratingHistory?: RatingEntry[]
   verdictQuote?: string | null
   writeup?: Writeup | null
