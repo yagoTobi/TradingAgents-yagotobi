@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "0% money made",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "SOLD — 0% position, money made",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [9, 10]
     }
   ],
   "priceAtAnalysis": {
@@ -64,12 +70,24 @@
     }
   ],
   "verdictQuote": "All in all, CK is a well-managed value investment holding company that has been around for a while and will likely continue to do so.",
-  "portfolioMembership": [],
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 0,
+      "status": "sold"
+    }
+  ],
   "sources": [
     {
       "file": "3-analyses/CK Hutchison Analysis.pdf",
       "date": "2026-03-22",
       "kind": "analysis"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [9, 10]
     }
   ]
 }

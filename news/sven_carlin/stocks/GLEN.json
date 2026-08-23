@@ -11,7 +11,7 @@
     "why": "Copper demand is rising (AI, electrification) while supply is tight. Glencore is a low-cost producer planning to roughly double copper output, throwing off large cash flows funding dividends and buybacks.",
     "catch": "It is a cyclical, 'ugly' business — profits swing with commodity prices. Sven thinks the stock is fairly priced to expensive today; he prefers buying commodity players near cycle lows."
   },
-  "ratingCurrent": "Fairly priced",
+  "ratingCurrent": "Watchlist buy",
   "ratingHistory": [
     {
       "date": "2026-03",
@@ -27,6 +27,12 @@
       "date": "2026-07-01",
       "rating": "just a watchlist buy for me now",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Watchlist buy — wait for a more attractive point in the commodity cycle",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [15]
     }
   ],
   "priceAtAnalysis": {
@@ -99,12 +105,29 @@
     }
   ],
   "verdictQuote": "For such commodity players, I like to buy them in the low parts of the cycle when the average over the cycle yield is above 15%. We are now at around 7%, which is too expensive for me.",
-  "portfolioMembership": [],
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 0,
+      "status": "sold"
+    },
+    {
+      "portfolio": "diversified",
+      "weightPct": 1,
+      "status": "active"
+    }
+  ],
   "sources": [
     {
       "file": "3-analyses/Glencore Analysis.pdf",
       "date": "2026-03",
       "kind": "analysis"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [15]
     }
   ]
 }

@@ -89,18 +89,23 @@ async def get_sven_carlin_coverage() -> dict:
 
 @router.get("/sven-carlin/philosophy")
 async def get_sven_carlin_philosophy() -> dict:
-    """Sven's investing framework: philosophy prose, risk/reward quadrant, FTSE-AIM notes."""
+    """Sven's investing framework: philosophy prose and risk/reward quadrant."""
     return {
         "philosophy": _load_json("meta/philosophy.json"),
         "quadrant": _load_json("meta/quadrant.json"),
-        "ftse_aim": _load_json("meta/ftse-aim.json"),
     }
 
 
 @router.get("/sven-carlin/stocks")
 async def list_sven_carlin_stocks() -> dict:
     """Lightweight list for a browsable stock index (no MDX write-up body)."""
-    items = [_load_json(f"stocks/{ticker}.json") for ticker in _stock_tickers()]
+    items = [
+        {
+            **_load_json(f"stocks/{ticker}.json"),
+            "detailKey": ticker,
+        }
+        for ticker in _stock_tickers()
+    ]
     return {"items": items, "total": len(items)}
 
 
@@ -126,17 +131,10 @@ async def list_sven_carlin_portfolios() -> dict:
 
 
 @router.get("/sven-carlin/timeline")
-async def get_sven_carlin_timeline(ticker: str | None = None, limit: int = 200) -> dict:
-    """Dated event log (emails, analyses), optionally filtered to one ticker."""
+async def get_sven_carlin_timeline() -> dict:
+    """Dated event log (emails, analyses), newest first."""
     events = _load_json("timeline/events.json")
     if not isinstance(events, list):
         events = []
-    if ticker:
-        events = [e for e in events if e.get("ticker") == ticker.upper()]
-    return {"items": events[:limit], "total": len(events)}
-
-
-@router.get("/sven-carlin/valuations")
-async def get_sven_carlin_valuations() -> dict:
-    """Extracted valuation spreadsheet data."""
-    return {"data": _load_json("valuations/excel.json")}
+    events.sort(key=lambda event: event.get("date", ""), reverse=True)
+    return {"items": events, "total": len(events)}

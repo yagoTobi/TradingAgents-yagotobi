@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "GOOD BUY on next spin news",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "GOOD BUY on next spin news — value remains while the mid-2027 Ziggo catalyst approaches",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [17, 18, 19]
     }
   ],
   "priceAtAnalysis": {
@@ -68,7 +74,19 @@
     }
   ],
   "verdictQuote": "I feel this is pure value investing. Always possible but hard to lose much, and with a significant upside on eventual cash flows, maybe a few years from now.",
-  "portfolioMembership": [],
+  "portfolioMembership": [
+    {
+      "portfolio": "model",
+      "weightPct": 15.38,
+      "status": "active",
+      "note": "Combined LBTYA and LBTYK weight in the 18 August model snapshot."
+    },
+    {
+      "portfolio": "diversified",
+      "weightPct": 8,
+      "status": "active"
+    }
+  ],
   "sources": [
     {
       "file": "3-analyses/Liberty Global 2026.pdf",
@@ -79,6 +97,79 @@
       "file": "4-updates/Liberty Global Q1 2026 Update.pdf",
       "date": "2026-05-05",
       "kind": "update"
+    },
+    {
+      "file": "Liberty Global Q2 Update.pdf",
+      "date": "2026-07-26",
+      "kind": "update",
+      "pages": [2, 7, 8, 9, 10, 12, 16, 17]
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [17, 18, 19]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-07-26",
+    "summary": "Telco operations remained broadly flat, but asset monetizations reached about $900m, year-end cash guidance increased to $2bn and the Ziggo spin timeline moved forward to mid-2027.",
+    "thesisUpdate": "The business is still highly leveraged and operationally unexciting, but Sven sees the value-unlock thesis intact: approximately $6bn to $9bn of potential value versus a $3.24bn market capitalization.",
+    "risks": [
+      "UK and Benelux operating trends remain flat-to-declining and highly competitive.",
+      "Higher interest rates matter because debt remains substantial at the operating subsidiaries.",
+      "The market may continue to ignore the sum-of-parts value until the spin is formally announced."
+    ],
+    "priceLevels": [
+      {
+        "value": 9.69,
+        "currency": "USD",
+        "context": "LBTYA market price shown in the Q2 update; not a stated order level."
+      },
+      {
+        "value": 6,
+        "currency": "USD bn",
+        "context": "Sven's lower total-value outcome."
+      },
+      {
+        "value": 9,
+        "currency": "USD bn",
+        "context": "Sven's higher total-value outcome."
+      }
+    ],
+    "source": "Liberty Global Q2 Update.pdf",
+    "pages": [2, 7, 8, 9, 10, 12, 16, 17],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 7,
+        "label": "Operating structure and Q2 value-creation progress"
+      },
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 8,
+        "label": "Ziggo spin building blocks and mid-2027 timing"
+      },
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 9,
+        "label": "Management value-unlock bridge"
+      },
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 10,
+        "label": "Ziggo operational progress and value commentary"
+      },
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 12,
+        "label": "UK stake valuation and Liberty Growth disposals"
+      },
+      {
+        "sourceSha256": "d3c551044a98b74a78e41f5397348612931bd257e22a59fc8b23664c48f82454",
+        "page": 16,
+        "label": "Sven conclusion and price chart"
+      }
+    ]
+  }
 }

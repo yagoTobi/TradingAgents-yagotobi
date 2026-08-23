@@ -1,41 +1,21 @@
-// SvenCarlinPhilosophy — market view, investment rules, quotes, and stock quadrant.
+// SvenCarlinPhilosophy — market view, investment rules, and quotes.
 
-import { useState, useEffect } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Spinner } from '@astryxdesign/core/Spinner'
-import { Table } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
-import { requestJson } from '../../api/client'
-import { QuadrantScatter, quadrantColumns } from './SvenCarlinPhilosophyQuadrant'
-import type { QuadrantRow } from './SvenCarlinPhilosophyQuadrant'
 import type {
   PhilosophyData,
   PhilosophyQuote,
   PhilosophyRule,
 } from './svenCarlinTypes'
+import { useSvenResource } from './useSvenResource'
 
 export function SvenCarlinPhilosophy() {
-  const [data, setData] = useState<PhilosophyData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError(null)
-    requestJson<PhilosophyData>('/api/sven-carlin/philosophy', {
-      signal: controller.signal,
-    })
-      .then(setData)
-      .catch((e: unknown) => {
-        if (e instanceof Error && e.name === 'AbortError') return
-        setError(e instanceof Error ? e.message : 'Failed to load philosophy')
-      })
-      .finally(() => setLoading(false))
-    return () => controller.abort()
-  }, [])
+  const { data, loading, error } = useSvenResource<PhilosophyData>(
+    '/api/sven-carlin/philosophy',
+  )
 
   if (loading) {
     return (
@@ -63,9 +43,6 @@ export function SvenCarlinPhilosophy() {
     : []
   const quotes = Array.isArray(data.philosophy?.quotes)
     ? (data.philosophy.quotes as PhilosophyQuote[])
-    : []
-  const points: QuadrantRow[] = Array.isArray(data.quadrant?.points)
-    ? (data.quadrant.points as QuadrantRow[])
     : []
 
   const portfolioGroups = Array.from(new Set(rules.map((r) => r.portfolio ?? '')))
@@ -123,18 +100,6 @@ export function SvenCarlinPhilosophy() {
         </div>
       )}
 
-      {points.length > 0 && (
-        <div className="space-y-4">
-          <Heading level={4}>Stock Quadrant</Heading>
-          <QuadrantScatter points={points} />
-          <Table
-            data={points}
-            columns={quadrantColumns}
-            idKey="ticker"
-            density="compact"
-          />
-        </div>
-      )}
     </div>
   )
 }

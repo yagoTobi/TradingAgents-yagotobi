@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "not yet",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "NOT YET — wait for Jansen supply and a weaker point in the cycle",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [21]
     }
   ],
   "priceAtAnalysis": {
@@ -74,6 +80,12 @@
       "file": "source/2-overviews (July 2026 overview)",
       "date": "2026-07",
       "kind": "overview"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [21]
     }
   ]
 }

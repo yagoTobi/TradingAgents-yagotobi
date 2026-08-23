@@ -1,35 +1,41 @@
-import { useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Section } from '@astryxdesign/core/Section'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
-import { SvenCarlinCoverage } from '../components/sven-carlin/SvenCarlinCoverage'
+import { SvenCarlinResearch } from '../components/sven-carlin/SvenCarlinCoverage'
 import { SvenCarlinPhilosophy } from '../components/sven-carlin/SvenCarlinPhilosophy'
 import { SvenCarlinPortfolios } from '../components/sven-carlin/SvenCarlinPortfolios'
-import { SvenCarlinStocks } from '../components/sven-carlin/SvenCarlinStocks'
 import { SvenCarlinTimeline } from '../components/sven-carlin/SvenCarlinTimeline'
-import { PageContainer } from '../components/layout/PageContainer'
 
-type TabId = 'coverage' | 'stocks' | 'portfolios' | 'timeline' | 'philosophy'
+type TabId = 'research' | 'portfolios' | 'timeline' | 'philosophy'
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'coverage', label: 'Coverage' },
-  { id: 'stocks', label: 'Stocks' },
+  { id: 'research', label: 'Research' },
   { id: 'portfolios', label: 'Portfolios' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'philosophy', label: 'Philosophy' },
 ]
 
+function activeTabFromPath(pathname: string): TabId {
+  const section = pathname.split('/')[2]
+  return TABS.some((tab) => tab.id === section)
+    ? section as TabId
+    : 'research'
+}
+
 export default function SvenCarlinPage() {
-  const [activeTab, setActiveTab] = useState<TabId>('coverage')
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const activeTab = activeTabFromPath(pathname)
 
   return (
-    <div className="flex flex-col h-full" data-testid="sven-carlin-page">
+    <div className="flex min-h-full flex-col" data-testid="sven-carlin-page">
       <Section dividers={['bottom']} padding={4}>
         <div className="flex flex-col gap-2">
           <Heading level={3}>Sven Carlin Research</Heading>
           <TabList
             value={activeTab}
-            onChange={(v) => setActiveTab(v as TabId)}
+            onChange={(value) => navigate(`/sven-carlin/${value}`)}
             hasDivider={false}
           >
             {TABS.map((tab) => (
@@ -38,14 +44,19 @@ export default function SvenCarlinPage() {
           </TabList>
         </div>
       </Section>
-      <div className="flex-1 overflow-auto px-6 py-4">
-        <PageContainer>
-          {activeTab === 'coverage' && <SvenCarlinCoverage />}
-          {activeTab === 'stocks' && <SvenCarlinStocks />}
-          {activeTab === 'portfolios' && <SvenCarlinPortfolios />}
-          {activeTab === 'timeline' && <SvenCarlinTimeline />}
-          {activeTab === 'philosophy' && <SvenCarlinPhilosophy />}
-        </PageContainer>
+      <div
+        className="w-full flex-1 px-6 py-4"
+        data-testid="sven-carlin-content"
+      >
+        <Routes>
+          <Route path="/sven-carlin/research" element={<SvenCarlinResearch />} />
+          <Route path="/sven-carlin/research/:stockKey" element={<SvenCarlinResearch />} />
+          <Route path="/sven-carlin/portfolios" element={<SvenCarlinPortfolios />} />
+          <Route path="/sven-carlin/portfolios/:portfolioId" element={<SvenCarlinPortfolios />} />
+          <Route path="/sven-carlin/timeline" element={<SvenCarlinTimeline />} />
+          <Route path="/sven-carlin/philosophy" element={<SvenCarlinPhilosophy />} />
+          <Route path="*" element={<Navigate to="/sven-carlin/research" replace />} />
+        </Routes>
       </div>
     </div>
   )

@@ -37,6 +37,12 @@
       "date": "2026-07-01",
       "rating": "Looks like a GOOD BUY",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-20",
+      "rating": "GOOD BUY — stable retail, improving delivery losses, strong logistics and continued shareholder returns",
+      "source": "JD Q2 26.pdf",
+      "pages": [1, 2, 3]
     }
   ],
   "priceAtAnalysis": {
@@ -105,6 +111,35 @@
       "date": "2026-03-13",
       "kind": "analysis",
       "note": "valuationSource: intrinsicValue 21.39 vs model price 26.78 (ratio 0.80, i.e. worth ~20% LESS than price) is taken from the Excel JD sheet, not the PDFs — the JD PDFs give no clean 3-scenario table. Scenario present values, metric, growth and discount rate were not dumped in the notepad ground-truth, so left null here (task 3 owns the full Excel arrays). NB: this conservative Excel intrinsic (likely dividend-based, per Sven 'best analyzed from a dividend long-term perspective', JD.pdf p7) CONFLICTS with Sven's deep-value thesis and institutional DCFs of mid-$40s–low-$50s — the dividend alone justifies ~$21; you pay above that for cash, buybacks and growth optionality."
+    },
+    {
+      "file": "JD Q2 26.pdf",
+      "date": "2026-08-20",
+      "kind": "update",
+      "pages": [1, 2, 3]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-08-20",
+    "summary": "JD's core retail business improved, food-delivery losses narrowed and logistics remained strong.",
+    "thesisUpdate": "Sven retained the long-term good-buy view, supported by approximately $4.6bn of trailing cash flow, a 2.5% first-half share-count reduction, dividends and buybacks.",
+    "risks": [
+      "Food delivery and Chinese retail competition can continue to pressure margins.",
+      "The thesis requires a multi-year and full-cycle perspective rather than a quick rerating."
+    ],
+    "source": "JD Q2 26.pdf",
+    "pages": [1, 2, 3],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "cba164d627cd15145394c53db846fff150b1f47f505eaac6f722b60e6114d4fd",
+        "page": 2,
+        "label": "Q2 company report"
+      },
+      {
+        "sourceSha256": "cba164d627cd15145394c53db846fff150b1f47f505eaac6f722b60e6114d4fd",
+        "page": 3,
+        "label": "Analyst and management commentary"
+      }
+    ]
+  }
 }

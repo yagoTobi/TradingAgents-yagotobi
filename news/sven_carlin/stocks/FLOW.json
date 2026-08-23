@@ -42,6 +42,12 @@
       "date": "2026-07-01",
       "rating": "AMAZING BUY",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "AMAZING BUY — approximately 20% first-half ROE despite lower volatility",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [13]
     }
   ],
   "priceAtAnalysis": {
@@ -112,7 +118,12 @@
   "portfolioMembership": [
     {
       "portfolio": "model",
-      "weightPct": 52,
+      "weightPct": 55.39,
+      "status": "active"
+    },
+    {
+      "portfolio": "diversified",
+      "weightPct": 8,
       "status": "active"
     },
     {
@@ -147,6 +158,68 @@
       "date": "2026-02-13",
       "kind": "analysis",
       "note": "valuationSource: scenario present values (21.12 / 60.63 / 8.04), intrinsic 29.84 and ratio 1.15 at model price €25.96 come from the Excel FLOW sheet (metric EPS, start €2.98). Discount rate shown as the model default 10% (not independently re-verified here — task 3 owns the Excel); the personal-portfolio doc values FLOW at 14%. FY25 EPS printed €3.07 vs the €2.98 model start."
+    },
+    {
+      "file": "FLOW TRADERS Q2.pdf",
+      "date": "2026-07-31",
+      "kind": "update",
+      "pages": [1, 2, 3, 4]
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [13]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-07-31",
+    "summary": "FLOW produced €147.8m of Q2 net trading income and €2.00 of first-half EPS while market activity and volatility declined.",
+    "thesisUpdate": "The global deployment and capital-compounding strategy appears to be working: first-half 2026 exceeded the more volatile first half of 2025, trading capital and shareholder equity continued to rise, and Sven estimates roughly 20% first-half ROE.",
+    "risks": [
+      "Earnings remain market-environment dependent even though the lower-volatility baseline improved.",
+      "A Dutch-market discount and comparison with ASML may keep the valuation compressed."
+    ],
+    "priceLevels": [
+      {
+        "value": 1.2,
+        "currency": "x cash/book",
+        "context": "Approximate valuation multiple shown in the update; not an order level."
+      },
+      {
+        "value": 4,
+        "currency": "EUR EPS",
+        "context": "Sven's annualized no-crisis earnings framing based on €2 first-half EPS."
+      }
+    ],
+    "source": "FLOW TRADERS Q2.pdf",
+    "pages": [1, 2, 3, 4],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "55db08b179b0bce35088c339ebddfbdf21b2ad3ed189be063224e9c686e33c0e",
+        "page": 1,
+        "label": "Q2 operating results and lower-volatility context"
+      },
+      {
+        "sourceSha256": "55db08b179b0bce35088c339ebddfbdf21b2ad3ed189be063224e9c686e33c0e",
+        "page": 2,
+        "label": "Market-activity and tokenization charts"
+      },
+      {
+        "sourceSha256": "55db08b179b0bce35088c339ebddfbdf21b2ad3ed189be063224e9c686e33c0e",
+        "page": 3,
+        "label": "Regional trading income, capital and ROE charts"
+      },
+      {
+        "sourceSha256": "55db08b179b0bce35088c339ebddfbdf21b2ad3ed189be063224e9c686e33c0e",
+        "page": 4,
+        "label": "Price, market cap and cash-book multiple"
+      },
+      {
+        "sourceSha256": "235d4e303ba230210e9d528d92b8056ff28737c351e392499973bb610b9bbcf1",
+        "page": 13,
+        "label": "FLOW capital versus market-cap time series"
+      }
+    ]
+  }
 }

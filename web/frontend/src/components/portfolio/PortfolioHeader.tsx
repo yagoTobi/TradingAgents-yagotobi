@@ -25,14 +25,50 @@ export function PortfolioHeader({
   refreshAvailable, refreshReason, refreshing, refreshError,
   showManage, onShowManageToggle, onRefresh,
 }: PortfolioHeaderProps) {
+  const summaryPortfolio = portfolio && positions.length > 0 ? portfolio : null
+
   return (
     <>
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-        <div className="flex items-center gap-3">
-          <BarChart2 className="w-5 h-5 text-accent" />
-          <h1 className="text-lg font-semibold text-fg">Portfolio</h1>
-          {asOf && <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>}
+      <div
+        data-testid="portfolio-summary-header"
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3 border-b border-border"
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex items-center gap-3">
+            <BarChart2 className="w-5 h-5 text-accent" />
+            <h1 className="text-lg font-semibold text-fg">Portfolio</h1>
+            {asOf && <span className="text-xs text-muted">Last pulled: {relativeTime(asOf)}</span>}
+          </div>
+
+          {summaryPortfolio && (
+            <div
+              data-testid="portfolio-nav-summary"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-l border-border pl-3 text-sm"
+            >
+              <span className="text-fg font-semibold tabular-nums">
+                {summaryPortfolio.nav_degraded ? '\u2265\u00a0' : ''}
+                €{summaryPortfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </span>
+              <span className="text-muted capitalize">{summaryPortfolio.nav_basis}</span>
+              {asOf && <span className="text-muted">as of {asOf}</span>}
+              <span className="text-muted">
+                {positions.length} position{positions.length !== 1 ? 's' : ''}
+              </span>
+              {summaryPortfolio.reconciled && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-positive/10 text-positive border border-positive/30">
+                  Reconciled ✓
+                </span>
+              )}
+            </div>
+          )}
+
+          {summaryPortfolio?.cash && (
+            <div className="border-l border-border pl-3">
+              <PortfolioCashSummary cash={summaryPortfolio.cash} compact />
+            </div>
+          )}
         </div>
+
         <div className="flex items-center gap-2">
           <button onClick={onShowManageToggle}
             className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded border border-border text-fg hover:border-accent hover:text-accent transition-colors">
@@ -47,26 +83,6 @@ export function PortfolioHeader({
           </button>
         </div>
       </div>
-
-      {portfolio && positions.length > 0 && (
-        <div className="flex items-center gap-4 px-6 py-3 border-b border-border text-sm">
-          <span className="text-fg font-semibold">
-            {portfolio.nav_degraded ? '\u2265\u00a0' : ''}€{portfolio.nav_eur?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-          </span>
-          <span className="text-muted capitalize">{portfolio.nav_basis}</span>
-          {asOf && <span className="text-muted">as of {asOf}</span>}
-          <span className="text-muted">{positions.length} position{positions.length !== 1 ? 's' : ''}</span>
-          {portfolio.reconciled && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-positive/10 text-positive border border-positive/30">
-              Reconciled ✓
-            </span>
-          )}
-        </div>
-      )}
-
-      {portfolio && positions.length > 0 && portfolio.cash && (
-        <PortfolioCashSummary cash={portfolio.cash} />
-      )}
 
       <PortfolioFreshness asOf={asOf} />
 

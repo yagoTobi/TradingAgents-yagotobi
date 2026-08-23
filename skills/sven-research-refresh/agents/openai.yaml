@@ -1,0 +1,7 @@
+interface:
+  display_name: "Sven Research Refresh"
+  short_description: "Turn new Sven files into verified site updates"
+  default_prompt: "Use $sven-research-refresh to process every pending private Sven research file and update the website."
+
+policy:
+  allow_implicit_invocation: true

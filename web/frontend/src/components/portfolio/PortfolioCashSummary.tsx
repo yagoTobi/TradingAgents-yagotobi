@@ -16,9 +16,10 @@ function formatAmount(currency: string | null, amount: number): string {
 
 interface Props {
   cash: CashSummary
+  compact?: boolean
 }
 
-export function PortfolioCashSummary({ cash }: Props) {
+export function PortfolioCashSummary({ cash, compact = false }: Props) {
   const degraded = cash.basis === 'degraded'
   const chips = cash.by_currency.filter((c) => c.amount !== 0)
   const totalPrefix = degraded ? '\u2265\u00a0' : ''
@@ -26,7 +27,9 @@ export function PortfolioCashSummary({ cash }: Props) {
   return (
     <div
       data-testid="cash-summary"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3 border-b border-border text-sm"
+      className={compact
+        ? 'flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'
+        : 'flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3 border-b border-border text-sm'}
     >
       <span className="text-xs text-muted uppercase tracking-wider">Cash</span>
 

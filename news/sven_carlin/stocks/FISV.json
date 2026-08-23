@@ -11,7 +11,7 @@
     "why": "It is a sticky, cash-generative near-monopoly that crashed ~70%. A new CEO is fixing self-inflicted damage, and the stock trades at a single-digit P/E with a path to $12 EPS by 2029.",
     "catch": "It is a multi-year rebuild, not a quick fix: margins are compressed, Stripe and Adyen are attacking, and there may be more skeletons after a CEO-exit scandal."
   },
-  "ratingCurrent": "Good buy — buy a 3% position for the diversified portfolio, add again if it falls into the $40s",
+  "ratingCurrent": "Good buy — a patient 2027-2028 revaluation story; size appropriately",
   "ratingHistory": [
     {
       "date": "2026-01-19",
@@ -37,6 +37,12 @@
       "date": "2026-07-01",
       "rating": "Good buy, depends on 2026 to 2028",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Good buy — the numbers are not improving yet, but the 2027-2028 revaluation thesis remains",
+      "source": "q2 2026 FISV.pdf",
+      "pages": [2, 3, 4, 5]
     }
   ],
   "priceAtAnalysis": {
@@ -131,6 +137,45 @@
       "file": "4-updates/Fiserv 2025 Q4 Earnings Update.pdf",
       "date": "2026-03-03",
       "kind": "update"
+    },
+    {
+      "file": "q2 2026 FISV.pdf",
+      "date": "2026-08-18",
+      "kind": "update",
+      "pages": [2, 3, 4, 5]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-08-18",
+    "summary": "Fiserv lowered guidance and the operating numbers are not improving yet, but the disappointment was broadly expected by the market.",
+    "thesisUpdate": "The risk/reward remains attractive if Clover performs, assets under review create value and the business reaches the 2027-2028 revaluation window. Sven emphasizes patience and portfolio sizing.",
+    "risks": [
+      "The turnaround may take until 2027 or 2028 and guidance has already been reduced.",
+      "Debt, execution and further operating disappointments could delay or impair the revaluation."
+    ],
+    "source": "q2 2026 FISV.pdf",
+    "pages": [2, 3, 4, 5],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "78dad2722aed890bf5efe1dc7d136c288f71652855c2bb18c4876063f822a760",
+        "page": 2,
+        "label": "Q2 takeaways"
+      },
+      {
+        "sourceSha256": "78dad2722aed890bf5efe1dc7d136c288f71652855c2bb18c4876063f822a760",
+        "page": 3,
+        "label": "Operating metrics"
+      },
+      {
+        "sourceSha256": "78dad2722aed890bf5efe1dc7d136c288f71652855c2bb18c4876063f822a760",
+        "page": 4,
+        "label": "Guidance"
+      },
+      {
+        "sourceSha256": "78dad2722aed890bf5efe1dc7d136c288f71652855c2bb18c4876063f822a760",
+        "page": 5,
+        "label": "Management commentary"
+      }
+    ]
+  }
 }

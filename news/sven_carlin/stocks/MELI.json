@@ -11,7 +11,7 @@
     "why": "It has compounded revenue ~46% a year for a decade in a huge, under-penetrated market (500M+ people, $5.5tn GDP). Sven sees an Amazon-like ecosystem reinvesting for many more years of growth.",
     "catch": "It is a growth stock: margins are squeezed by heavy investment, the credit book adds risk, and the shares are very volatile (60%+ drops happen). The value depends entirely on future growth."
   },
-  "ratingCurrent": "Buy on growth (watching)",
+  "ratingCurrent": "Good buy on growth",
   "ratingHistory": [
     {
       "date": "2026-06-04",
@@ -22,6 +22,12 @@
       "date": "2026-07-01",
       "rating": "Good buy on growth",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Good buy on growth — positive risk/reward if 30-40% growth continues",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [20]
     }
   ],
   "priceAtAnalysis": {
@@ -104,6 +110,12 @@
       "file": "3-analyses/Mercadolibre Analysis.pdf",
       "date": "2026-06-04",
       "kind": "analysis"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [20]
     }
   ]
 }

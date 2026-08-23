@@ -11,7 +11,7 @@
     "why": "A unique, snow-guaranteed Swiss asset moving upmarket: a new luxury tower (world's highest Rolex shop), fine dining and a rebuilt peak station should lift revenue toward CHF 100-120m and grow the dividend, all in resilient CHF.",
     "catch": "After a 63% run the easy upside is gone — the stock now sits near fair value (~10% expected return). It is a small, capital-heavy resort still mid-construction and exposed to tourism cycles."
   },
-  "ratingCurrent": "Hold (quality, trimmed to 5%)",
+  "ratingCurrent": "Good buy",
   "ratingHistory": [
     {
       "date": "2026-01-26",
@@ -27,6 +27,12 @@
       "date": "2026-07-01",
       "rating": "Good buy",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Good buy — 4% model and 3.6% diversified",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [22]
     }
   ],
   "priceAtAnalysis": {
@@ -102,7 +108,12 @@
   "portfolioMembership": [
     {
       "portfolio": "model",
-      "weightPct": 5,
+      "weightPct": 3.8,
+      "status": "active"
+    },
+    {
+      "portfolio": "diversified",
+      "weightPct": 3.6,
       "status": "active"
     }
   ],
@@ -111,6 +122,12 @@
       "file": "3-analyses/Titlis 2026.pdf",
       "date": "2026-01-26",
       "kind": "analysis"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [22]
     }
   ]
 }

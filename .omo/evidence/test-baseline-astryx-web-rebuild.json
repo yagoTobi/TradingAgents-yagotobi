@@ -329,12 +329,12 @@
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {
-        "expectCount": 45,
+        "expectCount": 47,
         "expectCountSource": "static regex count of \\bexpect\\s*\\( in file text",
         "file": "src/pages/__tests__/SvenCarlinPage.test.tsx",
         "skippedTodoCount": 0,
         "skippedTodoCountSource": "static regex count of describe/it/test .skip/.todo/.fixme/.only in file text",
-        "testCount": 24,
+        "testCount": 25,
         "testCountSource": "static regex count of non-member it(...)/test(...) calls in file text"
       },
       {

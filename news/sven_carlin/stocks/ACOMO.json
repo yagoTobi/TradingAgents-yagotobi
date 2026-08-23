@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "GREAT BUY",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "GREAT BUY — low P/E, good dividend, defensive business and likely long-term growth",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [4]
     }
   ],
   "priceAtAnalysis": {
@@ -102,12 +108,12 @@
   "portfolioMembership": [
     {
       "portfolio": "model",
-      "weightPct": 14,
+      "weightPct": 16.31,
       "status": "active"
     },
     {
       "portfolio": "diversified",
-      "weightPct": 8.55,
+      "weightPct": 7,
       "status": "active"
     }
   ],
@@ -126,6 +132,58 @@
       "file": "source/2-overviews (July 2026 overview)",
       "date": "2026-07",
       "kind": "overview"
+    },
+    {
+      "file": "Amsterdam Commodities ACOMO Q2 Update.pdf",
+      "date": "2026-07-31",
+      "kind": "update",
+      "pages": [1, 2, 3, 4]
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [4]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-07-31",
+    "summary": "H1 was business as usual: ACOMO continued expanding through China, citrus and flavour initiatives while the underlying food businesses remained resilient.",
+    "thesisUpdate": "The defensive dividend-growth thesis is intact. Lower commodity prices may release working capital, while the next inflationary cycle could help the group reach its 2029-2030 ambitions.",
+    "risks": [
+      "Acquisition spending lifted leverage to about 2.9x versus management's roughly 2.5x comfort level.",
+      "Cocoa, edible-seed and other commodity conditions will continue to create uneven results."
+    ],
+    "priceLevels": [
+      {
+        "value": 23.7,
+        "currency": "EUR",
+        "context": "Market price shown in the update; not a stated order level."
+      }
+    ],
+    "source": "Amsterdam Commodities ACOMO Q2 Update.pdf",
+    "pages": [1, 2, 3, 4],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "effe97321599818c85719e8429295aa5b3eb44e91d269acc3b7a4435a7379e06",
+        "page": 1,
+        "label": "H1 highlights and outlook"
+      },
+      {
+        "sourceSha256": "effe97321599818c85719e8429295aa5b3eb44e91d269acc3b7a4435a7379e06",
+        "page": 2,
+        "label": "Edible-seeds recovery and leverage commentary"
+      },
+      {
+        "sourceSha256": "effe97321599818c85719e8429295aa5b3eb44e91d269acc3b7a4435a7379e06",
+        "page": 3,
+        "label": "Long-term targets and historical H1 results"
+      },
+      {
+        "sourceSha256": "effe97321599818c85719e8429295aa5b3eb44e91d269acc3b7a4435a7379e06",
+        "page": 4,
+        "label": "Five-year price chart and market statistics"
+      }
+    ]
+  }
 }

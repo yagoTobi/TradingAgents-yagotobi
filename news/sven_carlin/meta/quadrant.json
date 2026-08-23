@@ -1,120 +1,145 @@
 {
-  "asOf": "2026-07",
+  "asOf": "2026-08-18",
   "axes": {
     "x": "reward",
     "y": "risk"
   },
+  "privateVisualPages": [
+    {
+      "sourceSha256": "235d4e303ba230210e9d528d92b8056ff28737c351e392499973bb610b9bbcf1",
+      "page": 3,
+      "label": "18 August 2026 Value Investing Quadrant"
+    }
+  ],
   "points": [
     {
       "ticker": "FLOW",
+      "stockKey": "FLOW",
       "name": "Flow Traders",
-      "risk": "high",
+      "risk": "low",
       "reward": "high"
     },
     {
       "ticker": "ACOMO",
+      "stockKey": "ACOMO",
       "name": "Amsterdam Commodities",
       "risk": "medium",
       "reward": "high"
     },
     {
       "ticker": "LBTY",
+      "stockKey": "LBTY",
       "name": "Liberty Global",
       "risk": "medium",
       "reward": "high"
     },
     {
       "ticker": "MELI",
+      "stockKey": "MELI",
       "name": "MercadoLibre",
-      "risk": "low",
+      "risk": "high",
       "reward": "high"
     },
     {
       "ticker": "JD",
+      "stockKey": "JD",
       "name": "JD.com",
-      "risk": "low",
-      "reward": "medium"
+      "risk": "high",
+      "reward": "high"
     },
     {
       "ticker": "BABA",
+      "stockKey": "BABA",
       "name": "Alibaba",
-      "risk": "low",
-      "reward": "medium"
+      "risk": "high",
+      "reward": "high"
     },
     {
       "ticker": "CHINAMOBILE",
+      "stockKey": "CHINAMOBILE",
       "name": "China Mobile",
       "risk": "medium",
       "reward": "medium"
     },
     {
       "ticker": "FIRSTPACIFIC",
+      "stockKey": "FIRSTPACIFIC",
       "name": "First Pacific",
-      "risk": "medium",
+      "risk": "high",
       "reward": "medium"
     },
     {
       "ticker": "CKHUTCH",
+      "stockKey": "CKHUTCH",
       "name": "CK Hutchison",
-      "risk": "medium",
+      "risk": "high",
       "reward": "medium"
     },
     {
       "ticker": "AKRBP",
+      "stockKey": "AKRBP",
       "name": "Aker BP",
-      "risk": "medium",
-      "reward": "medium"
+      "risk": "high",
+      "reward": "low"
     },
     {
       "ticker": "BRK",
       "name": "Berkshire Hathaway",
-      "risk": "medium",
+      "risk": "low",
       "reward": "medium"
     },
     {
       "ticker": "ADM",
+      "stockKey": "ADM",
       "name": "Archer-Daniels-Midland",
       "risk": "medium",
       "reward": "low"
     },
     {
       "ticker": "NTR",
+      "stockKey": "NTR",
       "name": "Nutrien",
       "risk": "medium",
       "reward": "low"
     },
     {
       "ticker": "GLEN",
+      "stockKey": "GLEN",
       "name": "Glencore",
-      "risk": "low",
+      "risk": "high",
       "reward": "low"
     },
     {
       "ticker": "LXS",
+      "stockKey": "LXS",
       "name": "Lanxess",
       "risk": "high",
       "reward": "low"
     },
     {
       "ticker": "CHTR",
+      "stockKey": "CHTR",
       "name": "Charter Communications",
       "risk": "high",
       "reward": "low"
     },
     {
       "ticker": "FISV",
+      "stockKey": "FISV",
       "name": "Fiserv",
       "risk": "high",
       "reward": "low"
     },
     {
       "ticker": "HPQ",
+      "stockKey": "HPQ",
       "name": "HP Inc.",
       "risk": "high",
       "reward": "low"
     },
     {
       "ticker": "NOMD",
+      "stockKey": "NOMD",
       "name": "Nomad Foods",
       "risk": "high",
       "reward": "low"
@@ -122,9 +147,9 @@
     {
       "ticker": "^GSPC",
       "name": "S&P 500",
-      "risk": "low",
+      "risk": "high",
       "reward": "low"
     }
   ],
-  "note": "approximate positions read from the July 2026 'Value Investing Quadrant' chart. The source chart's risk axis is inverted (LOW at top, HIGH at bottom); values here are normalised so risk=low/medium/high. Reward x-axis scale ran 4-15% (low ~4-6%, medium ~8-10%, high ~11-15%). The five stocks in the red 'BETS' box (LXS, CHTR, FISV, HPQ, NOMD) are grouped as high-risk / low-reward bets. Titlis (TIBN) was NOT plotted on the July chart. S&P 500 (^GSPC) is a benchmark reference, not a covered stock."
+  "note": "Approximate positions read from the 18 August 2026 Value Investing Quadrant. The source chart's risk axis is inverted (LOW at top, HIGH at bottom); values here are normalized so risk=low/medium/high. The five stocks in the red BETS box (LXS, CHTR, FISV, HPQ, NOMD) remain grouped as high-risk / low-reward bets. S&P 500 (^GSPC) is a benchmark reference, not a covered stock."
 }

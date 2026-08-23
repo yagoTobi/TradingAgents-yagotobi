@@ -424,5 +424,85 @@
     "title": "Model Portfolio 2026 — Strategy, History, Plan",
     "summary": "The official Model Portfolio document: strategy, 8-year history (May 2018 start, €5k + €250/month), all 2026 transactions and dated snapshots; performance ≈16%/yr.",
     "source": "5 MODEL PORTFOLIO RESEARCH PLATFORM 25k 250 monthly.pdf"
+  },
+  {
+    "date": "2026-07-26",
+    "type": "research",
+    "ticker": "LBTY",
+    "title": "Liberty Global Q2 2026 Update",
+    "summary": "Operating results remained broadly flat, while asset disposals reached about $900m, year-end cash guidance rose to $2bn and the Ziggo spin moved forward to mid-2027.",
+    "source": "Liberty Global Q2 Update.pdf",
+    "pages": [2, 7, 8, 9, 10, 12, 16, 17],
+    "kind": "update"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "research",
+    "ticker": "ACOMO",
+    "title": "ACOMO Q2 2026 Update",
+    "summary": "ACOMO reported business-as-usual resilience, continued investing and acquiring, and retained its defensive dividend-growth profile despite temporarily higher leverage.",
+    "source": "Amsterdam Commodities ACOMO Q2 Update.pdf",
+    "pages": [1, 2, 3, 4],
+    "kind": "update"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "research",
+    "ticker": "FLOW",
+    "title": "Flow Traders Q2 2026 Update",
+    "summary": "FLOW produced stronger first-half results than in 2025 despite lower volatility, supporting the global capital-deployment thesis and an estimated first-half ROE near 20%.",
+    "source": "FLOW TRADERS Q2.pdf",
+    "pages": [1, 2, 3, 4],
+    "kind": "update"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "portfolio",
+    "ticker": null,
+    "title": "August Model Portfolio Update",
+    "summary": "Sven deployed the monthly contribution and most available cash into 39 FLOW, 42 ACOMO and 115 LBTYK shares, leaving the model portfolio 97.74% invested.",
+    "source": "Model Portfolio Update August 2026.pdf",
+    "pages": [1, 2],
+    "kind": "transaction"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "overview",
+    "ticker": null,
+    "title": "Q2 Stock-by-Stock Overview and August Quadrant",
+    "summary": "The August overview refreshed current ratings, portfolio weights and the risk/reward quadrant; the model portfolio was €57,642.68 with FLOW at 55.39% and cash at 2.44%.",
+    "source": "1 Stock By Stock Overview Q2 2026.pdf",
+    "pages": [2, 3],
+    "kind": "overview"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "research",
+    "ticker": "AKRBP",
+    "title": "Aker BP Q2 2026 Update",
+    "summary": "Aker delivered a strong quarter at high oil prices, but Sven still wants oil nearer production costs and sees the shares as interesting only below roughly $30.",
+    "source": "Aker BP Q2 2026.pdf",
+    "pages": [2, 3, 4],
+    "kind": "update"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "research",
+    "ticker": "FISV",
+    "title": "Fiserv Q2 2026 Update",
+    "summary": "Guidance was lowered and the near-term numbers remain weak, but cash generation, Clover and a possible 2027–2028 revaluation preserve the good risk/reward case with patient sizing.",
+    "source": "q2 2026 FISV.pdf",
+    "pages": [2, 3, 4, 5],
+    "kind": "update"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "research",
+    "ticker": "JD",
+    "title": "JD.com Q2 2026 Update",
+    "summary": "Retail improved, the food-delivery loss narrowed, logistics remained strong and JD continued dividends and buybacks; Sven retained the long-term good-buy view.",
+    "source": "JD Q2 26.pdf",
+    "pages": [1, 2, 3],
+    "kind": "update"
   }
 ]

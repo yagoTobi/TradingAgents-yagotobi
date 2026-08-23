@@ -11,7 +11,7 @@
     "why": "It was a safety oil play: a ~10% dividend paid you to wait through a heavy-spending 'capex valley' until the giant Yggdrasil field lifts production ~30% and free cash flow surges from 2028.",
     "catch": "Cash flow swings with the oil price, the dividend is partly debt-funded during the bridge years, and big projects (Valhall) have already run over budget."
   },
-  "ratingCurrent": "Sold from the model portfolio (+50% plus dividends); would only re-buy well below 200 NOK",
+  "ratingCurrent": "NOT YET — interesting below roughly $30, with oil nearer production costs",
   "ratingHistory": [
     {
       "date": "2026-02-15",
@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "NOT YET",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "NOT YET — Sven needs the shares below roughly $30 and oil closer to production costs",
+      "source": "Aker BP Q2 2026.pdf",
+      "pages": [2, 3, 4]
     }
   ],
   "priceAtAnalysis": {
@@ -46,40 +52,41 @@
   },
   "valuation": {
     "metric": "Dividend",
-    "startValue": 1.6,
-    "discountRatePct": null,
+    "startValue": 2.6,
+    "discountRatePct": 10,
     "scenarios": [
       {
-        "label": "worst",
-        "probability": 0.34,
-        "growthY1_5Pct": -5,
-        "growthY6_10Pct": 5,
-        "terminalMultiple": 8,
-        "presentValue": 16.71,
-        "narrative": "Normal/low-oil case (~$50 Brent): dividend growth stalls then recovers; 8x terminal. Labeled 'normal case' in the PDF at 34% weight."
-      },
-      {
         "label": "base",
-        "probability": 0.33,
+        "probability": 0.34,
         "growthY1_5Pct": 5,
-        "growthY6_10Pct": 8,
-        "terminalMultiple": 13,
-        "presentValue": 33.27,
-        "narrative": "Base/best case (~$65 Brent): 75% payout, dividend covered by FCF with surplus; 13x terminal is the highest-value scenario."
+        "growthY6_10Pct": 5,
+        "terminalMultiple": 10,
+        "presentValue": 30.78,
+        "narrative": "Base case: the dividend grows 5% in both five-year periods and receives a 10x terminal multiple."
       },
       {
         "label": "best",
-        "probability": 0.2,
-        "growthY1_5Pct": 8,
-        "growthY6_10Pct": 10,
+        "probability": 0.33,
+        "growthY1_5Pct": 7,
+        "growthY6_10Pct": 6,
+        "terminalMultiple": 12,
+        "presentValue": 32.46,
+        "narrative": "Best case: 7% dividend growth followed by 6%, with a 12x terminal multiple."
+      },
+      {
+        "label": "worst",
+        "probability": 0.33,
+        "growthY1_5Pct": 5,
+        "growthY6_10Pct": -5,
         "terminalMultiple": 8,
-        "presentValue": 13.49,
-        "narrative": "High-oil upside (~$75+) with special dividends, but the terminal multiple compresses on tax normalization, limiting the PV."
+        "presentValue": 21.92,
+        "narrative": "Margin-of-safety case: 5% initial dividend growth turns into a 5% decline and the terminal multiple falls to 8x."
       }
     ],
-    "intrinsicValue": 21.11,
-    "ratio": 0.74,
-    "buyBelowPrice": 20
+    "intrinsicValue": 28.41,
+    "ratio": 0.7608,
+    "buyBelowPrice": 30,
+    "buyBelowCurrency": "USD"
   },
   "risks": [
     {
@@ -121,6 +128,33 @@
       "file": "4-updates/AKER BP Q1 UPDATE.pdf",
       "date": "2026-05-11",
       "kind": "update"
+    },
+    {
+      "file": "Aker BP Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "update",
+      "pages": [2, 3, 4]
     }
-  ]
+  ],
+  "latestUpdate": {
+    "date": "2026-08-18",
+    "summary": "Aker reported its best quarter with Brent near $90, kept investing for production growth into the 2030s and expects the dividend to grow about 5%.",
+    "thesisUpdate": "Sven remains disciplined on the oil cycle: he is interested nearer production-cost conditions below roughly $60 Brent and wants the shares below approximately $30.",
+    "priceLevels": [
+      {
+        "value": 30,
+        "currency": "USD",
+        "context": "Conditional level at which Sven says the shares become interesting; not an order."
+      }
+    ],
+    "source": "Aker BP Q2 2026.pdf",
+    "pages": [2, 3, 4],
+    "privateVisualPages": [
+      {
+        "sourceSha256": "c66fcae6ac3cbe1aae7eb6b594291bf85421bea14b08082572b7ea9c1171e41c",
+        "page": 4,
+        "label": "Updated dividend valuation scenarios"
+      }
+    ]
+  }
 }

@@ -248,3 +248,10 @@ yarn-error.log*
 
 # Enterprise env file (secrets)
 .env.enterprise
+
+# Private Sven Carlin paid-research workspace used by the refresh skill.
+# Original documents, extracts, local state, and review artifacts are never
+# permitted in Git.
+/sven_research_platform/private/
+/sven_research_platform/published/
+/sven_research_platform/.env

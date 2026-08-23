@@ -1,5 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useParams,
+} from 'react-router-dom'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import AppShellLayout from './components/layout/AppShellLayout'
 
@@ -42,6 +49,13 @@ export function RedirectReport() {
   return <Navigate to={`/tradingagents/report/${ticker}/${tradeDate}`} replace />
 }
 
+export function RedirectSvenCarlin() {
+  const { '*': suffix = '' } = useParams<{ '*': string }>()
+  const { search } = useLocation()
+  const destination = suffix || 'research'
+  return <Navigate to={`/sven-carlin/${destination}${search}`} replace />
+}
+
 export default function App() {
   return (
     <BrowserRouter
@@ -64,9 +78,12 @@ export default function App() {
 
           {/* Digest */}
           <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
-          <Route path="/digest/sven-carlin" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
+
+          {/* Sven Carlin research workspace */}
+          <Route path="/sven-carlin/*" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}
+          <Route path="/digest/sven-carlin/*" element={<RedirectSvenCarlin />} />
           <Route path="/dashboard/:jobId" element={<RedirectDashboard />} />
           <Route path="/report/:ticker/:tradeDate" element={<RedirectReport />} />
         </Route>

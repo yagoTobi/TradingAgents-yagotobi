@@ -27,6 +27,12 @@
       "date": "2026-07-01",
       "rating": "Good buy - watch ASIA",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Good buy — watch Asia",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [11]
     }
   ],
   "priceAtAnalysis": {
@@ -74,6 +80,12 @@
       "file": "INTRINSIC VALUE COVERED STOCKS 2026.xlsx",
       "date": "2026",
       "kind": "excel"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [11]
     }
   ]
 }

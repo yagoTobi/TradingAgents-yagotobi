@@ -26,7 +26,7 @@ There is currently no automated sync job; this is a manual, occasional refresh.
 
 ## Layout
 
-- `meta/` — coverage/watchlist table, investing philosophy, risk/reward quadrant, FTSE-AIM notes
+- `meta/` — coverage/watchlist table, investing philosophy, and risk/reward quadrant
 - `stocks/<TICKER>.json` (+ matching `.mdx` long-form write-up where available) — per-stock profile
 - `portfolios/<id>.json` — model / diversified / personal / old-educational portfolios
 - `timeline/events.json` — dated event log (emails, analyses) per ticker

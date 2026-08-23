@@ -50,6 +50,22 @@ describe('AppShellLayout', () => {
     expect(screen.getByRole('link', { name: /analyst digest/i, current: 'page' })).toBeInTheDocument()
   })
 
+  it('links Sven Carlin to its canonical research route and marks deep links active', () => {
+    render(<AppShellLayout />, {
+      wrapper: ({ children }) => (
+        <Wrapper initialEntry="/sven-carlin/research/FLOW">{children}</Wrapper>
+      ),
+    })
+
+    const svenLink = screen.getByRole('link', { name: /sven carlin research/i })
+    expect(svenLink).toHaveAttribute('href', '/sven-carlin/research')
+    expect(svenLink).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: /analyst digest/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
   it('renders theme toggle button', () => {
     render(<AppShellLayout />, { wrapper: Wrapper })
     expect(screen.getByRole('button', { name: /toggle theme/i })).toBeInTheDocument()
@@ -58,5 +74,10 @@ describe('AppShellLayout', () => {
   it('renders outlet', () => {
     render(<AppShellLayout />, { wrapper: Wrapper })
     expect(screen.getByTestId('outlet')).toBeInTheDocument()
+  })
+
+  it('clips overflow at the fill-height app shell boundary', () => {
+    render(<AppShellLayout />, { wrapper: Wrapper })
+    expect(screen.getByTestId('app-shell')).toHaveStyle({ overflow: 'hidden' })
   })
 })

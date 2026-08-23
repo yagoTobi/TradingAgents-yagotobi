@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import SvenCarlinPage from '../SvenCarlinPage'
 
@@ -34,11 +34,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Wrapper({ children }: { children: React.ReactNode }) {
+function LocationProbe() {
+  const location = useLocation()
   return (
-    <ThemeProvider>
-      <MemoryRouter>{children}</MemoryRouter>
-    </ThemeProvider>
+    <output data-testid="route-location">
+      {location.pathname}
+      {location.search}
+    </output>
   )
 }
 
@@ -48,21 +50,27 @@ const COVERAGE_RESPONSE = {
   items: [
     {
       ticker: 'FLOW',
+      stockKey: 'FLOW',
+      sleeveSignal: 'eligible',
       priceOrMktCap: 25.96,
       intrinsic10pct: 29.84,
       ratio: 1.15,
       lynchType: 'Hedge',
       comment: 'Growing, hedging, cheap',
       wouldSvenBuy: 'yes',
+      ratingAug: 'AMAZING BUY — strong results despite lower volatility',
     },
     {
       ticker: 'ACOMO',
+      stockKey: 'ACOMO',
+      sleeveSignal: 'eligible',
       priceOrMktCap: 22.55,
       intrinsic10pct: 30.03,
-      ratio: 0.75,
+      ratio: 1.33,
       lynchType: 'Good',
       comment: 'Food spice business',
       wouldSvenBuy: 'Yes',
+      ratingAug: 'GREAT BUY — defensive dividend growth at a low valuation',
     },
   ],
 }
@@ -70,11 +78,19 @@ const COVERAGE_RESPONSE = {
 const STOCKS_RESPONSE = {
   items: [
     {
+      detailKey: 'FLOW',
       ticker: 'FLOW',
       name: 'Flow Traders',
       sector: 'Financials',
       lynchType: 'Hedge',
-      ratingCurrent: 'AMAZING BUY',
+      ratingCurrent: 'AMAZING BUY — strong results despite lower volatility',
+      story: {
+        why: 'Long volatility can produce exceptional earnings when markets become stressed.',
+        catch: 'Calm markets compress spreads and can leave earnings subdued for years.',
+      },
+      risks: [
+        { title: 'Low volatility', plain: 'Spreads tighten in calm markets.' },
+      ],
     },
   ],
   total: 1,
@@ -135,8 +151,28 @@ const PORTFOLIOS_RESPONSE = {
         { date: '2026-07-10', action: 'buy', ticker: 'ACOMO', name: 'Amsterdam Commodities', qty: 15, price: '€22.85' },
       ],
     },
+    {
+      id: 'personal',
+      name: 'Personal Portfolio',
+      startDate: '2023-01-23',
+      strategy: 'Concentrated personal capital',
+      performanceNote: '100% FLOW at the latest snapshot',
+      rules: ['Add over time', 'Never invest money you will need'],
+      snapshots: [
+        {
+          date: '2026-06-10',
+          totalValueEUR: 99332.8,
+          positions: [
+            { ticker: 'FLOW', name: 'Flow Traders', valueEUR: 99332.8, weightPct: 100 },
+          ],
+          cashEUR: 0,
+          cashWeightPct: 0,
+        },
+      ],
+      transactions: [],
+    },
   ],
-  total: 1,
+  total: 2,
 }
 
 const TIMELINE_RESPONSE = {
@@ -176,10 +212,15 @@ const PHILOSOPHY_RESPONSE = {
   },
   quadrant: {
     points: [
-      { ticker: 'FLOW', name: 'Flow Traders', risk: 'low', reward: 'high' },
+      {
+        ticker: 'FLOW',
+        stockKey: 'FLOW',
+        name: 'Flow Traders',
+        risk: 'low',
+        reward: 'high',
+      },
     ],
   },
-  ftse_aim: {},
 }
 
 function makeDefaultFetch() {
@@ -207,14 +248,28 @@ function makeDefaultFetch() {
   })
 }
 
+function renderSvenPage(
+  fetchMock = makeDefaultFetch(),
+  initialEntry = '/sven-carlin/research',
+) {
+  vi.stubGlobal('fetch', fetchMock)
+  return render(
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <LocationProbe />
+        <SvenCarlinPage />
+      </MemoryRouter>
+    </ThemeProvider>,
+  )
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('SvenCarlinPage', () => {
   // ── (a) Page structure ─────────────────────────────────────────────────────
   describe('page structure', () => {
     it('renders the Sven Carlin Research heading', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
       await waitFor(() =>
         expect(
           screen.getByRole('heading', { name: /sven carlin research/i }),
@@ -222,132 +277,407 @@ describe('SvenCarlinPage', () => {
       )
     })
 
-    it('shows Coverage tab content by default', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+    it('shows the integrated Research index by default', async () => {
+      renderSvenPage()
       await waitFor(() =>
-        expect(screen.getByTestId('coverage-table')).toBeInTheDocument(),
+        expect(screen.getByTestId('research-index')).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research',
       )
     })
 
-    it('has all five tab labels visible', () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-      for (const label of ['Coverage', 'Stocks', 'Portfolios', 'Timeline', 'Philosophy']) {
+    it('has four story-oriented tab labels and no duplicate Stocks tab', () => {
+      renderSvenPage()
+      for (const label of ['Research', 'Portfolios', 'Timeline', 'Philosophy']) {
         expect(screen.getAllByText(label)[0]).toBeInTheDocument()
       }
+      expect(screen.queryByRole('button', { name: 'Coverage' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Stocks' })).not.toBeInTheDocument()
+    })
+
+    it('uses the app shell as the only vertical scroll owner and fills the available width', () => {
+      renderSvenPage()
+
+      const page = screen.getByTestId('sven-carlin-page')
+      const content = screen.getByTestId('sven-carlin-content')
+
+      expect(page).toHaveClass('min-h-full')
+      expect(page).not.toHaveClass('h-full')
+      expect(content).toHaveClass('w-full')
+      expect(content).not.toHaveClass('overflow-auto')
+      expect(content).not.toHaveStyle({ maxWidth: '1100px' })
     })
   })
 
-  // ── (b) Coverage tab ───────────────────────────────────────────────────────
-  describe('Coverage tab', () => {
-    it('fetches /api/sven-carlin/coverage and renders tickers', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+  // ── (b) Integrated Research tab ────────────────────────────────────────────
+  describe('Research tab', () => {
+    it('combines valuation coverage and stock notes into one index', async () => {
+      renderSvenPage()
       await waitFor(() =>
-        expect(screen.getByTestId('coverage-table')).toBeInTheDocument(),
+        expect(screen.getByTestId('research-index')).toBeInTheDocument(),
       )
-      expect(screen.getByText('FLOW')).toBeInTheDocument()
+      expect(screen.getAllByText('FLOW').length).toBeGreaterThan(0)
       expect(screen.getByText('ACOMO')).toBeInTheDocument()
+      expect(screen.getAllByText('Flow Traders').length).toBeGreaterThan(0)
+      expect(screen.getByText('Growing, hedging, cheap')).toBeInTheDocument()
     })
 
-    it('shows ratio badge colored green (success) when ratio < 1', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-      // ACOMO has ratio 0.75 → should render a badge with "0.75"
-      await waitFor(() => expect(screen.getByText('0.75')).toBeInTheDocument())
+    it('starts with the actionable sleeve queue without an introductory mandate block', async () => {
+      const fetchMock = makeDefaultFetch()
+      renderSvenPage(fetchMock)
+
+      await waitFor(() =>
+        expect(screen.getByTestId('sleeve-queue-summary')).toBeInTheDocument(),
+      )
+      expect(screen.queryByRole('heading', { name: 'Research index' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Value Investing sleeve' })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('value-sleeve-mandate')).not.toBeInTheDocument()
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).includes('/api/portfolio')),
+      ).toBe(false)
     })
 
-    it('renders the ratio chart above the table when items have ratios', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+    it('keeps filters, both research charts, and the table in one workspace', async () => {
+      renderSvenPage()
+
       await waitFor(() =>
         expect(screen.getByTestId('coverage-ratio-chart')).toBeInTheDocument(),
       )
-      // Chart should appear inside the coverage-table wrapper
-      const wrapper = screen.getByTestId('coverage-table')
-      expect(wrapper.contains(screen.getByTestId('coverage-ratio-chart'))).toBe(true)
+      const workspace = screen.getByTestId('research-workspace')
+      expect(workspace).toContainElement(screen.getByLabelText('Search research'))
+      expect(workspace).toContainElement(screen.getByTestId('coverage-ratio-chart'))
+      expect(workspace).toContainElement(screen.getByTestId('quadrant-scatter'))
+      expect(workspace).toContainElement(screen.getByTestId('research-table-results'))
+      const chartGrid = screen.getByTestId('research-chart-grid')
+      expect(chartGrid).toHaveClass('grid-cols-1', 'xl:grid-cols-2')
+      expect(chartGrid).toContainElement(screen.getByTestId('coverage-ratio-chart'))
+      expect(chartGrid).toContainElement(screen.getByTestId('quadrant-scatter'))
+      expect(screen.getByTestId('coverage-ratio-chart')).toHaveClass(
+        'flex',
+        'min-h-[22rem]',
+        'flex-1',
+        'flex-col',
+      )
+      expect(screen.getByTestId('coverage-ratio-chart')).toHaveAttribute(
+        'data-chart-row-count',
+        '2',
+      )
+      expect(screen.getByTestId('coverage-ratio-plot')).toHaveClass(
+        'min-h-[18rem]',
+        'flex-1',
+      )
+      const orderedFilters = [
+        screen.getByLabelText('Search research'),
+        screen.getByLabelText('Sleeve state'),
+        screen.getByLabelText('Valuation slice'),
+        screen.getByLabelText('Business type'),
+      ]
+      for (let index = 0; index < orderedFilters.length - 1; index += 1) {
+        expect(
+          orderedFilters[index].compareDocumentPosition(orderedFilters[index + 1]) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+      }
+      expect(screen.getByRole('heading', { name: 'Valuation map' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Risk / reward map' })).toBeInTheDocument()
+      expect(screen.getByText(/intrinsic \/ source price/i)).toBeInTheDocument()
+      expect(
+        screen.queryByText(/approximate quadrant for the filtered research names/i),
+      ).not.toBeInTheDocument()
     })
 
-    it('shows empty state when coverage returns no items', async () => {
-      vi.stubGlobal(
-        'fetch',
+    it('explains the trade-off zones and each stock position without redundant helper copy', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('quadrant-matrix')).toBeInTheDocument())
+
+      expect(screen.queryByText(/Risk and uncertainty increase/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Potential reward increases/i)).not.toBeInTheDocument()
+      for (const zone of ['Weak trade-off', 'Speculative', 'Defensive', 'Golden quadrant']) {
+        expect(screen.getAllByText(new RegExp(zone)).length).toBeGreaterThan(0)
+      }
+      const goldenQuadrant = screen.getByTestId('golden-quadrant')
+      expect(goldenQuadrant).toHaveAttribute(
+        'data-golden-quadrant',
+        'true',
+      )
+      expect(goldenQuadrant.style.boxShadow).toBe('')
+      expect(screen.queryByText('★ Golden quadrant')).not.toBeInTheDocument()
+
+      expect(screen.getByTestId('quadrant-matrix')).toHaveClass(
+        'grid',
+        'grid-cols-3',
+        'grid-rows-3',
+        'min-h-72',
+      )
+      expect(screen.getByTestId('quadrant-point-FLOW')).toHaveAccessibleName(
+        'Open FLOW research: Lower risk, Higher reward',
+      )
+      expect(screen.getByTestId('quadrant-point-FLOW')).toHaveAttribute(
+        'data-research-linked',
+        'true',
+      )
+      const explanation = screen.getByTestId('quadrant-explanation-FLOW')
+      expect(explanation).toHaveTextContent(
+        'Reward case: Long volatility can produce exceptional earnings when markets become stressed.',
+      )
+      expect(explanation).toHaveTextContent(
+        'Risk case: Calm markets compress spreads and can leave earnings subdued for years.',
+      )
+      expect(explanation).toHaveClass(
+        'w-72',
+        'max-w-[calc(100vw-3rem)]',
+        'overflow-hidden',
+        'break-words',
+        'whitespace-normal',
+      )
+      expect(explanation.style.color).toBe('var(--color-background-surface)')
+      expect(explanation.querySelectorAll('p')).toHaveLength(0)
+    })
+
+    it('opens the linked stock research page when a quadrant dot is clicked', async () => {
+      renderSvenPage()
+
+      const point = await screen.findByTestId('quadrant-point-FLOW')
+      fireEvent.click(point)
+
+      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research/FLOW',
+      )
+      expect(screen.getByText(/Market maker that quotes prices for ETFs/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /research index/i })).toBeInTheDocument()
+    })
+
+    it('lets the user collapse both charts while keeping the filtered table visible', async () => {
+      renderSvenPage()
+      await waitFor(() => expect(screen.getByTestId('coverage-ratio-chart')).toBeInTheDocument())
+
+      fireEvent.click(screen.getByRole('button', { name: 'Hide charts' }))
+
+      expect(screen.queryByTestId('coverage-ratio-chart')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('quadrant-scatter')).not.toBeInTheDocument()
+      expect(screen.getByTestId('research-table-results')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Show charts' })).toBeInTheDocument()
+    })
+
+    it('slices the research table by search text', async () => {
+      renderSvenPage()
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+
+      fireEvent.change(screen.getByLabelText('Search research'), {
+        target: { value: 'ACOMO' },
+      })
+
+      await waitFor(() =>
+        expect(screen.getByTestId('route-location')).toHaveTextContent(
+          '/sven-carlin/research?q=ACOMO',
+        ),
+      )
+      expect(screen.getByText('ACOMO')).toBeInTheDocument()
+      expect(screen.queryByText('Flow Traders')).not.toBeInTheDocument()
+      expect(screen.getByText(/Showing 1 of 2 companies/)).toBeInTheDocument()
+      expect(screen.queryByTestId('quadrant-scatter')).not.toBeInTheDocument()
+    })
+
+    it('shows the latest rating and valuation signal in the same row', async () => {
+      renderSvenPage()
+      await waitFor(() =>
+        expect(
+          screen.getByText('AMAZING BUY — strong results despite lower volatility'),
+        ).toBeInTheDocument(),
+      )
+      expect(screen.getByText('1.33×')).toBeInTheDocument()
+    })
+
+    it('keeps the research headers sticky when the app shell scrolls', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+
+      const headers = screen.getAllByRole('columnheader')
+      expect(headers).toHaveLength(5)
+      for (const header of headers) {
+        expect(header).toHaveClass('sticky', 'top-0', 'z-30', 'bg-surface')
+        expect(header).toHaveAttribute('data-sticky-header', 'true')
+      }
+      expect(screen.getByTestId('research-workspace')).not.toHaveClass('overflow-hidden')
+    })
+
+    it('wraps long research views instead of truncating the last column', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+
+      const researchViews = screen.getAllByTestId('research-view-cell')
+      expect(researchViews.length).toBeGreaterThan(0)
+      for (const cell of researchViews) {
+        expect(cell).toHaveClass('whitespace-normal', 'break-words')
+        expect(cell).toHaveStyle({ overflowWrap: 'anywhere' })
+      }
+    })
+
+    it('keeps the company column compact and gives the research view the largest share', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+
+      const companyHeader = screen.getByRole('columnheader', { name: 'Company' })
+      const researchHeader = screen.getByRole('columnheader', { name: 'Research view' })
+      const table = companyHeader.closest('table')
+
+      expect(parseFloat(companyHeader.style.width)).toBeLessThan(20)
+      expect(companyHeader).toHaveStyle({ minWidth: '150px' })
+      expect(parseFloat(researchHeader.style.width)).toBeGreaterThan(40)
+      expect(table).not.toBeNull()
+      expect(parseFloat(table?.style.minWidth ?? '')).toBeLessThanOrEqual(1010)
+    })
+
+    it('explains the condensed research headers with concise accessible tooltips', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+
+      const tooltips = screen.getAllByRole('tooltip', { hidden: true })
+      const expectedHelp = [
+        ['Sleeve state', 'Working state derived from Sven’s latest documented view: eligible now, watch or wait, outside the core sleeve, or needs review.'],
+        ['Valuation', 'Source price, 10% return-hurdle estimate, and intrinsic value divided by price.'],
+        ['Type', 'Sven’s business and risk category. It controls how the sleeve treats the idea.'],
+        ['Research view', 'Latest documented source rating plus the coverage note. Open the ticker for the thesis and risks.'],
+      ]
+
+      for (const [label, description] of expectedHelp) {
+        const headerTrigger = screen
+          .getAllByText(label)
+          .find((element) => element.hasAttribute('aria-describedby'))
+        expect(headerTrigger).toHaveAttribute('aria-describedby')
+        expect(tooltips.some((tooltip) => tooltip.textContent?.trim() === description)).toBe(true)
+      }
+    })
+
+    it('opens the full stock story directly from a linked coverage row', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+      fireEvent.click(screen.getByTestId('research-ticker-btn'))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('stock-detail')).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research/FLOW',
+      )
+      expect(screen.getByText(/Market maker that quotes prices for ETFs/)).toBeInTheDocument()
+      expect(screen.getByTestId('stock-valuation-snapshot')).toBeInTheDocument()
+      expect(screen.getByText('29.84')).toBeInTheDocument()
+    })
+
+    it('returns from a stock story to the same Research index', async () => {
+      renderSvenPage()
+
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+      fireEvent.change(screen.getByLabelText('Search research'), {
+        target: { value: 'FLOW' },
+      })
+      await waitFor(() =>
+        expect(screen.getByTestId('route-location')).toHaveTextContent('?q=FLOW'),
+      )
+      fireEvent.click(screen.getByTestId('research-ticker-btn'))
+      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research/FLOW?q=FLOW',
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: /research index/i }))
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research?q=FLOW',
+      )
+      expect(screen.getByLabelText('Search research')).toHaveValue('FLOW')
+    })
+
+    it('opens a stock directly from its canonical research URL', async () => {
+      renderSvenPage(
+        makeDefaultFetch(),
+        '/sven-carlin/research/FLOW?sleeve=eligible',
+      )
+
+      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
+      expect(screen.getByText(/Market maker that quotes prices for ETFs/)).toBeInTheDocument()
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research/FLOW?sleeve=eligible',
+      )
+    })
+
+    it('shows an empty state only when both research sources are empty', async () => {
+      renderSvenPage(
         vi.fn().mockResolvedValue({
           ok: true,
           status: 200,
           json: async () => ({ items: [] }),
         }),
       )
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
       await waitFor(() =>
-        expect(screen.getByText('No coverage data yet.')).toBeInTheDocument(),
+        expect(screen.getByText('No research data yet.')).toBeInTheDocument(),
       )
-    })
-  })
-
-  // ── (c) Stocks tab ─────────────────────────────────────────────────────────
-  describe('Stocks tab', () => {
-    it('switches to Stocks tab and renders the stocks table', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-
-      fireEvent.click(screen.getByRole('button', { name: 'Stocks' }))
-
-      await waitFor(() =>
-        expect(screen.getByTestId('stocks-table')).toBeInTheDocument(),
-      )
-      expect(screen.getByTestId('stock-ticker-btn')).toBeInTheDocument()
-    })
-
-    it('clicking a ticker shows the stock detail view with story', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-
-      fireEvent.click(screen.getByRole('button', { name: 'Stocks' }))
-      await waitFor(() => expect(screen.getByTestId('stocks-table')).toBeInTheDocument())
-
-      fireEvent.click(screen.getByTestId('stock-ticker-btn'))
-
-      await waitFor(() =>
-        expect(screen.getByTestId('stock-detail')).toBeInTheDocument(),
-      )
-      expect(screen.getByText('Flow Traders')).toBeInTheDocument()
-      expect(screen.getByText(/Market maker that quotes prices for ETFs/)).toBeInTheDocument()
-    })
-
-    it('back button returns to the stock list', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-
-      fireEvent.click(screen.getByRole('button', { name: 'Stocks' }))
-      await waitFor(() => expect(screen.getByTestId('stocks-table')).toBeInTheDocument())
-
-      fireEvent.click(screen.getByTestId('stock-ticker-btn'))
-      await waitFor(() => expect(screen.getByTestId('stock-detail')).toBeInTheDocument())
-
-      fireEvent.click(screen.getByRole('button', { name: /back/i }))
-      await waitFor(() => expect(screen.getByTestId('stocks-table')).toBeInTheDocument())
     })
   })
 
   // ── (d) Portfolios tab ─────────────────────────────────────────────────────
   describe('Portfolios tab', () => {
-    it('switches to Portfolios tab and renders portfolio cards', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+    it('explains why the portfolios exist and shows one selected mandate', async () => {
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
       await waitFor(() =>
-        expect(screen.getByTestId('portfolios-grid')).toBeInTheDocument(),
+        expect(screen.getByTestId('portfolios-view')).toBeInTheDocument(),
       )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/portfolios',
+      )
+      expect(screen.getByRole('heading', { name: 'Portfolio evidence' })).toBeInTheDocument()
+      expect(screen.getByText(/same research changes under different mandates/i)).toBeInTheDocument()
       expect(screen.getByText('Model Portfolio')).toBeInTheDocument()
       expect(screen.getByText('Value investing at its best')).toBeInTheDocument()
+      expect(screen.queryByText('Concentrated personal capital')).not.toBeInTheDocument()
+      expect(screen.getByTestId('portfolio-detail')).toBeInTheDocument()
     })
 
-    it('shows performance note in portfolio card', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+    it('switches portfolio stories without expanding all portfolios at once', async () => {
+      renderSvenPage()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+      await waitFor(() => expect(screen.getByText('Model Portfolio')).toBeInTheDocument())
+
+      fireEvent.click(screen.getByRole('button', { name: 'Personal' }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Personal Portfolio' })).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/portfolios/personal',
+      )
+      expect(screen.getAllByText('Concentrated personal capital').length).toBeGreaterThan(0)
+      expect(screen.queryByText('Value investing at its best')).not.toBeInTheDocument()
+      expect(screen.getAllByTestId('portfolio-detail')).toHaveLength(1)
+    })
+
+    it('opens a portfolio directly from its canonical URL', async () => {
+      renderSvenPage(makeDefaultFetch(), '/sven-carlin/portfolios/personal')
+
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Personal Portfolio' })).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/portfolios/personal',
+      )
+      expect(screen.getAllByText('Concentrated personal capital').length).toBeGreaterThan(0)
+    })
+
+    it('shows performance note in the selected portfolio detail', async () => {
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
@@ -356,9 +686,20 @@ describe('SvenCarlinPage', () => {
       )
     })
 
+    it('uses labeled dividers to separate the selected portfolio story', async () => {
+      renderSvenPage()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
+      await waitFor(() => expect(screen.getByTestId('portfolio-detail')).toBeInTheDocument())
+
+      for (const label of ['Current snapshot', 'Status', 'Mandate and evidence']) {
+        expect(screen.getByText(label)).toBeInTheDocument()
+      }
+      expect(screen.getAllByRole('separator')).toHaveLength(3)
+    })
+
     it('shows latest snapshot value when available', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
@@ -368,8 +709,7 @@ describe('SvenCarlinPage', () => {
     })
 
     it('renders holdings chart when latest snapshot has positions with valueEUR', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
@@ -379,8 +719,7 @@ describe('SvenCarlinPage', () => {
     })
 
     it('renders value-over-time chart when portfolio has 2+ snapshots', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
@@ -408,8 +747,7 @@ describe('SvenCarlinPage', () => {
         ],
         total: 1,
       }
-      vi.stubGlobal(
-        'fetch',
+      renderSvenPage(
         vi.fn().mockImplementation((url: string) => {
           if (String(url).includes('/api/sven-carlin/portfolios')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => noValueResponse })
@@ -417,10 +755,9 @@ describe('SvenCarlinPage', () => {
           return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         }),
       )
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
-      await waitFor(() => expect(screen.getByTestId('portfolios-grid')).toBeInTheDocument())
+      await waitFor(() => expect(screen.getByTestId('portfolios-view')).toBeInTheDocument())
       expect(screen.queryByTestId('holdings-chart')).not.toBeInTheDocument()
     })
 
@@ -438,8 +775,7 @@ describe('SvenCarlinPage', () => {
         ],
         total: 1,
       }
-      vi.stubGlobal(
-        'fetch',
+      renderSvenPage(
         vi.fn().mockImplementation((url: string) => {
           if (String(url).includes('/api/sven-carlin/portfolios')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => oneSnapResponse })
@@ -447,10 +783,9 @@ describe('SvenCarlinPage', () => {
           return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         }),
       )
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
       fireEvent.click(screen.getByRole('button', { name: 'Portfolios' }))
 
-      await waitFor(() => expect(screen.getByTestId('portfolios-grid')).toBeInTheDocument())
+      await waitFor(() => expect(screen.getByTestId('portfolios-view')).toBeInTheDocument())
       expect(screen.queryByTestId('value-history-chart')).not.toBeInTheDocument()
     })
   })
@@ -458,21 +793,22 @@ describe('SvenCarlinPage', () => {
   // ── (e) Timeline tab ───────────────────────────────────────────────────────
   describe('Timeline tab', () => {
     it('switches to Timeline tab and renders events', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }))
 
       await waitFor(() =>
         expect(screen.getByTestId('timeline-list')).toBeInTheDocument(),
       )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/timeline',
+      )
       expect(screen.getByText('FLOW Analysis Update')).toBeInTheDocument()
       expect(screen.getByText('Model Portfolio Update')).toBeInTheDocument()
     })
 
     it('sorts timeline events descending by date (2026-01-08 before 2026-01-05)', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }))
       await waitFor(() => expect(screen.getByTestId('timeline-list')).toBeInTheDocument())
@@ -491,13 +827,15 @@ describe('SvenCarlinPage', () => {
   // ── (f) Philosophy tab ─────────────────────────────────────────────────────
   describe('Philosophy tab', () => {
     it('switches to Philosophy tab and renders market view', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
 
       await waitFor(() =>
         expect(screen.getByTestId('philosophy-content')).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/philosophy',
       )
       expect(
         screen.getByText(/huge bubble from a risk and reward perspective/i),
@@ -505,8 +843,7 @@ describe('SvenCarlinPage', () => {
     })
 
     it('renders philosophy rules grouped by portfolio', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
 
@@ -517,8 +854,7 @@ describe('SvenCarlinPage', () => {
     })
 
     it('renders philosophy quotes', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
 
@@ -529,35 +865,32 @@ describe('SvenCarlinPage', () => {
       )
     })
 
-    it('renders quadrant scatter when points exist', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
+    it('does not duplicate the stock quadrant in Philosophy', async () => {
+      renderSvenPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
 
-      await waitFor(() =>
-        expect(screen.getByTestId('quadrant-scatter')).toBeInTheDocument(),
-      )
+      await waitFor(() => expect(screen.getByTestId('philosophy-content')).toBeInTheDocument())
+      expect(screen.queryByTestId('quadrant-scatter')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Stock Quadrant' })).not.toBeInTheDocument()
     })
 
-    it('does not render quadrant scatter when points array is empty', async () => {
+    it('does not render the research quadrant when the source has no points', async () => {
       const noPointsResponse = {
         ...PHILOSOPHY_RESPONSE,
         quadrant: { points: [] },
       }
-      vi.stubGlobal(
-        'fetch',
+      const defaultFetch = makeDefaultFetch()
+      renderSvenPage(
         vi.fn().mockImplementation((url: string) => {
           if (String(url).includes('/api/sven-carlin/philosophy')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => noPointsResponse })
           }
-          return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
+          return defaultFetch(url)
         }),
       )
-      render(<SvenCarlinPage />, { wrapper: Wrapper })
-      fireEvent.click(screen.getByRole('button', { name: 'Philosophy' }))
 
-      await waitFor(() => expect(screen.getByTestId('philosophy-content')).toBeInTheDocument())
+      await waitFor(() => expect(screen.getByTestId('research-index')).toBeInTheDocument())
       expect(screen.queryByTestId('quadrant-scatter')).not.toBeInTheDocument()
     })
   })

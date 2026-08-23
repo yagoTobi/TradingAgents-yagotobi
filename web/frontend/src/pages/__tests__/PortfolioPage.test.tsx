@@ -16,6 +16,11 @@ beforeEach(() => {
       dispatchEvent: () => false,
     }),
   })
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
 })
 
 function Wrapper({ children }: { children: React.ReactNode }) {
@@ -30,6 +35,16 @@ const SEEDED_PORTFOLIO = {
   as_of_date: '2026-07-17',
   nav_eur: 2900,
   nav_basis: 'mixed',
+  cash: {
+    base_currency: 'EUR',
+    total_base: 650,
+    basis: 'converted',
+    degraded_currencies: [],
+    by_currency: [
+      { currency: 'EUR', amount: 500 },
+      { currency: 'USD', amount: 175 },
+    ],
+  },
   positions: [
     {
       symbol: 'AAPL', asset_class: 'STK', currency: 'USD',
@@ -74,6 +89,32 @@ describe('PortfolioPage', () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => expect(screen.getByText(/2,900/)).toBeInTheDocument())
     expect(screen.getByText(/mixed/i)).toBeInTheDocument()
+  })
+
+  it('combines title, NAV, and cash into one responsive summary header', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => SEEDED_PORTFOLIO } as Response))
+    render(<PortfolioPage />, { wrapper: Wrapper })
+
+    const header = await screen.findByTestId('portfolio-summary-header')
+    expect(header).toContainElement(screen.getByRole('heading', { name: 'Portfolio' }))
+    expect(header).toContainElement(screen.getByTestId('portfolio-nav-summary'))
+    expect(header).toContainElement(screen.getByTestId('cash-summary'))
+    expect(header.className).toContain('flex-wrap')
+  })
+
+  it('lets portfolio content use the full available width', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ available: false }) } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => SEEDED_PORTFOLIO } as Response))
+    const { container } = render(<PortfolioPage />, { wrapper: Wrapper })
+
+    await screen.findByText('AAPL')
+    const content = screen.getByTestId('portfolio-content')
+    expect(content.className).toContain('w-full')
+    expect(content.querySelector('[style*="max-width"]')).toBeNull()
+    expect(container.querySelector('table[aria-label="Portfolio holdings"]')).toBeInTheDocument()
   })
 
   it('renders one row per position with correct weight%', async () => {

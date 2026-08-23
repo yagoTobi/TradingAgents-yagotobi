@@ -1094,6 +1094,141 @@
       ],
       "cashEUR": 4039.55,
       "cashWeightPct": 7.35
+    },
+    {
+      "date": "2026-07-31",
+      "totalValueEUR": 55480.98,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 401,
+          "localPrice": 23.9,
+          "valueEUR": 9583.9,
+          "weightPct": 17.27
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 51.2,
+          "valueEUR": 2206.72,
+          "weightPct": 3.98
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.7,
+          "valueEUR": 3850,
+          "weightPct": 6.94
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 1156,
+          "localPrice": 25.78,
+          "valueEUR": 29801.68,
+          "weightPct": 53.72
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.44,
+          "valueEUR": 4655.14,
+          "weightPct": 8.39
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 465,
+          "localPrice": 10.24,
+          "valueEUR": 4130.69,
+          "weightPct": 7.45
+        }
+      ],
+      "cashEUR": 1252.85,
+      "cashWeightPct": 2.26,
+      "source": "Model Portfolio Update August 2026.pdf",
+      "pages": [1, 2],
+      "privateVisualPages": [
+        {
+          "sourceSha256": "adad2f886f5d48b0a54b00f0d096e593ed77af5e596bbe481bea60c6a1a2d7d2",
+          "page": 1,
+          "label": "Pre-transaction model portfolio table"
+        },
+        {
+          "sourceSha256": "adad2f886f5d48b0a54b00f0d096e593ed77af5e596bbe481bea60c6a1a2d7d2",
+          "page": 2,
+          "label": "Post-transaction model portfolio table"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-18",
+      "totalValueEUR": 57642.68,
+      "positions": [
+        {
+          "ticker": "ACOMO",
+          "name": "Amsterdam Commodities",
+          "qty": 401,
+          "localPrice": 23.45,
+          "valueEUR": 9403.45,
+          "weightPct": 16.31
+        },
+        {
+          "ticker": "TIBN",
+          "name": "Titlis Bergbahnen",
+          "qty": 40,
+          "localPrice": 51,
+          "valueEUR": 2190.76,
+          "weightPct": 3.8
+        },
+        {
+          "ticker": "0941",
+          "name": "China Mobile",
+          "qty": 500,
+          "localPrice": 7.7,
+          "valueEUR": 3850,
+          "weightPct": 6.68
+        },
+        {
+          "ticker": "FLOW",
+          "name": "Flow Traders",
+          "qty": 1156,
+          "localPrice": 27.62,
+          "valueEUR": 31928.72,
+          "weightPct": 55.39
+        },
+        {
+          "ticker": "LBTYA",
+          "name": "Liberty Global Class A",
+          "qty": 514,
+          "localPrice": 10.7,
+          "valueEUR": 4710.03,
+          "weightPct": 8.17
+        },
+        {
+          "ticker": "LBTYK",
+          "name": "Liberty Global Class C",
+          "qty": 465,
+          "localPrice": 10.43,
+          "valueEUR": 4153.5,
+          "weightPct": 7.21
+        }
+      ],
+      "cashEUR": 1406.23,
+      "cashWeightPct": 2.44,
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [2],
+      "privateVisualPages": [
+        {
+          "sourceSha256": "235d4e303ba230210e9d528d92b8056ff28737c351e392499973bb610b9bbcf1",
+          "page": 2,
+          "label": "18 August model and diversified portfolio overview"
+        }
+      ]
     }
   ],
   "transactions": [
@@ -1228,6 +1363,33 @@
       "qty": 15,
       "price": "€22.85",
       "note": "Monthly €250 + €126 China Mobile dividend + €2 securities lending"
+    },
+    {
+      "date": "2026-07-31",
+      "action": "buy",
+      "ticker": "FLOW",
+      "name": "Flow Traders",
+      "qty": 39,
+      "price": "€26.08",
+      "note": "August model update"
+    },
+    {
+      "date": "2026-07-31",
+      "action": "buy",
+      "ticker": "ACOMO",
+      "name": "Amsterdam Commodities",
+      "qty": 42,
+      "price": "€23.70",
+      "note": "August model update"
+    },
+    {
+      "date": "2026-07-31",
+      "action": "buy",
+      "ticker": "LBTYK",
+      "name": "Liberty Global Class C",
+      "qty": 115,
+      "price": "$10.125",
+      "note": "Two fills (15 + 100 shares); included the monthly €250 contribution"
     }
   ]
 }

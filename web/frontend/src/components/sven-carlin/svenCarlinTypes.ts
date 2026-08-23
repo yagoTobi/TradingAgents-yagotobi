@@ -1,38 +1,22 @@
-// TypeScript interfaces for Sven Carlin Research API responses.
-// Interfaces used as Table row types extend Record<string, unknown>
-// as required by the Astryx Table component.
+// TypeScript interfaces for the Sven Carlin API fields consumed by the UI.
+// Table row types extend Record<string, unknown> for the Astryx Table component.
+
+export type SleeveSignal = 'eligible' | 'watch' | 'outside' | 'review'
 
 export interface CoverageRow extends Record<string, unknown> {
   stock?: string | null
   ticker: string
+  stockKey?: string | null
+  sleeveSignal?: SleeveSignal
   priceOrMktCap: number | null
   intrinsic10pct: number | null
   ratio: number | null
-  updated?: string | null
   lynchType?: string | null
   comment?: string | null
   mainRisk?: string | null
   strategy?: string | null
-  wouldSvenBuy?: string | null
-  ratingMay?: string | null
   ratingJul?: string | null
-}
-
-export interface StockSummary extends Record<string, unknown> {
-  ticker: string
-  name?: string | null
-  exchange?: string | null
-  country?: string | null
-  sector?: string | null
-  currency?: string | null
-  lynchType?: string | null
-  ratingCurrent?: string | null
-}
-
-export interface RatingEntry {
-  date: string
-  rating: string
-  source?: string | null
+  ratingAug?: string | null
 }
 
 export interface StockStory {
@@ -41,59 +25,43 @@ export interface StockStory {
   catch?: string | null
 }
 
-export interface ValuationScenario {
-  label: string
-  probability?: number | null
-  presentValue?: number | null
-  narrative?: string | null
-}
-
-export interface Valuation {
-  metric?: string | null
-  startValue?: number | null
-  discountRatePct?: number | null
-  scenarios?: ValuationScenario[]
-  intrinsicValue?: number | null
-  ratio?: number | null
-  buyBelowPrice?: number | null
-}
-
 export interface Risk {
   title: string
   plain?: string | null
 }
 
-export interface PortfolioMembership {
-  portfolio: string
-  weightPct?: number | null
-  status?: string | null
+export interface StockSummary extends Record<string, unknown> {
+  detailKey?: string
+  ticker: string
+  name?: string | null
+  exchange?: string | null
+  country?: string | null
+  sector?: string | null
+  lynchType?: string | null
+  ratingCurrent?: string | null
+  story?: StockStory | null
+  risks?: Risk[]
+}
+
+export interface RatingEntry {
+  date: string
+  rating: string
 }
 
 export interface Writeup {
-  frontmatter: Record<string, unknown>
   body: string
 }
 
 export interface StockDetail extends StockSummary {
-  story?: StockStory | null
   ratingHistory?: RatingEntry[]
-  priceAtAnalysis?: { value: number; date?: string } | null
-  keyStats?: Record<string, unknown> | null
-  valuation?: Valuation | null
-  risks?: Risk[]
   verdictQuote?: string | null
-  portfolioMembership?: PortfolioMembership[]
-  sources?: unknown[]
   writeup?: Writeup | null
 }
 
 export interface PortfolioPosition {
   ticker: string
   name?: string | null
-  qty?: number | null
-  localPrice?: number | null
   valueEUR?: number | null
-  weightPct?: number | null
 }
 
 export interface PortfolioSnapshot {
@@ -111,7 +79,6 @@ export interface PortfolioTransaction {
   name?: string | null
   qty?: number | null
   price?: string | null
-  note?: string | null
 }
 
 export interface Portfolio {
@@ -129,19 +96,20 @@ export interface Portfolio {
 
 export interface TimelineEvent {
   date: string
-  type?: string | null
   ticker?: string | null
   title: string
   summary?: string | null
-  source?: string | null
-  kind?: string | null
 }
 
 export interface QuadrantPoint {
   ticker: string
   name?: string | null
+  stockKey?: string
   risk?: string | number | null
   reward?: string | number | null
+  riskReason?: string | null
+  rewardReason?: string | null
+  rating?: string | null
 }
 
 export interface PhilosophyRule {
@@ -157,18 +125,12 @@ export interface PhilosophyQuote {
 
 export interface PhilosophyData {
   philosophy: {
-    portfolioComparison?: unknown[]
     rules?: PhilosophyRule[]
     quotes?: PhilosophyQuote[]
     marketView2026?: string | null
-    [key: string]: unknown
   }
   quadrant: {
     asOf?: string | null
-    axes?: unknown
     points?: QuadrantPoint[]
-    note?: string | null
-    [key: string]: unknown
   }
-  ftse_aim: unknown
 }

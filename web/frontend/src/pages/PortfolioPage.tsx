@@ -18,7 +18,6 @@ import {
 } from '../hooks/usePortfolioReturns'
 import { compareBy, allocationWithCash } from '../components/portfolio/portfolioTypes'
 import type { SortKey, SortState, GroupedSection, PieSlice } from '../components/portfolio/portfolioTypes'
-import { PageContainer } from '../components/layout/PageContainer'
 
 type PortfolioTab = 'holdings' | 'closed' | 'watchlist'
 const TAB_LABELS: Record<PortfolioTab, string> = {
@@ -137,59 +136,57 @@ export default function PortfolioPage() {
         </TabList>
       </div>
 
-      <div className="flex-1 overflow-auto px-6 pb-4">
-        <PageContainer>
-          {activeTab === 'watchlist' ? (
-            <WatchlistTab taxonomy={taxonomy} positions={positions} />
-          ) : activeTab === 'closed' ? (
-            <div className="pt-4">
-              <ClosedPositionsTable payload={closedData} />
-            </div>
-          ) : (
-            <>
-              {portfolioLoading && !portfolio && (
-                <p role="status" aria-live="polite" className="text-muted text-sm flex items-center gap-2">
-                  Loading portfolio…
-                </p>
-              )}
-              {portfolioError && !portfolioLoading && !portfolio && (
-                <p role="alert" className="text-negative text-sm">
-                  Failed to load portfolio: {portfolioError}
-                </p>
-              )}
-              {portfolio && (
-                positions.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center py-16">
-                    <BarChart2 className="w-8 h-8 text-muted mb-4" />
-                    <p className="text-muted text-sm">No positions found. Run a Flex pull to populate your portfolio.</p>
-                  </div>
-                ) : (
-                  <div className="pt-4">
-                    {pieData.length > 0 && <PortfolioAllocation data={pieData} heading={pieHeading} />}
-                    {!portfolio.reconciled && (
-                      <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/40 text-warning text-sm rounded">
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                        <span>Positions shown may be unreconciled as of {portfolio.as_of_date}</span>
-                      </div>
-                    )}
-                    <PortfolioHoldingsTable
-                      grouped={grouped}
-                      sort={sort}
-                      onSort={handleSort}
-                      expanded={expanded}
-                      onToggleExpand={toggleExpand}
-                      collapsedSections={collapsedSections}
-                      onToggleSection={toggleSection}
-                      taxonomy={taxonomy}
-                      onAssign={handleAssign}
-                      returnsByKey={returnsByKey}
-                    />
-                  </div>
-                )
-              )}
-            </>
-          )}
-        </PageContainer>
+      <div data-testid="portfolio-content" className="w-full min-w-0 flex-1 overflow-auto px-6 pb-4">
+        {activeTab === 'watchlist' ? (
+          <WatchlistTab taxonomy={taxonomy} positions={positions} />
+        ) : activeTab === 'closed' ? (
+          <div className="pt-4">
+            <ClosedPositionsTable payload={closedData} />
+          </div>
+        ) : (
+          <>
+            {portfolioLoading && !portfolio && (
+              <p role="status" aria-live="polite" className="text-muted text-sm flex items-center gap-2">
+                Loading portfolio…
+              </p>
+            )}
+            {portfolioError && !portfolioLoading && !portfolio && (
+              <p role="alert" className="text-negative text-sm">
+                Failed to load portfolio: {portfolioError}
+              </p>
+            )}
+            {portfolio && (
+              positions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center py-16">
+                  <BarChart2 className="w-8 h-8 text-muted mb-4" />
+                  <p className="text-muted text-sm">No positions found. Run a Flex pull to populate your portfolio.</p>
+                </div>
+              ) : (
+                <div className="pt-4">
+                  {pieData.length > 0 && <PortfolioAllocation data={pieData} heading={pieHeading} />}
+                  {!portfolio.reconciled && (
+                    <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/40 text-warning text-sm rounded">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>Positions shown may be unreconciled as of {portfolio.as_of_date}</span>
+                    </div>
+                  )}
+                  <PortfolioHoldingsTable
+                    grouped={grouped}
+                    sort={sort}
+                    onSort={handleSort}
+                    expanded={expanded}
+                    onToggleExpand={toggleExpand}
+                    collapsedSections={collapsedSections}
+                    onToggleSection={toggleSection}
+                    taxonomy={taxonomy}
+                    onAssign={handleAssign}
+                    returnsByKey={returnsByKey}
+                  />
+                </div>
+              )
+            )}
+          </>
+        )}
       </div>
     </div>
   )

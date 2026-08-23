@@ -17,6 +17,12 @@
       "date": "2026-07-01",
       "rating": "stable DIV BUY, 3% growth",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Stable dividend buy with approximately 3% growth",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [8]
     }
   ],
   "priceAtAnalysis": {
@@ -48,7 +54,7 @@
   "portfolioMembership": [
     {
       "portfolio": "model",
-      "weightPct": 7.86,
+      "weightPct": 6.68,
       "status": "active"
     }
   ],
@@ -57,6 +63,12 @@
       "file": "2-overviews/1 Stock By Stock Overview July 2026.pdf",
       "date": "2026-07-01",
       "kind": "overview"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [8]
     }
   ]
 }

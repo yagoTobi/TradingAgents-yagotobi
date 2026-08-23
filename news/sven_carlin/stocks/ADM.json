@@ -32,6 +32,12 @@
       "date": "2026-07-01",
       "rating": "NOT NOW",
       "source": "1 Stock By Stock Overview July 2026.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "NOT NOW — wait for a 5% dividend yield and a better point in the cycle",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [5]
     }
   ],
   "priceAtAnalysis": {
@@ -102,8 +108,8 @@
   "portfolioMembership": [
     {
       "portfolio": "model",
-      "weightPct": 1,
-      "status": "active"
+      "weightPct": 0,
+      "status": "sold"
     }
   ],
   "sources": [
@@ -121,6 +127,12 @@
       "file": "source/2-overviews (July 2026 overview)",
       "date": "2026-07",
       "kind": "overview"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [5]
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from '../context/ThemeContext'
-import { RedirectDashboard, RedirectReport } from '../App'
+import { RedirectDashboard, RedirectReport, RedirectSvenCarlin } from '../App'
 
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', {
@@ -27,9 +27,11 @@ function renderAtPath(path: string) {
           {/* redirect routes */}
           <Route path="/dashboard/:jobId" element={<RedirectDashboard />} />
           <Route path="/report/:ticker/:tradeDate" element={<RedirectReport />} />
+          <Route path="/digest/sven-carlin/*" element={<RedirectSvenCarlin />} />
           {/* targets */}
           <Route path="/tradingagents/dashboard/:jobId" element={<div data-testid="dashboard-page" />} />
           <Route path="/tradingagents/report/:ticker/:tradeDate" element={<div data-testid="report-page" />} />
+          <Route path="/sven-carlin/research" element={<div data-testid="sven-research-page" />} />
           <Route path="/" element={<div data-testid="portfolio-page" />} />
         </Routes>
       </MemoryRouter>
@@ -46,6 +48,11 @@ describe('route redirects', () => {
   it('/report/:ticker/:tradeDate redirects to /tradingagents/report/:ticker/:tradeDate', () => {
     renderAtPath('/report/AAPL/2024-01-01')
     expect(screen.getByTestId('report-page')).toBeInTheDocument()
+  })
+
+  it('/digest/sven-carlin redirects to /sven-carlin/research', () => {
+    renderAtPath('/digest/sven-carlin')
+    expect(screen.getByTestId('sven-research-page')).toBeInTheDocument()
   })
 
   it('/ renders portfolio-page', () => {

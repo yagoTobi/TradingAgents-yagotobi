@@ -2,6 +2,8 @@
   {
     "stock": "ADM",
     "ticker": "ADM",
+    "stockKey": "ADM",
+    "sleeveSignal": "watch",
     "priceOrMktCap": 77.93,
     "intrinsic10pct": 38.5604,
     "ratio": 0.4948,
@@ -12,11 +14,13 @@
     "strategy": "wait for the right time",
     "wouldSvenBuy": "Yes, but at the right price and nothing else better…",
     "ratingMay": "'ADM is now a cool stock, until the dividend yield is 5%, not a consideration for me.'",
-    "ratingJul": "NOT NOW"
+    "ratingJul": "NOT NOW",
+    "ratingAug": "NOT NOW — wait for a 5% dividend yield and a better point in the cycle"
   },
   {
     "stock": "BRK",
     "ticker": "BRK",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 1088.4903,
     "intrinsic10pct": 423.2662,
     "ratio": 0.3889,
@@ -27,11 +31,14 @@
     "strategy": "…",
     "wouldSvenBuy": "Yes",
     "ratingMay": null,
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   },
   {
     "stock": "FISERV",
     "ticker": "FISV",
+    "stockKey": "FISV",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 51.78,
     "intrinsic10pct": 53.6528,
     "ratio": 1.0362,
@@ -42,11 +49,14 @@
     "strategy": "Start slow and then adjust",
     "wouldSvenBuy": "hm, depends on other opportunities, let's see over time, for now no.",
     "ratingMay": "'The turnaround story continues, but from a value investing perspective the P/E ratio is low, but the debt is high and the risk is there. Thus more of a value bet.' — Q1 2026 revenue −3.6%; FY26 guidance reiterated at $8 EPS",
-    "ratingJul": "Good buy, depends on 2026 to 2028"
+    "ratingJul": "Good buy, depends on 2026 to 2028",
+    "ratingAug": "Good buy — patient 2027-2028 revaluation story"
   },
   {
     "stock": "TITLIS",
     "ticker": "TIBN",
+    "stockKey": "TIBN",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 50.0,
     "intrinsic10pct": 63.1612,
     "ratio": 1.2632,
@@ -57,11 +67,14 @@
     "strategy": "Good 10% intrinsic return",
     "wouldSvenBuy": "Yes, this one, sure, the lower price, the better",
     "ratingMay": "'The stock has been retracting from January when there was some increased buying. So, it remains the Swiss asset to own if you wish to own it. To see how the numbers turn out in 2030.'",
-    "ratingJul": "Good buy"
+    "ratingJul": "Good buy",
+    "ratingAug": "Good buy"
   },
   {
     "stock": "FLOW TRADERS",
     "ticker": "FLOW",
+    "stockKey": "FLOW",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 25.96,
     "intrinsic10pct": 29.8423,
     "ratio": 1.1495,
@@ -72,11 +85,14 @@
     "strategy": "buy",
     "wouldSvenBuy": "yes",
     "ratingMay": "'Given the environment FLOW is doing ok and that is also reflected into the stock price. FLOW is FLOW, not much to comment there, all explained in the thesis.'",
-    "ratingJul": "AMAZING BUY"
+    "ratingJul": "AMAZING BUY",
+    "ratingAug": "AMAZING BUY — strong results despite lower volatility"
   },
   {
     "stock": "Aker BP",
     "ticker": "AKRBF",
+    "stockKey": "AKRBP",
+    "sleeveSignal": "watch",
     "priceOrMktCap": 30.87,
     "intrinsic10pct": 26.359,
     "ratio": 0.8539,
@@ -87,11 +103,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "0% Diversified, 0% Model (money made) — 'Aker is up 50% as oil prices are up… I don't like the risk and reward for the model portfolio anymore.'",
-    "ratingJul": "NOT YET"
+    "ratingJul": "NOT YET",
+    "ratingAug": "NOT YET — interesting below roughly $30"
   },
   {
     "stock": "ACOMO",
     "ticker": "ACOMO",
+    "stockKey": "ACOMO",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 22.55,
     "intrinsic10pct": 30.0273,
     "ratio": 1.3316,
@@ -102,11 +121,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "7% diversified, 8% Model — 'The stock looks stable and the yield is 5.45%… I like the exposure and will leave it there over time.'",
-    "ratingJul": "GREAT BUY"
+    "ratingJul": "GREAT BUY",
+    "ratingAug": "GREAT BUY — defensive dividend growth at a low valuation"
   },
   {
     "stock": "First Pacific",
     "ticker": "0142.HK",
+    "stockKey": "FIRSTPACIFIC",
+    "sleeveSignal": "watch",
     "priceOrMktCap": 5.07,
     "intrinsic10pct": 5.5979,
     "ratio": 1.1041,
@@ -117,11 +139,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": null,
-    "ratingJul": "Good buy - watch ASIA"
+    "ratingJul": "Good buy - watch ASIA",
+    "ratingAug": "Good buy — watch Asia"
   },
   {
     "stock": "Charter",
     "ticker": "CHTR",
+    "stockKey": "CHTR",
+    "sleeveSignal": "outside",
     "priceOrMktCap": 135.44,
     "intrinsic10pct": 283.9831,
     "ratio": 2.0967,
@@ -132,11 +157,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "'CHTR is a value investing bet… I personally want to look for true value investments, without the possibility of total loss. So, this is not for me.' — asymmetric: 3x @40% / 2x @20% / flat @20% / total loss @20%",
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   },
   {
     "stock": "Glencore",
     "ticker": "GLEN",
+    "stockKey": "GLEN",
+    "sleeveSignal": "watch",
     "priceOrMktCap": 82.0,
     "intrinsic10pct": 59.8765,
     "ratio": 0.7302,
@@ -147,11 +175,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "'the current copper price is very exuberant… give me a recession and I'll be looking at copper with great detail. Until then, enjoy the exuberance.' (watchlist)",
-    "ratingJul": "just a watchlist buy for me now"
+    "ratingJul": "just a watchlist buy for me now",
+    "ratingAug": "Watchlist buy"
   },
   {
     "stock": "JD",
     "ticker": "JD",
+    "stockKey": "JD",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 26.78,
     "intrinsic10pct": 21.3939,
     "ratio": 0.7989,
@@ -162,11 +193,13 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "4% Diversified, 0% Model — 'good for the diversified'; for the Model 'I would need to see some strong competitive advantage… plus I might require bigger discounts for China'",
-    "ratingJul": "Looks like a GOOD BUY"
+    "ratingJul": "Looks like a GOOD BUY",
+    "ratingAug": "GOOD BUY"
   },
   {
     "stock": "Greggs",
     "ticker": "GRG",
+    "sleeveSignal": "review",
     "priceOrMktCap": 1518.1,
     "intrinsic10pct": 1466.3588,
     "ratio": 0.9659,
@@ -177,11 +210,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": null,
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   },
   {
     "stock": "Man Wah",
     "ticker": "1999",
+    "stockKey": "MANWAH",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 2.97,
     "intrinsic10pct": 4.7634,
     "ratio": 1.6038,
@@ -192,11 +228,14 @@
     "strategy": "it looks at cyclical bottoms",
     "wouldSvenBuy": "hm..",
     "ratingMay": null,
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": "Value in the cycle — 2% diversified position"
   },
   {
     "stock": "CK Hutchison",
     "ticker": "0001.HK",
+    "stockKey": "CKHUTCH",
+    "sleeveSignal": "outside",
     "priceOrMktCap": null,
     "intrinsic10pct": null,
     "ratio": null,
@@ -207,11 +246,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "0% money made — 'I am inclined to sell, money made. Then look for better.' (6.7% of model; value unlocking)",
-    "ratingJul": "0% money made"
+    "ratingJul": "0% money made",
+    "ratingAug": "SOLD — 0% position, money made"
   },
   {
     "stock": "Liberty Global",
     "ticker": "LBTY",
+    "stockKey": "LBTY",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": null,
     "intrinsic10pct": null,
     "ratio": null,
@@ -222,11 +264,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "'Liberty remains the value sum of parts telco play. If the Ziggo Group spin works well, there might be some value unlocking.'",
-    "ratingJul": "GOOD BUY on next spin news"
+    "ratingJul": "GOOD BUY on next spin news",
+    "ratingAug": "GOOD BUY — mid-2027 Ziggo catalyst approaching"
   },
   {
     "stock": "HP",
     "ticker": "HPQ",
+    "stockKey": "HPQ",
+    "sleeveSignal": "watch",
     "priceOrMktCap": null,
     "intrinsic10pct": null,
     "ratio": null,
@@ -237,11 +282,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "'A bit higher, but ok. Still the same holds… I'll see whether I wish to include this. When I'll do a generalized overview.' (considering for the upgraded diversified)",
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   },
   {
     "stock": "NOMD",
     "ticker": "NOMD",
+    "stockKey": "NOMD",
+    "sleeveSignal": "review",
     "priceOrMktCap": null,
     "intrinsic10pct": null,
     "ratio": null,
@@ -252,11 +300,14 @@
     "strategy": null,
     "wouldSvenBuy": null,
     "ratingMay": "'Nomad remains the turnaround bet the management discussed… Nothing new in the conference call… the story remains the same.'",
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   },
   {
     "stock": "Alibaba",
     "ticker": "BABA",
+    "stockKey": "BABA",
+    "sleeveSignal": "outside",
     "priceOrMktCap": 123.5,
     "intrinsic10pct": null,
     "ratio": null,
@@ -267,11 +318,14 @@
     "strategy": "buy the AI bet, otherwise wait (below $100 for margin of safety)",
     "wouldSvenBuy": "AI BET yes, rest wait",
     "ratingMay": "Tomorrow — analysis deferred (section left as a placeholder 'dafsa')",
-    "ratingJul": "AI BET BUY, rest wait"
+    "ratingJul": "AI BET BUY, rest wait",
+    "ratingAug": "AI BET BUY; otherwise wait and reassess below $100"
   },
   {
     "stock": "China Mobile",
     "ticker": "0941.HK",
+    "stockKey": "CHINAMOBILE",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 78.2,
     "intrinsic10pct": null,
     "ratio": null,
@@ -282,11 +336,14 @@
     "strategy": "hold, collect dividends",
     "wouldSvenBuy": "stable DIV BUY",
     "ratingMay": null,
-    "ratingJul": "stable DIV BUY, 3% growth"
+    "ratingJul": "stable DIV BUY, 3% growth",
+    "ratingAug": "Stable dividend buy, approximately 3% growth"
   },
   {
     "stock": "Mercadolibre",
     "ticker": "MELI",
+    "stockKey": "MELI",
+    "sleeveSignal": "eligible",
     "priceOrMktCap": 1638.54,
     "intrinsic10pct": 1032.56,
     "ratio": 0.63,
@@ -297,11 +354,14 @@
     "strategy": "buy on growth (watching)",
     "wouldSvenBuy": "Good buy on growth",
     "ratingMay": null,
-    "ratingJul": "Good buy on growth"
+    "ratingJul": "Good buy on growth",
+    "ratingAug": "Good buy on growth"
   },
   {
     "stock": "Nutrien",
     "ticker": "NTR",
+    "stockKey": "NTR",
+    "sleeveSignal": "watch",
     "priceOrMktCap": 72.86,
     "intrinsic10pct": null,
     "ratio": null,
@@ -312,11 +372,14 @@
     "strategy": "wait for the cycle",
     "wouldSvenBuy": "not yet",
     "ratingMay": "'I am waiting for Jansen to get online, to see some weakness in the cycle, let's see.'",
-    "ratingJul": "not yet"
+    "ratingJul": "not yet",
+    "ratingAug": "NOT YET"
   },
   {
     "stock": "Lanxess",
     "ticker": "LXS",
+    "stockKey": "LXS",
+    "sleeveSignal": "outside",
     "priceOrMktCap": 12.69,
     "intrinsic10pct": null,
     "ratio": null,
@@ -327,6 +390,7 @@
     "strategy": "gamble the cycle, small size",
     "wouldSvenBuy": "speculative only",
     "ratingMay": "'in a value investment approach with 20 similar names, the outcome should be good. But… there are no advantages which means the business can remain an ok/ugly business for longer.'",
-    "ratingJul": null
+    "ratingJul": null,
+    "ratingAug": null
   }
 ]

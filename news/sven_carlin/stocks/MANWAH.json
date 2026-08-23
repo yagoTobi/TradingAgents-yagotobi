@@ -13,7 +13,17 @@
   },
   "ratingCurrent": "Buy (2% diversified position)",
   "ratingHistory": [
-    { "date": "2026-07-07", "rating": "Buy (2% diversified position)", "source": "3-analyses/Man Wah HK.pdf" }
+    {
+      "date": "2026-07-07",
+      "rating": "Buy (2% diversified position)",
+      "source": "3-analyses/Man Wah HK.pdf"
+    },
+    {
+      "date": "2026-08-18",
+      "rating": "Value in the cycle — 2% diversified position",
+      "source": "1 Stock By Stock Overview Q2 2026.pdf",
+      "pages": [19]
+    }
   ],
   "priceAtAnalysis": { "value": 2.97, "date": "2026-07-07" },
   "keyStats": {
@@ -71,6 +81,16 @@
     { "portfolio": "diversified", "weightPct": 2, "status": "active" }
   ],
   "sources": [
-    { "file": "3-analyses/Man Wah HK.pdf", "date": "2026-07-07", "kind": "analysis" }
+    {
+      "file": "3-analyses/Man Wah HK.pdf",
+      "date": "2026-07-07",
+      "kind": "analysis"
+    },
+    {
+      "file": "1 Stock By Stock Overview Q2 2026.pdf",
+      "date": "2026-08-18",
+      "kind": "overview",
+      "pages": [19]
+    }
   ]
 }
