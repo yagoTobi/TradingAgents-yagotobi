@@ -55,6 +55,11 @@ describe('route redirects', () => {
     expect(screen.getByTestId('sven-research-page')).toBeInTheDocument()
   })
 
+  it('/digest/sven-carlin/research preserves the canonical child route', () => {
+    renderAtPath('/digest/sven-carlin/research')
+    expect(screen.getByTestId('sven-research-page')).toBeInTheDocument()
+  })
+
   it('/ renders portfolio-page', () => {
     renderAtPath('/')
     expect(screen.getByTestId('portfolio-page')).toBeInTheDocument()

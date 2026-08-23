@@ -80,6 +80,7 @@ export default function App() {
           <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
 
           {/* Sven Carlin research workspace */}
+          <Route path="/sven-carlin" element={<Navigate to="/sven-carlin/research" replace />} />
           <Route path="/sven-carlin/*" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}

@@ -49,12 +49,13 @@ export default function SvenCarlinPage() {
         data-testid="sven-carlin-content"
       >
         <Routes>
-          <Route path="/sven-carlin/research" element={<SvenCarlinResearch />} />
-          <Route path="/sven-carlin/research/:stockKey" element={<SvenCarlinResearch />} />
-          <Route path="/sven-carlin/portfolios" element={<SvenCarlinPortfolios />} />
-          <Route path="/sven-carlin/portfolios/:portfolioId" element={<SvenCarlinPortfolios />} />
-          <Route path="/sven-carlin/timeline" element={<SvenCarlinTimeline />} />
-          <Route path="/sven-carlin/philosophy" element={<SvenCarlinPhilosophy />} />
+          <Route index element={<Navigate to="/sven-carlin/research" replace />} />
+          <Route path="research" element={<SvenCarlinResearch />} />
+          <Route path="research/:stockKey" element={<SvenCarlinResearch />} />
+          <Route path="portfolios" element={<SvenCarlinPortfolios />} />
+          <Route path="portfolios/:portfolioId" element={<SvenCarlinPortfolios />} />
+          <Route path="timeline" element={<SvenCarlinTimeline />} />
+          <Route path="philosophy" element={<SvenCarlinPhilosophy />} />
           <Route path="*" element={<Navigate to="/sven-carlin/research" replace />} />
         </Routes>
       </div>

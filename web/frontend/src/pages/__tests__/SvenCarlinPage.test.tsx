@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import SvenCarlinPage from '../SvenCarlinPage'
 
@@ -257,7 +257,9 @@ function renderSvenPage(
     <ThemeProvider>
       <MemoryRouter initialEntries={[initialEntry]}>
         <LocationProbe />
-        <SvenCarlinPage />
+        <Routes>
+          <Route path="/sven-carlin/*" element={<SvenCarlinPage />} />
+        </Routes>
       </MemoryRouter>
     </ThemeProvider>,
   )
@@ -279,6 +281,17 @@ describe('SvenCarlinPage', () => {
 
     it('shows the integrated Research index by default', async () => {
       renderSvenPage()
+      await waitFor(() =>
+        expect(screen.getByTestId('research-index')).toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('route-location')).toHaveTextContent(
+        '/sven-carlin/research',
+      )
+    })
+
+    it('redirects the bare Sven workspace URL to the Research index', async () => {
+      renderSvenPage(makeDefaultFetch(), '/sven-carlin')
+
       await waitFor(() =>
         expect(screen.getByTestId('research-index')).toBeInTheDocument(),
       )
