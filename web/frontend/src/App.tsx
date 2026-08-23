@@ -14,6 +14,7 @@ const PortfolioPage = lazy(() => import('./pages/PortfolioPage'))
 const InstrumentPage = lazy(() => import('./pages/InstrumentPage'))
 const DigestPage = lazy(() => import('./pages/DigestPage'))
 const SvenCarlinPage = lazy(() => import('./pages/SvenCarlinPage'))
+const SuperinvestorPage = lazy(() => import('./pages/SuperinvestorPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const ReportViewerPage = lazy(() => import('./pages/ReportViewerPage'))
@@ -78,6 +79,7 @@ export default function App() {
 
           {/* Digest */}
           <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
+          <Route path="/digest/superinvestors" element={<LazyRoute><SuperinvestorPage /></LazyRoute>} />
 
           {/* Sven Carlin research workspace */}
           <Route path="/sven-carlin" element={<Navigate to="/sven-carlin/research" replace />} />

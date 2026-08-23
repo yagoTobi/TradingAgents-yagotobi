@@ -7,10 +7,9 @@ import { Section } from '@astryxdesign/core/Section'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { DigestAnalystDataroma } from '../components/digest/DigestAnalystDataroma'
 import { DigestVideoSection } from '../components/digest/DigestVideoSection'
-import type { AnalystItem, DataromaItem, PullResult, VideoItem } from '../components/digest/digestTypes'
+import type { AnalystItem, PullResult, VideoItem } from '../components/digest/digestTypes'
 import type {
   DigestAnalystsResponse,
-  DigestDataromaResponse,
   DigestRefreshCreatedResponse,
   DigestVideosResponse,
   LocalOnlyUnavailable,
@@ -52,7 +51,6 @@ function isUnavailable(value: object): value is LocalOnlyUnavailable {
 export default function DigestPage() {
   const [videos, setVideos] = useState<VideoItem[]>([])
   const [analysts, setAnalysts] = useState<AnalystItem[]>([])
-  const [dataroma, setDataroma] = useState<DataromaItem[]>([])
   const [loading, setLoading] = useState(true)
   const [localOnly, setLocalOnly] = useState(false)
   const [localOnlyReason, setLocalOnlyReason] = useState('')
@@ -88,15 +86,6 @@ export default function DigestPage() {
     setAnalysts(data.items)
   }, [])
 
-  const fetchDataroma = useCallback(async (signal?: AbortSignal) => {
-    const data = await requestJson<DigestDataromaResponse | LocalOnlyUnavailable>(
-      '/api/digest/dataroma',
-      { signal },
-    )
-    if (isUnavailable(data)) return
-    setDataroma(data.items)
-  }, [])
-
   const fetchAll = useCallback(async (wallet: boolean, signal?: AbortSignal) => {
     setLoading(true)
     setLoadError(null)
@@ -104,7 +93,6 @@ export default function DigestPage() {
       await Promise.all([
         fetchVideos(wallet, signal),
         fetchAnalysts(signal),
-        fetchDataroma(signal),
       ])
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') return
@@ -112,7 +100,7 @@ export default function DigestPage() {
     } finally {
       setLoading(false)
     }
-  }, [fetchVideos, fetchAnalysts, fetchDataroma])
+  }, [fetchVideos, fetchAnalysts])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -138,7 +126,7 @@ export default function DigestPage() {
     pullControllerRef.current?.abort()
     pullControllerRef.current = controller
     try {
-      const postJson = await requestJson<DigestRefreshCreatedResponse | LocalOnlyUnavailable>('/api/digest/refresh', {
+      const postJson = await requestJson<DigestRefreshCreatedResponse | LocalOnlyUnavailable>('/api/digest/youtube/refresh', {
         method: 'POST',
         signal: controller.signal,
       })
@@ -249,7 +237,7 @@ export default function DigestPage() {
           ) : (
             <>
               <DigestVideoSection videos={videos} walletFilter={walletFilter} />
-              <DigestAnalystDataroma analysts={analysts} dataroma={dataroma} />
+              <DigestAnalystDataroma analysts={analysts} />
             </>
           )}
         </PageContainer>

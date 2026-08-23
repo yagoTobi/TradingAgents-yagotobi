@@ -31,6 +31,9 @@ EXPECTED_TABLES = {
     "report_tickers",
     "analyst_views",
     "dataroma_snapshots",
+    "dataroma_managers",
+    "dataroma_activity",
+    "sec13f_holdings",
     "digest_refresh_jobs",
 }
 
@@ -42,7 +45,6 @@ EXPECTED_TABLES = {
 def test_open_db_creates_all_tables_and_sets_schema_version(db_path: Path):
     with news_store.open_db(db_path) as conn:
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        assert news_store.SCHEMA_VERSION == 1
         assert version == news_store.SCHEMA_VERSION
 
         tables = {
@@ -81,17 +83,26 @@ def test_all_six_tables_expose_key_columns(db_path: Path):
         assert {"channel_id", "rolling_summary", "window_n", "updated_at"} <= cols("analyst_views")
         assert {"id", "kind", "investor_code", "derived_summary", "source_url",
                 "as_of", "last_checked_at"} <= cols("dataroma_snapshots")
-        assert {"job_id", "status", "sources_json", "counts_json", "errors_json",
+        assert {"job_id", "pipeline", "status", "sources_json", "counts_json", "errors_json",
                 "started_at", "ended_at"} <= cols("digest_refresh_jobs")
+        assert {"manager_code", "display_name", "sec_cik", "enabled", "priority"} <= cols(
+            "dataroma_managers"
+        )
+        assert {"guid", "manager_code", "filing_quarter", "actions_json"} <= cols(
+            "dataroma_activity"
+        )
+        assert {"manager_code", "filing_quarter", "cusip", "ticker"} <= cols(
+            "sec13f_holdings"
+        )
 
 
 @pytest.mark.unit
 def test_open_db_idempotent_second_open_keeps_version(db_path: Path):
     with news_store.open_db(db_path) as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
-    # Re-open the same file: schema already at version, no error, still 1.
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == news_store.SCHEMA_VERSION
+    # Re-open the same file: schema already at version and remains stable.
     with news_store.open_db(db_path) as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == news_store.SCHEMA_VERSION
 
 
 @pytest.mark.unit
@@ -280,6 +291,28 @@ def test_second_concurrent_refresh_is_rejected(db_path: Path):
         news_store.create_refresh_job(conn, ["youtube"])
         with pytest.raises(news_store.RefreshInProgressError):
             news_store.create_refresh_job(conn, ["youtube"])
+
+
+@pytest.mark.unit
+def test_different_refresh_pipelines_can_run_concurrently(db_path: Path):
+    with news_store.open_db(db_path) as conn:
+        youtube_job = news_store.create_refresh_job(
+            conn,
+            ["youtube"],
+            pipeline="youtube",
+        )
+        superinvestor_job = news_store.create_refresh_job(
+            conn,
+            ["dataroma_rss"],
+            pipeline="superinvestors",
+        )
+
+        assert youtube_job != superinvestor_job
+        assert news_store.get_refresh_job(conn, youtube_job)["pipeline"] == "youtube"
+        assert (
+            news_store.get_refresh_job(conn, superinvestor_job)["pipeline"]
+            == "superinvestors"
+        )
 
 
 @pytest.mark.unit

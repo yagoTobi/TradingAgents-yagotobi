@@ -18,6 +18,7 @@ from web.backend.digest_models import (
     DigestVideoItem,
     DigestVideosResponse,
     LocalOnlyUnavailable,
+    SuperinvestorOverviewResponse,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +33,7 @@ _ROOT_MODELS = (
     DigestRefreshCreatedResponse,
     DigestRefreshStatusResponse,
     DigestVideoItem,
+    SuperinvestorOverviewResponse,
 )
 
 

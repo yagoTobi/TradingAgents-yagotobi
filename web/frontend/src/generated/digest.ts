@@ -111,11 +111,66 @@ export interface DigestRefreshCreatedResponse {
 
 export interface DigestRefreshStatusResponse {
   job_id: string
+  pipeline: string
   status: 'queued' | 'running' | 'done' | 'error'
   sources: Array<string>
   counts: Record<string, JsonValue>
   errors: Record<string, JsonValue>
   started_at?: string | null
   ended_at?: string | null
+  generated_at: string
+}
+
+export interface SuperinvestorOpportunity {
+  symbol: string
+  company_name?: string | null
+  score: number
+  manager_count: number
+  managers: Array<string>
+  action_counts: Record<string, number>
+  latest_at?: string | null
+  filing_quarter?: string | null
+  owned: boolean
+  watchlisted: boolean
+  sec_manager_count: number
+  rationale: Array<string>
+}
+
+export interface SuperinvestorActivityItem {
+  guid: string
+  manager_code: string
+  manager_name: string
+  filing_quarter?: string | null
+  published_at?: string | null
+  source_url?: string | null
+  actions: Record<string, Array<string>>
+}
+
+export interface SuperinvestorManagerItem {
+  manager_code: string
+  display_name: string
+  cik_configured: boolean
+  enabled: boolean
+  priority: number
+  source_url?: string | null
+  last_activity_at?: string | null
+  latest_quarter?: string | null
+}
+
+export interface SuperinvestorStats {
+  candidate_count: number
+  portfolio_signal_count: number
+  active_manager_count: number
+  latest_quarter?: string | null
+  sec_manager_count: number
+}
+
+export interface SuperinvestorOverviewResponse {
+  opportunities: Array<SuperinvestorOpportunity>
+  portfolio_signals: Array<SuperinvestorOpportunity>
+  recent_activity: Array<SuperinvestorActivityItem>
+  managers: Array<SuperinvestorManagerItem>
+  stats: SuperinvestorStats
+  lag_note: string
   generated_at: string
 }

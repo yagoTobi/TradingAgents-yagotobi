@@ -96,6 +96,12 @@ export default function AppShellLayout() {
                 label="Sven Carlin Research"
                 isSelected={pathname.startsWith('/sven-carlin')}
               />
+              <SideNavItem
+                as={RouterSideNavLink}
+                href="/digest/superinvestors"
+                label="Superinvestor Signals"
+                isSelected={pathname === '/digest/superinvestors'}
+              />
             </SideNavItem>
           </SideNavSection>
         </SideNav>

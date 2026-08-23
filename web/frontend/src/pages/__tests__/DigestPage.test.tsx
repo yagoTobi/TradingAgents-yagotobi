@@ -94,30 +94,12 @@ const ANALYSTS_RESPONSE = {
   generated_at: '2026-07-17T10:30:00Z',
 }
 
-const DATAROMA_RESPONSE = {
-  items: [
-    {
-      kind: 'portfolio',
-      investor_code: 'BUFFETT',
-      derived_summary: 'Heavy concentration in financials and consumer staples.',
-      source_url: 'https://dataroma.com/m/holdings.php?m=BRK',
-      as_of: '2026-06-30',
-      last_checked_at: '2026-07-17T08:00:00Z',
-      lag_note: '~45 days lag (13F)',
-    },
-  ],
-  total: 1,
-  as_of: '2026-06-30',
-  lag_note: '~45 days lag (13F)',
-  generated_at: '2026-07-17T10:30:00Z',
-}
-
 type FetchInit = { method?: string } | undefined
 
 function makeDefaultFetch() {
   return vi.fn().mockImplementation((url: string, init?: FetchInit) => {
     const u = String(url)
-    if (init?.method === 'POST' && u.includes('/api/digest/refresh')) {
+    if (init?.method === 'POST' && u.includes('/api/digest/youtube/refresh')) {
       return Promise.resolve({
         ok: true,
         status: 200,
@@ -136,9 +118,6 @@ function makeDefaultFetch() {
     }
     if (u.includes('/api/digest/analysts')) {
       return Promise.resolve({ ok: true, status: 200, json: async () => ANALYSTS_RESPONSE })
-    }
-    if (u.includes('/api/digest/dataroma')) {
-      return Promise.resolve({ ok: true, status: 200, json: async () => DATAROMA_RESPONSE })
     }
     return Promise.reject(new Error(`Unhandled fetch: ${url}`))
   })
@@ -219,9 +198,6 @@ describe('DigestPage', () => {
           if (u.includes('/api/digest/videos')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })
           }
-          if (u.includes('/api/digest/dataroma')) {
-            return Promise.resolve({ ok: true, status: 200, json: async () => DATAROMA_RESPONSE })
-          }
           return Promise.reject(new Error(`Unhandled fetch: ${url}`))
         }),
       )
@@ -230,23 +206,33 @@ describe('DigestPage', () => {
       expect(name).toHaveTextContent('TechChannel')
     })
 
-    it('renders dataroma lag note and citation link', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
+    it('does not request or render Dataroma on the YouTube digest page', async () => {
+      const fetchMock = makeDefaultFetch()
+      vi.stubGlobal('fetch', fetchMock)
       render(<DigestPage />, { wrapper: Wrapper })
-      await waitFor(() => expect(screen.getByTestId('dataroma-card')).toBeInTheDocument())
-      expect(screen.getByTestId('lag-note').textContent).toContain('45 days lag')
-      const link = screen.getByTestId('dataroma-citation')
-      expect(link).toHaveAttribute('href', 'https://dataroma.com/m/holdings.php?m=BRK')
+      await screen.findByText('NVDA AI Bull Case')
+
+      const urls = fetchMock.mock.calls.map((call: unknown[]) => String(call[0]))
+      expect(urls.some((url) => url.includes('/api/digest/dataroma'))).toBe(false)
+      expect(screen.queryByTestId('dataroma-card')).not.toBeInTheDocument()
+      expect(screen.queryByText('Dataroma aggregates')).not.toBeInTheDocument()
+      expect(screen.queryByText('No Dataroma data yet.')).not.toBeInTheDocument()
     })
 
-    it('renders dataroma derived summary text', async () => {
-      vi.stubGlobal('fetch', makeDefaultFetch())
+    it('keeps Superinvestor source names off the digest pull result', async () => {
+      const fetchMock = makeDefaultFetch()
+      vi.stubGlobal('fetch', fetchMock)
       render(<DigestPage />, { wrapper: Wrapper })
-      await waitFor(() =>
-        expect(
-          screen.getByText('Heavy concentration in financials and consumer staples.'),
-        ).toBeInTheDocument(),
-      )
+      await screen.findByText('NVDA AI Bull Case')
+
+      fireEvent.click(screen.getByTestId('pull-now-button'))
+      await screen.findByTestId('pull-counts')
+      const postUrls = fetchMock.mock.calls
+        .filter((call: unknown[]) => (call[1] as FetchInit)?.method === 'POST')
+        .map((call: unknown[]) => String(call[0]))
+      expect(postUrls).toContain('/api/digest/youtube/refresh')
+      expect(postUrls.some((url) => url.includes('/api/superinvestors/refresh'))).toBe(false)
+      expect(screen.getByTestId('pull-counts')).not.toHaveTextContent('dataroma')
     })
 
     it('shows partial badge when bullets.partial is true', async () => {
@@ -273,7 +259,6 @@ describe('DigestPage', () => {
           })
         }
         if (u.includes('/api/digest/analysts')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
-        if (u.includes('/api/digest/dataroma')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         return Promise.reject(new Error(`Unhandled: ${url}`))
       })
       vi.stubGlobal('fetch', partialFetch)
@@ -315,7 +300,6 @@ describe('DigestPage', () => {
           })
         }
         if (u.includes('/api/digest/analysts')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
-        if (u.includes('/api/digest/dataroma')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         return Promise.reject(new Error(`Unhandled: ${url}`))
       })
       vi.stubGlobal('fetch', errorFetch)
@@ -340,7 +324,7 @@ describe('DigestPage', () => {
 
       // POST was fired
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/api/digest/refresh'),
+        expect.stringContaining('/api/digest/youtube/refresh'),
         expect.objectContaining({ method: 'POST' }),
       )
       // Poll GET was fired
@@ -358,7 +342,7 @@ describe('DigestPage', () => {
     it('formats nested per-stage count objects instead of rendering [object Object]', async () => {
       const mockFetch = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
         const u = String(url)
-        if (init?.method === 'POST' && u.includes('/api/digest/refresh')) {
+        if (init?.method === 'POST' && u.includes('/api/digest/youtube/refresh')) {
           return Promise.resolve({ ok: true, status: 200, json: async () => ({ available: true, job_id: 'job1', status: 'queued' }) })
         }
         if (u.includes('/api/digest/refresh/')) {
@@ -371,7 +355,6 @@ describe('DigestPage', () => {
               counts: {
                 youtube: { added: 3, per_channel: {}, errors: {} },
                 transcripts: { total: 3, attempted: 3, ok: 3, no_captions: 0 },
-                dataroma: { produced: 4 },
                 summarize: { total: 39, summarized: 39, errors: 0 },
               },
             }),
@@ -379,7 +362,6 @@ describe('DigestPage', () => {
         }
         if (u.includes('/api/digest/videos')) return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })
         if (u.includes('/api/digest/analysts')) return Promise.resolve({ ok: true, status: 200, json: async () => ANALYSTS_RESPONSE })
-        if (u.includes('/api/digest/dataroma')) return Promise.resolve({ ok: true, status: 200, json: async () => DATAROMA_RESPONSE })
         return Promise.reject(new Error(`Unhandled fetch: ${url}`))
       })
       vi.stubGlobal('fetch', mockFetch)
@@ -393,14 +375,13 @@ describe('DigestPage', () => {
       expect(text).not.toContain('[object Object]')
       expect(text).toContain('youtube: 3 new')
       expect(text).toContain('transcripts: 3/3 ok')
-      expect(text).toContain('dataroma: 4')
       expect(text).toContain('summarize: 39/39')
     })
 
     it('shows "already running" error on 409 response', async () => {
       const mock409 = vi.fn().mockImplementation((url: string, init?: FetchInit) => {
         const u = String(url)
-        if (init?.method === 'POST' && u.includes('/api/digest/refresh')) {
+        if (init?.method === 'POST' && u.includes('/api/digest/youtube/refresh')) {
           return Promise.resolve({
             ok: false,
             status: 409,
@@ -409,7 +390,6 @@ describe('DigestPage', () => {
         }
         if (u.includes('/api/digest/videos'))  return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         if (u.includes('/api/digest/analysts')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
-        if (u.includes('/api/digest/dataroma')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
         return Promise.reject(new Error(`Unhandled: ${url}`))
       })
       vi.stubGlobal('fetch', mock409)
@@ -449,7 +429,6 @@ describe('DigestPage', () => {
           const u = String(url)
           if (u.includes('/api/digest/videos'))   return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
           if (u.includes('/api/digest/analysts'))  return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
-          if (u.includes('/api/digest/dataroma'))  return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
           return Promise.reject(new Error(`Unhandled: ${url}`))
         }),
       )
@@ -458,7 +437,6 @@ describe('DigestPage', () => {
         expect(screen.getByText('No video reports yet.')).toBeInTheDocument(),
       )
       expect(screen.getByText('No analyst summaries yet.')).toBeInTheDocument()
-      expect(screen.getByText('No Dataroma data yet.')).toBeInTheDocument()
     })
 
     it('shows a load error instead of treating a failed request as empty data', async () => {
@@ -474,9 +452,6 @@ describe('DigestPage', () => {
             })
           }
           if (u.includes('/api/digest/analysts')) {
-            return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
-          }
-          if (u.includes('/api/digest/dataroma')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) })
           }
           return Promise.reject(new Error(`Unhandled: ${url}`))
@@ -511,9 +486,6 @@ describe('DigestPage', () => {
           if (u.includes('/api/digest/analysts')) {
             return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [], total: 0 }) })
           }
-          if (u.includes('/api/digest/dataroma')) {
-            return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [], total: 0 }) })
-          }
           return Promise.reject(new Error(`Unhandled: ${url}`))
         }),
       )
@@ -523,7 +495,6 @@ describe('DigestPage', () => {
       )
       expect(screen.queryByTestId('videos-grid')).not.toBeInTheDocument()
       expect(screen.queryByTestId('analyst-card')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('dataroma-card')).not.toBeInTheDocument()
     })
   })
 })

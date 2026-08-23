@@ -89,24 +89,6 @@ const ANALYSTS = {
   generated_at: '2026-07-17T10:30:00Z',
 }
 
-const DATAROMA = {
-  items: [
-    {
-      kind: 'most_bought',
-      investor_code: '_AGG_',
-      derived_summary: 'Superinvestors were net buyers of large-cap tech this quarter.',
-      source_url: 'https://dataroma.com/m/home.php',
-      as_of: '2026-03-31',
-      last_checked_at: '2026-07-17T08:00:00Z',
-      lag_note: '~45-135 day quarterly lag',
-    },
-  ],
-  total: 1,
-  as_of: '2026-03-31',
-  lag_note: '~45-135 day quarterly lag',
-  generated_at: '2026-07-17T10:30:00Z',
-}
-
 async function seedDigestRoutes(page: Page) {
   await page.route('**/api/digest/**', async (route) => {
     const req = route.request()
@@ -114,13 +96,13 @@ async function seedDigestRoutes(page: Page) {
     const path = url.pathname
     const method = req.method()
 
-    if (path.endsWith('/api/digest/refresh') && method === 'POST') {
+    if (path.endsWith('/api/digest/youtube/refresh') && method === 'POST') {
       return route.fulfill({ status: 200, json: { available: true, job_id: 'job-e2e', status: 'queued' } })
     }
     if (path.includes('/api/digest/refresh/')) {
       return route.fulfill({
         status: 200,
-        json: { job_id: 'job-e2e', status: 'done', counts: { videos: 2, analysts: 1, dataroma: 1 } },
+        json: { job_id: 'job-e2e', pipeline: 'youtube', status: 'done', counts: { videos: 2, analysts: 1 } },
       })
     }
     if (path.endsWith('/api/digest/videos')) {
@@ -129,9 +111,6 @@ async function seedDigestRoutes(page: Page) {
     }
     if (path.endsWith('/api/digest/analysts')) {
       return route.fulfill({ status: 200, json: ANALYSTS })
-    }
-    if (path.endsWith('/api/digest/dataroma')) {
-      return route.fulfill({ status: 200, json: DATAROMA })
     }
     return route.fulfill({ status: 404, json: {} })
   })
@@ -157,18 +136,14 @@ test('renders seeded digest data from mocked API', async ({ page }) => {
 
   await expect(page.getByTestId('analyst-card')).toBeVisible()
   await expect(page.getByText('Persistent bull on AI infrastructure names.')).toBeVisible()
-
-  await expect(page.getByTestId('dataroma-card')).toBeVisible()
-  await expect(page.getByTestId('lag-note')).toContainText('quarterly lag')
-  await expect(page.getByTestId('dataroma-citation')).toHaveAttribute(
-    'href',
-    'https://dataroma.com/m/home.php',
-  )
+  await expect(page.getByTestId('dataroma-card')).toHaveCount(0)
+  await expect(page.getByTestId('lag-note')).toHaveCount(0)
+  await expect(page.getByTestId('dataroma-citation')).toHaveCount(0)
 })
 
 test('Pull-now posts a refresh, polls to done, and shows counts', async ({ page }) => {
   const postPromise = page.waitForRequest(
-    (r) => r.url().includes('/api/digest/refresh') && r.method() === 'POST',
+    (r) => r.url().includes('/api/digest/youtube/refresh') && r.method() === 'POST',
   )
   const pollPromise = page.waitForRequest((r) => r.url().includes('/api/digest/refresh/'))
 
