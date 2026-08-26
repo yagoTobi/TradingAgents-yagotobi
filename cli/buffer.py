@@ -31,9 +31,7 @@ class MessageBuffer:
         self.messages = deque(maxlen=max_length)
         self.tool_calls = deque(maxlen=max_length)
         self.current_report = None
-        self.final_report = None
         self.agent_status = {}
-        self.current_agent = None
         self.report_sections = {}
         self.selected_analysts = []
         self._processed_message_ids = set()
@@ -57,8 +55,6 @@ class MessageBuffer:
                 self.report_sections[section] = None
 
         self.current_report = None
-        self.final_report = None
-        self.current_agent = None
         self.messages.clear()
         self.tool_calls.clear()
         self._processed_message_ids.clear()
@@ -87,10 +83,9 @@ class MessageBuffer:
         self.tool_calls.append((timestamp, tool_name, args))
 
     def update_agent_status(self, agent, status):
-        """Set ``agent``'s status and mark it current; unknown agents are ignored."""
+        """Set ``agent``'s status; unknown agents are ignored."""
         if agent in self.agent_status:
             self.agent_status[agent] = status
-            self.current_agent = agent
 
     def update_report_section(self, section_name, content):
         """Store ``content`` for a known report section and refresh the rolling report."""
@@ -120,42 +115,3 @@ class MessageBuffer:
             self.current_report = (
                 f"### {section_titles[latest_section]}\n{latest_content}"
             )
-
-        self._update_final_report()
-
-    def _update_final_report(self):
-        report_parts = []
-
-        analyst_sections = ["market_report", "sentiment_report", "news_report", "fundamentals_report"]
-        if any(self.report_sections.get(section) for section in analyst_sections):
-            report_parts.append("## Analyst Team Reports")
-            if self.report_sections.get("market_report"):
-                report_parts.append(
-                    f"### Market Analysis\n{self.report_sections['market_report']}"
-                )
-            if self.report_sections.get("sentiment_report"):
-                report_parts.append(
-                    f"### Social Sentiment\n{self.report_sections['sentiment_report']}"
-                )
-            if self.report_sections.get("news_report"):
-                report_parts.append(
-                    f"### News Analysis\n{self.report_sections['news_report']}"
-                )
-            if self.report_sections.get("fundamentals_report"):
-                report_parts.append(
-                    f"### Fundamentals Analysis\n{self.report_sections['fundamentals_report']}"
-                )
-
-        if self.report_sections.get("investment_plan"):
-            report_parts.append("## Research Team Decision")
-            report_parts.append(f"{self.report_sections['investment_plan']}")
-
-        if self.report_sections.get("trader_investment_plan"):
-            report_parts.append("## Trading Team Plan")
-            report_parts.append(f"{self.report_sections['trader_investment_plan']}")
-
-        if self.report_sections.get("final_trade_decision"):
-            report_parts.append("## Portfolio Management Decision")
-            report_parts.append(f"{self.report_sections['final_trade_decision']}")
-
-        self.final_report = "\n\n".join(report_parts) if report_parts else None

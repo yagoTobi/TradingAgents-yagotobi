@@ -7,17 +7,17 @@ translate_chunk_to_events: ports cli/main.py:1056-1153 state machine, returning
 
 from __future__ import annotations
 
-import ast
 import datetime
 import json
 import threading
 from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage
 from langchain_core.outputs import LLMResult
 
 from cli.buffer import MessageBuffer
+from cli.messages import classify_message_type
 from cli.stats_handler import _model_from_serialized
 from tradingagents.llm_clients.pricing import compute_cost
 from tradingagents.roster import (
@@ -30,50 +30,6 @@ from tradingagents.roster import (
 )
 
 from .analysis_models import ANALYSIS_EVENT_ADAPTER
-
-
-def _is_empty(val) -> bool:
-    if val is None:
-        return True
-    if isinstance(val, str):
-        s = val.strip()
-        if not s:
-            return True
-        try:
-            return not bool(ast.literal_eval(s))
-        except (ValueError, SyntaxError):
-            return False
-    return not bool(val)
-
-
-def _extract_content_string(content) -> str | None:
-    if _is_empty(content):
-        return None
-    if isinstance(content, str):
-        return content.strip()
-    if isinstance(content, dict):
-        text = content.get("text", "")
-        return text.strip() if not _is_empty(text) else None
-    if isinstance(content, list):
-        parts = [
-            item.get("text", "").strip() if isinstance(item, dict) and item.get("type") == "text"
-            else (item.strip() if isinstance(item, str) else "")
-            for item in content
-        ]
-        result = " ".join(t for t in parts if t and not _is_empty(t))
-        return result if result else None
-    return str(content).strip() if not _is_empty(content) else None
-
-
-def _classify_message(message):
-    content = _extract_content_string(getattr(message, "content", None))
-    if isinstance(message, HumanMessage):
-        return ("Control" if content and content.strip() == "Continue" else "User", content)
-    if isinstance(message, ToolMessage):
-        return ("Data", content)
-    if isinstance(message, AIMessage):
-        return ("Agent", content)
-    return ("System", content)
 
 
 class WebSSECallback(BaseCallbackHandler):
@@ -207,7 +163,7 @@ def translate_chunk_to_events(
                 continue
             buffer._processed_message_ids.add(msg_id)
 
-        msg_type, content = _classify_message(message)
+        msg_type, content = classify_message_type(message)
         if content and content.strip():
             buffer.add_message(msg_type, content)
             events.append({

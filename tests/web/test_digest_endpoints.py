@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import json
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import news_store
 from web.backend import router_digest as digest_router_mod
@@ -22,18 +20,12 @@ class CapturingExecutor:
 
 
 @pytest.fixture
-def digest_client(tmp_path, monkeypatch):
+def digest_client(tmp_path, monkeypatch, client):
     monkeypatch.setenv("TRADINGAGENTS_NEWS_DB_PATH", str(tmp_path / "news.db"))
     monkeypatch.delenv("TRADINGAGENTS_STORAGE", raising=False)
     with news_store.open_db(tmp_path / "news.db"):
         pass
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    app.state.digest_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
+    return client
 
 
 def test_digest_videos_returns_empty_page_when_no_videos(digest_client):
@@ -307,7 +299,7 @@ def test_digest_runner_continues_past_single_source_failure(tmp_path, monkeypatc
         lambda conn: {"vid-1": {"total": 1, "held": 1, "statuses": {"ok": 1}}},
     )
 
-    digest_router_mod.DigestRefreshRunner(job_id).run()
+    digest_router_mod.run_digest_refresh(job_id)
 
     with news_store.open_db(tmp_path / "news.db") as conn:
         job = news_store.get_refresh_job(conn, job_id)
@@ -339,7 +331,7 @@ def test_digest_runner_aborts_when_atomic_claim_loses(tmp_path, monkeypatch):
 
     monkeypatch.setattr(youtube, "ingest_channels", ingest_spy)
 
-    digest_router_mod.DigestRefreshRunner(job_id).run()
+    digest_router_mod.run_digest_refresh(job_id)
 
     assert calls == {"youtube": 0}
 

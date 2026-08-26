@@ -10,6 +10,7 @@ import type { TickerTag, VideoItem } from './digestTypes'
 import { DigestVideoEmbed } from './DigestVideoEmbed'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 import { requestJson } from '../../api/client'
+import { formatRelativeTime } from '../../utils/relativeTime'
 
 type BadgeVariant = 'neutral' | 'success' | 'error' | 'warning'
 
@@ -19,16 +20,6 @@ function stanceToBadgeVariant(stance: string): BadgeVariant {
   if (s === 'bearish') return 'error'
   if (s === 'mixed') return 'warning'
   return 'neutral'
-}
-
-function relativeTime(iso: string): string {
-  const ms = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(ms / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs} hr ago`
-  return `${Math.floor(hrs / 24)} d ago`
 }
 
 function TickerChip({ tag }: { tag: TickerTag }) {
@@ -98,7 +89,7 @@ function VideoCard({ video }: { video: VideoItem }) {
           </Heading>
           <p className="text-sm text-secondary mt-0.5">
             {current.channel_name ?? current.channel_id}
-            {current.published_at && <> · {relativeTime(current.published_at)}</>}
+            {current.published_at && <> · {formatRelativeTime(current.published_at)}</>}
           </p>
         </div>
         {current.wallet_relevant && <Badge variant="info" label="Wallet" />}

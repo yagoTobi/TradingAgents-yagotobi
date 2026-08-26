@@ -120,6 +120,7 @@ export interface PortfolioResponse {
   reconciled: boolean
   account_id: string | null
   as_of_date: string | null
+  holdings_basis: 'broker' | 'ledger'
   nav_eur: number
   nav_basis: 'market' | 'cost' | 'mixed'
   nav_degraded: boolean
@@ -143,6 +144,7 @@ export interface PriceReturnWindows {
   '1m': PriceReturnWindow | null
   '3m': PriceReturnWindow | null
   '6m': PriceReturnWindow | null
+  ytd: PriceReturnWindow | null
   '1y': PriceReturnWindow | null
   '3y': PriceReturnWindow | null
   '5y': PriceReturnWindow | null

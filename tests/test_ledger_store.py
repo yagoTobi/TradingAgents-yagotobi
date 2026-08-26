@@ -18,10 +18,12 @@ from tradingagents.dataflows.ibkr.models import (
     CashFlowType,
     CorporateAction,
     CorporateActionType,
+    EquitySummary,
     FlexPullResult,
     FxRate,
     InstrumentInfo,
     OpenClose,
+    Position,
     TradeRow,
 )
 from tradingagents.storage import ledger_store
@@ -73,6 +75,7 @@ def test_open_db_initialises_schema(db_path: Path):
         for required in (
             "ledger_trades", "ledger_corporate_actions", "ledger_cash_flows",
             "flex_pulls", "positions_snapshot", "fx_rates_daily",
+            "broker_positions_snapshot", "broker_equity_summary",
             "instruments", "reconciliation_log",
         ):
             assert required in tables
@@ -190,6 +193,53 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
             ),
         ],
         fx_rates=[FxRate(date="2026-04-24", currency="USD", base_currency="EUR", rate=0.91)],
+        positions=[
+            Position(
+                account_id="U1",
+                con_id=1,
+                symbol="AAPL",
+                asset_class=AssetClass.STK,
+                currency="USD",
+                quantity=10,
+                cost_price=100,
+                cost_basis=1000,
+                close_price=120,
+                market_value=1200,
+                unrealized_pnl=200,
+                fx_rate_to_base=0.9,
+                level_of_detail="SUMMARY",
+                report_date="2026-04-24",
+            ),
+            Position(
+                account_id="U1",
+                con_id=1,
+                symbol="AAPL",
+                asset_class=AssetClass.STK,
+                currency="USD",
+                quantity=4,
+                cost_basis=400,
+                market_value=480,
+                unrealized_pnl=80,
+                fx_rate_to_base=0.9,
+                level_of_detail="LOT",
+                report_date="2026-04-24",
+            ),
+        ],
+        equity_summaries=[
+            EquitySummary(
+                account_id="U1",
+                currency="EUR",
+                report_date="2026-04-24",
+                cash=500,
+                stock=1080,
+                funds=120,
+                dividend_accruals=5,
+                interest_accruals=2,
+                total=1707,
+                source_run_id="run-2",
+                ingested_at=1.0,
+            ),
+        ],
         instruments=[InstrumentInfo(symbol="AAPL", asset_class=AssetClass.STK, con_id=1)],
     )
 
@@ -198,6 +248,30 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
         assert counts["new_trades"] == 2
         assert counts["new_corporate_actions"] == 1
         assert counts["new_cash_flows"] == 1
+        assert counts["broker_positions_upserted"] == 1
+        assert counts["equity_summaries_upserted"] == 1
+
+        broker = ledger_store.get_broker_positions_snapshot(
+            conn,
+            account_id="U1",
+            as_of_date="2026-04-25",
+        )
+        assert list(broker) == [1]
+        assert broker[1]["quantity"] == 10
+        assert broker[1]["market_value_native"] == 1200
+        assert broker[1]["unrealized_pnl_native"] == 200
+        assert broker[1]["fx_rate_to_base"] == 0.9
+        equity = ledger_store.get_broker_equity_summary(
+            conn,
+            account_id="U1",
+            as_of_date="2026-04-25",
+        )
+        assert equity is not None
+        assert equity["report_date"] == "2026-04-24"
+        assert equity["cash"] == 500
+        assert equity["dividend_accruals"] == 5
+        assert equity["interest_accruals"] == 2
+        assert equity["total"] == 1707
 
         # Idempotency: a second write of the same pull should land zero new rows
         # for the append-only tables. ``flex_pulls`` itself is INSERT OR REPLACE
@@ -206,6 +280,135 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
         assert counts2["new_trades"] == 0
         assert counts2["new_corporate_actions"] == 0
         assert counts2["new_cash_flows"] == 0
+
+
+@pytest.mark.unit
+def test_broker_snapshot_aggregates_lots_without_summary(db_path: Path):
+    positions = [
+        Position(
+            account_id="U1",
+            con_id=7,
+            symbol="FUND",
+            asset_class=AssetClass.FUND,
+            currency="EUR",
+            quantity=2,
+            cost_basis=20,
+            market_value=22,
+            unrealized_pnl=2,
+            fx_rate_to_base=1,
+            level_of_detail="LOT",
+            report_date="2026-04-24",
+        ),
+        Position(
+            account_id="U1",
+            con_id=7,
+            symbol="FUND",
+            asset_class=AssetClass.FUND,
+            currency="EUR",
+            quantity=3,
+            cost_basis=30,
+            market_value=36,
+            unrealized_pnl=6,
+            fx_rate_to_base=1,
+            level_of_detail="LOT",
+            report_date="2026-04-24",
+        ),
+    ]
+
+    with ledger_store.open_db(db_path) as conn:
+        written = ledger_store.upsert_broker_position_snapshots(
+            conn,
+            positions,
+            source_run_id="run-lots",
+            ingested_at=1.0,
+        )
+        broker = ledger_store.get_broker_positions_snapshot(
+            conn,
+            account_id="U1",
+            as_of_date="2026-04-24",
+        )
+
+    assert written == 1
+    assert broker[7]["quantity"] == 5
+    assert broker[7]["cost_basis_native"] == 50
+    assert broker[7]["market_value_native"] == 58
+    assert broker[7]["unrealized_pnl_native"] == 8
+
+
+@pytest.mark.unit
+def test_v5_migration_backfills_latest_cached_broker_positions(
+    db_path: Path,
+    tmp_path: Path,
+):
+    xml_path = tmp_path / "activity.xml"
+    xml_path.write_bytes(
+        b"""<?xml version="1.0"?>
+<FlexQueryResponse>
+  <FlexStatements count="1">
+    <FlexStatement accountId="U1" fromDate="20260424" toDate="20260424">
+      <AccountInformation accountId="U1" currency="EUR"/>
+      <EquitySummaryInBase>
+        <EquitySummaryByReportDateInBase accountId="U1" currency="EUR"
+          reportDate="20260424" cash="500" stock="1080" funds="120"
+          dividendAccruals="5" interestAccruals="2" total="1707"/>
+      </EquitySummaryInBase>
+      <OpenPositions>
+        <OpenPosition accountId="U1" conid="1" symbol="AAPL"
+          assetCategory="STK" currency="USD" position="10"
+          costBasisPrice="100" costBasisMoney="1000" markPrice="120"
+          positionValue="1200" fifoPnlUnrealized="200"
+          fxRateToBase="0.9" levelOfDetail="SUMMARY"
+          reportDate="20260424"/>
+      </OpenPositions>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>"""
+    )
+
+    with ledger_store.open_db(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO flex_pulls (
+                run_id, query_id, pulled_at, period_from, period_to,
+                xml_path, xml_sha256, position_count, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "run-migration",
+                123,
+                1.0,
+                "20260424",
+                "20260424",
+                str(xml_path),
+                "abc",
+                1,
+                "ok",
+            ),
+        )
+        conn.execute("DROP TABLE broker_positions_snapshot")
+        conn.execute("PRAGMA user_version = 4")
+
+    with ledger_store.open_db(db_path) as conn:
+        broker = ledger_store.get_broker_positions_snapshot(
+            conn,
+            account_id="U1",
+            as_of_date="2026-04-25",
+        )
+        equity = ledger_store.get_broker_equity_summary(
+            conn,
+            account_id="U1",
+            as_of_date="2026-04-25",
+        )
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+
+    assert version == ledger_store.SCHEMA_VERSION
+    assert broker[1]["report_date"] == "2026-04-24"
+    assert broker[1]["market_value_native"] == 1200
+    assert broker[1]["unrealized_pnl_native"] == 200
+    assert broker[1]["fx_rate_to_base"] == 0.9
+    assert equity is not None
+    assert equity["report_date"] == "2026-04-24"
+    assert equity["total"] == 1707
 
 
 @pytest.mark.unit

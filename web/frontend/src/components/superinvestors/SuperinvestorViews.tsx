@@ -14,22 +14,12 @@ import type {
   SuperinvestorOverviewResponse,
 } from '../../generated/digest'
 import { SuperinvestorManagerTable } from './SuperinvestorManagerTable'
+import { formatRelativeTime } from '../../utils/relativeTime'
 
 export type SuperinvestorViewName =
   'overview' | 'opportunities' | 'portfolio' | 'activity' | 'managers'
 
 type OpportunityRow = SuperinvestorOpportunity & Record<string, unknown>
-
-function relativeDate(value?: string | null): string {
-  if (!value) return 'No date'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86_400_000))
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 60) return `${days} days ago`
-  return date.toLocaleDateString()
-}
 
 function actionSummary(actions: Record<string, number>): string {
   return Object.entries(actions)
@@ -93,7 +83,9 @@ const opportunityColumns: TableColumn<OpportunityRow>[] = [
     renderCell: (row) => (
       <VStack gap={0.5}>
         <Text>{row.filing_quarter ?? 'Unknown'}</Text>
-        <Text type="supporting" color="secondary">{relativeDate(row.latest_at)}</Text>
+        <Text type="supporting" color="secondary">
+          {formatRelativeTime(row.latest_at, { style: 'calendar' })}
+        </Text>
       </VStack>
     ),
   },
@@ -147,7 +139,11 @@ function ActivityList({ rows }: { rows: SuperinvestorActivityItem[] }) {
               )}
             </VStack>
           }
-          endContent={<Text type="supporting" color="secondary">{relativeDate(item.published_at)}</Text>}
+          endContent={(
+            <Text type="supporting" color="secondary">
+              {formatRelativeTime(item.published_at, { style: 'calendar' })}
+            </Text>
+          )}
         />
       ))}
     </List>

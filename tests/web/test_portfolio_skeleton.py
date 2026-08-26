@@ -17,23 +17,12 @@ from __future__ import annotations
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
 from fastapi.testclient import TestClient
 
 from web.backend.main import app
 from web.backend.portfolio_models import PortfolioResponse
 
 EMPTY_PAYLOAD = PortfolioResponse().model_dump(mode="json", by_alias=True)
-
-
-@pytest.fixture()
-def client():
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def test_lifespan_sets_portfolio_executor():

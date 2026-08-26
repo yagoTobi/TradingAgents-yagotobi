@@ -38,6 +38,57 @@ interface Props {
   showErrors: boolean
 }
 
+function ModelField({
+  kind,
+  value,
+  options,
+  onChange,
+  showError,
+}: {
+  kind: 'Quick' | 'Deep'
+  value: string
+  options: ModelOption[]
+  onChange: (value: string) => void
+  showError: boolean
+}) {
+  const label = `${kind} Thinking Model`
+  const description = kind === 'Quick'
+    ? 'Used for analysts and debaters'
+    : 'Used for Research Manager & Portfolio Manager'
+  const status = showError
+    ? { type: 'error' as const, message: `${kind} model is required` }
+    : undefined
+
+  if (options.length > 0) {
+    return (
+      <Selector
+        label={label}
+        description={description}
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: '', label: '-- Select model --', disabled: true },
+          ...options,
+        ]}
+        isRequired
+        status={status}
+      />
+    )
+  }
+
+  return (
+    <TextInput
+      label={label}
+      description={description}
+      value={value}
+      onChange={onChange}
+      placeholder="Enter model ID"
+      isRequired
+      status={status}
+    />
+  )
+}
+
 export default function SetupProviderModels({
   step,
   form,
@@ -102,70 +153,20 @@ export default function SetupProviderModels({
           <Skeleton width="100%" height={180} />
         ) : (
           <>
-            {providerModels.quick.length > 0 ? (
-              <Selector
-                label="Quick Thinking Model"
-                description="Used for analysts and debaters"
-                value={form.quick_think_llm}
-                onChange={(v) => update({ quick_think_llm: v })}
-                options={[
-                  { value: '', label: '-- Select model --', disabled: true },
-                  ...providerModels.quick,
-                ]}
-                isRequired
-                status={
-                  showErrors && quickEmpty
-                    ? { type: 'error', message: 'Quick model is required' }
-                    : undefined
-                }
-              />
-            ) : (
-              <TextInput
-                label="Quick Thinking Model"
-                description="Used for analysts and debaters"
-                value={form.quick_think_llm}
-                onChange={(v) => update({ quick_think_llm: v })}
-                placeholder="Enter model ID"
-                isRequired
-                status={
-                  showErrors && quickEmpty
-                    ? { type: 'error', message: 'Quick model is required' }
-                    : undefined
-                }
-              />
-            )}
-            {providerModels.deep.length > 0 ? (
-              <Selector
-                label="Deep Thinking Model"
-                description="Used for Research Manager & Portfolio Manager"
-                value={form.deep_think_llm}
-                onChange={(v) => update({ deep_think_llm: v })}
-                options={[
-                  { value: '', label: '-- Select model --', disabled: true },
-                  ...providerModels.deep,
-                ]}
-                isRequired
-                status={
-                  showErrors && deepEmpty
-                    ? { type: 'error', message: 'Deep model is required' }
-                    : undefined
-                }
-              />
-            ) : (
-              <TextInput
-                label="Deep Thinking Model"
-                description="Used for Research Manager & Portfolio Manager"
-                value={form.deep_think_llm}
-                onChange={(v) => update({ deep_think_llm: v })}
-                placeholder="Enter model ID"
-                isRequired
-                status={
-                  showErrors && deepEmpty
-                    ? { type: 'error', message: 'Deep model is required' }
-                    : undefined
-                }
-              />
-            )}
+            <ModelField
+              kind="Quick"
+              value={form.quick_think_llm}
+              options={providerModels.quick}
+              onChange={(value) => update({ quick_think_llm: value })}
+              showError={showErrors && quickEmpty}
+            />
+            <ModelField
+              kind="Deep"
+              value={form.deep_think_llm}
+              options={providerModels.deep}
+              onChange={(value) => update({ deep_think_llm: value })}
+              showError={showErrors && deepEmpty}
+            />
             <TextInput
               label="Backend URL"
               value={form.backend_url}

@@ -59,6 +59,11 @@ export function PortfolioHeader({
                   Reconciled ✓
                 </span>
               )}
+              {!summaryPortfolio.reconciled && summaryPortfolio.holdings_basis === 'broker' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-warning/10 text-warning border border-warning/40">
+                  Ledger drift
+                </span>
+              )}
             </div>
           )}
 

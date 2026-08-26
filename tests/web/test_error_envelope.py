@@ -8,27 +8,17 @@ historical ``{"detail": ...}`` body — ``detail`` stays present, an optional
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import news_store
-from web.backend.main import app
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
+@pytest.fixture(autouse=True)
+def _news_db(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADINGAGENTS_NEWS_DB_PATH", str(tmp_path / "news.db"))
     monkeypatch.delenv("TRADINGAGENTS_STORAGE", raising=False)
     with news_store.open_db(tmp_path / "news.db"):
         pass
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def test_unknown_job_id_returns_404_with_detail(client):

@@ -1,19 +1,17 @@
 """Tests for the YouTube RSS/Atom ingestion path (cockpit M3, Task 2).
 
 Covers the committed-channel config (`load_channels` returns exactly the four
-UC ids with correct langs — NO live handle resolution), the feedparser-driven
-poll that upserts *new* videos by ``video_id`` without clobbering an existing
-row's transcript fields, the ``resolve_channel_id`` handle helper (used only for
-FUTURE additions, tested against fixture HTML — never the network), and the
+UC ids with correct langs), the feedparser-driven poll that upserts *new* videos
+by ``video_id`` without clobbering an existing row's transcript fields, and the
 error-surfacing contract: a 404 / malformed feed RAISES (or is recorded by
 ``ingest_channels``) rather than silently returning 0.
 
 All network is mocked: ``feedparser.parse`` is monkeypatched (a fixture Atom
-string is parsed offline, or a synthetic 404/429 ``FeedParserDict`` is returned)
-and ``youtube._fetch_html`` is monkeypatched for the resolver. No live calls.
+string is parsed offline, or a synthetic 404/429 ``FeedParserDict`` is returned).
+No live calls.
 
-Mirrors the style of ``tests/test_news_store.py`` / ``tests/test_reddit_fallback.py``:
-``@pytest.mark.unit``, ``tmp_path`` db, explicit path passed to ``open_db``.
+Mirrors the style of ``tests/test_news_store.py``: ``@pytest.mark.unit``,
+``tmp_path`` db, explicit path passed to ``open_db``.
 """
 from __future__ import annotations
 
@@ -81,17 +79,6 @@ FIXTURE_ATOM_NO_YTID = """<?xml version="1.0" encoding="UTF-8"?>
   </entry>
 </feed>
 """
-
-# A trimmed YouTube channel page: the UC id shows up in the canonical link, an
-# itemprop meta tag, and the embedded ytInitialData JSON. resolve_channel_id
-# only needs to find ONE of them.
-FIXTURE_CHANNEL_HTML = """<!DOCTYPE html><html><head>
-<link rel="canonical" href="https://www.youtube.com/channel/UCvCCLJkQpRg0NdT3zNcI08A">
-<meta itemprop="channelId" content="UCvCCLJkQpRg0NdT3zNcI08A">
-</head><body>
-<script>var ytInitialData = {"metadata":{"channelMetadataRenderer":{"channelId":"UCvCCLJkQpRg0NdT3zNcI08A"}}};</script>
-</body></html>"""
-
 
 def _fake_feed(*, status=None, bozo=0, entries=None, headers=None):
     """A synthetic feedparser result (no network) for status/bozo error paths."""
@@ -211,23 +198,6 @@ def test_poll_channel_skips_existing_and_preserves_transcript(db_path: Path, mon
         existing = news_store.get_video(conn, "dQw4w9WgXcQ")
         assert existing["transcript"] == "already fetched transcript body"
         assert existing["transcript_status"] == "ok"
-
-
-# ---------- resolve_channel_id (FUTURE additions only; fixture HTML, no net) ----------
-
-
-@pytest.mark.unit
-def test_resolve_channel_id_extracts_uc_from_fixture_html(monkeypatch):
-    monkeypatch.setattr(youtube, "_fetch_html", lambda *a, **k: FIXTURE_CHANNEL_HTML)
-    resolved = youtube.resolve_channel_id("@joseluiscava")
-    assert resolved == "UCvCCLJkQpRg0NdT3zNcI08A"
-
-
-@pytest.mark.unit
-def test_resolve_channel_id_raises_when_not_found(monkeypatch):
-    monkeypatch.setattr(youtube, "_fetch_html", lambda *a, **k: "<html>no channel here</html>")
-    with pytest.raises(youtube.YouTubeResolveError):
-        youtube.resolve_channel_id("@nobody")
 
 
 # ---------- error surfacing: 404 / malformed must NOT silently skip ----------

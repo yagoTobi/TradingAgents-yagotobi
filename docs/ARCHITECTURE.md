@@ -55,13 +55,11 @@ class CycleContext:
     as_of_date: str
     portfolio: PortfolioContext   # from ledger.db
     prices: PriceCache            # memoizing wrapper over dataflows
-    memory: MemoryView            # read-through into analysis_store.py
     reconciled: bool              # safety flag — False blocks dispatch
 ```
 
 - `portfolio` — read directly from `positions_snapshot` + `ledger_trades`. M1 already provides everything needed.
 - `prices` — new thin layer wrapping `tradingagents/dataflows/{yfinance,alpha_vantage,eodhd,finnhub}` with per-cycle memoization on `(ticker, field)`. Single fetch path; agents never call vendors directly during a cycle.
-- `memory` — straight read-through into the existing `analysis_store.py`. No new storage.
 - `reconciled` — `True` iff `reconciliation_log` has zero unresolved `BLOCKER` rows for `as_of_date`. The M3 orchestrator (when it lands) refuses to dispatch agents when this is `False`.
 
 **Contract sketch.**

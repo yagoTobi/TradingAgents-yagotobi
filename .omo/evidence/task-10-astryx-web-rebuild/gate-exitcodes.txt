@@ -1,6 +1,0 @@
-Wave 1 gate commands — exit codes (all must be 0)
-  npm run build               -> 0   (CSS 210.29 kB gzip 37.74 kB; benign :where(){} astryx minifier warning + pre-existing chunk-size note)
-  npm run test                -> 0   (14 test files / 74 tests passed)
-  npm run test:e2e            -> 0   (4 e2e tests passed)
-  npm run lint:test-integrity -> 0   (test-integrity: PASS)
-  npx astryx doctor           -> 0   (5 pass / 1 warn [themes, expected] / 0 fail / 2 info)

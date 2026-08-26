@@ -15,6 +15,7 @@ respectively.
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import time
@@ -28,11 +29,15 @@ from tradingagents.dataflows.ibkr.models import (
     CashReportEntry,
     CorporateAction,
     CorporateActionType,
+    EquitySummary,
     FlexPullResult,
     FxRate,
+    Position,
     TradeRow,
 )
 from tradingagents.storage.sqlite_base import open_sqlite
+
+logger = logging.getLogger(__name__)
 
 
 def make_instrument_key(isin: str | None, symbol: str) -> str:
@@ -45,7 +50,7 @@ def make_instrument_key(isin: str | None, symbol: str) -> str:
     return f"SYM:{symbol}"
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 6
 
 # Watchlist column bounds — kept in Python so the API layer and the DB CHECK
 # constraints agree on the same values (mirrors news_store's closed-value-set
@@ -171,6 +176,51 @@ CREATE TABLE IF NOT EXISTS positions_snapshot (
 );
 CREATE INDEX IF NOT EXISTS idx_snap_symbol ON positions_snapshot(account_id, symbol);
 
+-- IBKR's authoritative point-in-time OpenPositions summary. Values are stored
+-- in the instrument's native currency alongside fx_rate_to_base so consumers
+-- can produce base-currency market value and unrealized P&L without depending
+-- on a second market-data lookup.
+CREATE TABLE IF NOT EXISTS broker_positions_snapshot (
+    report_date          TEXT NOT NULL,
+    account_id           TEXT NOT NULL,
+    con_id               INTEGER NOT NULL,
+    symbol               TEXT NOT NULL,
+    asset_class          TEXT NOT NULL,
+    currency             TEXT NOT NULL,
+    quantity             REAL NOT NULL,
+    cost_price           REAL,
+    cost_basis_native    REAL,
+    close_price          REAL,
+    market_value_native  REAL,
+    unrealized_pnl_native REAL,
+    fx_rate_to_base      REAL,
+    source_run_id        TEXT NOT NULL,
+    ingested_at          REAL NOT NULL,
+    PRIMARY KEY (report_date, account_id, con_id)
+);
+CREATE INDEX IF NOT EXISTS idx_broker_positions_account
+    ON broker_positions_snapshot(account_id, report_date);
+
+-- IBKR's authoritative base-currency account NAV. Unlike cash + current
+-- positions, this includes report-date accruals and therefore matches the
+-- account statement's total exactly.
+CREATE TABLE IF NOT EXISTS broker_equity_summary (
+    report_date          TEXT NOT NULL,
+    account_id           TEXT NOT NULL,
+    currency             TEXT NOT NULL,
+    cash                 REAL NOT NULL,
+    stock                REAL NOT NULL,
+    funds                REAL NOT NULL,
+    dividend_accruals    REAL NOT NULL,
+    interest_accruals    REAL NOT NULL,
+    total                REAL NOT NULL,
+    source_run_id        TEXT NOT NULL,
+    ingested_at          REAL NOT NULL,
+    PRIMARY KEY (report_date, account_id)
+);
+CREATE INDEX IF NOT EXISTS idx_broker_equity_account
+    ON broker_equity_summary(account_id, report_date);
+
 -- IBKR's OWN authoritative point-in-time cash balance from the Activity Flex
 -- <CashReport> section. One row per currency per pull; the currency='BASE_SUMMARY'
 -- row carries the base-currency account total, the levelOfDetail='Currency' rows
@@ -267,13 +317,6 @@ def _default_db_path() -> Path:
     return Path.home() / ".tradingagents" / "db" / "ledger.db"
 
 
-def make_pull_run_id(query_id: int, period_from: str | None, period_to: str | None, started_at: float) -> str:
-    """Human-readable pull id, greppable in ``flex_pulls`` and as XML filename."""
-    pf = (period_from or "today").replace("-", "")
-    pt = (period_to or pf).replace("-", "")
-    return f"flex_{query_id}_{pf}_{pt}_{int(started_at)}"
-
-
 def make_trade_id(account_id: str, ib_exec_id: str) -> str:
     """Build the deterministic trade PK from account id and broker execution id."""
     return f"{account_id}__{ib_exec_id}"
@@ -328,6 +371,10 @@ def _init_schema(conn: sqlite3.Connection) -> None:
         return
     conn.executescript(_SCHEMA_SQL)
     seed_subcategories(conn)
+    if current < 5:
+        _backfill_latest_broker_position_snapshot(conn)
+    if current < 6:
+        _backfill_latest_broker_equity_summary(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -466,6 +513,250 @@ def upsert_fx_rates(conn: sqlite3.Connection, rates: Iterable[FxRate]) -> int:
     return cur.rowcount
 
 
+def _optional_sum(values: Iterable[float | None]) -> float | None:
+    present = [float(value) for value in values if value is not None]
+    return sum(present) if present else None
+
+
+def _canonical_broker_positions(positions: Iterable[Position]) -> list[dict]:
+    """Collapse IBKR SUMMARY + LOT OpenPosition rows to one row per instrument/date."""
+    grouped: dict[tuple[str, str, int], list[Position]] = {}
+    for position in positions:
+        if not position.report_date:
+            continue
+        key = (position.report_date, position.account_id, position.con_id)
+        grouped.setdefault(key, []).append(position)
+
+    canonical: list[dict] = []
+    for (report_date, account_id, con_id), rows in grouped.items():
+        summary_rows = [
+            row
+            for row in rows
+            if (row.level_of_detail or "").upper() == "SUMMARY"
+        ]
+        if summary_rows:
+            # A well-formed Flex report has exactly one SUMMARY row. Prefer the
+            # largest non-zero row defensively if the source duplicates it.
+            row = max(summary_rows, key=lambda item: abs(item.quantity))
+            quantity = row.quantity
+            cost_price = row.cost_price
+            cost_basis = row.cost_basis
+            close_price = row.close_price
+            market_value = row.market_value
+            unrealized_pnl = row.unrealized_pnl
+            fx_rate = row.fx_rate_to_base
+        else:
+            # CSV imports and some hand-edited fixtures may carry only lot rows.
+            # Aggregate additive money/quantity fields rather than selecting one
+            # lot and understating the holding.
+            row = rows[0]
+            quantity = sum(item.quantity for item in rows)
+            cost_basis = _optional_sum(item.cost_basis for item in rows)
+            market_value = _optional_sum(item.market_value for item in rows)
+            unrealized_pnl = _optional_sum(item.unrealized_pnl for item in rows)
+            close_price = next(
+                (item.close_price for item in rows if item.close_price is not None),
+                None,
+            )
+            fx_rate = next(
+                (
+                    item.fx_rate_to_base
+                    for item in rows
+                    if item.fx_rate_to_base is not None
+                ),
+                None,
+            )
+            cost_price = (
+                cost_basis / quantity
+                if cost_basis is not None and abs(quantity) > 1e-12
+                else next(
+                    (item.cost_price for item in rows if item.cost_price is not None),
+                    None,
+                )
+            )
+
+        canonical.append(
+            {
+                "report_date": report_date,
+                "account_id": account_id,
+                "con_id": con_id,
+                "symbol": row.symbol,
+                "asset_class": row.asset_class.value,
+                "currency": row.currency,
+                "quantity": quantity,
+                "cost_price": cost_price,
+                "cost_basis_native": cost_basis,
+                "close_price": close_price,
+                "market_value_native": market_value,
+                "unrealized_pnl_native": unrealized_pnl,
+                "fx_rate_to_base": fx_rate,
+            }
+        )
+    return canonical
+
+
+def upsert_broker_position_snapshots(
+    conn: sqlite3.Connection,
+    positions: Iterable[Position],
+    *,
+    source_run_id: str,
+    ingested_at: float,
+) -> int:
+    """Persist one canonical broker summary row per account/instrument/date."""
+    rows = _canonical_broker_positions(positions)
+    if not rows:
+        return 0
+    payload = [
+        (
+            row["report_date"],
+            row["account_id"],
+            row["con_id"],
+            row["symbol"],
+            row["asset_class"],
+            row["currency"],
+            row["quantity"],
+            row["cost_price"],
+            row["cost_basis_native"],
+            row["close_price"],
+            row["market_value_native"],
+            row["unrealized_pnl_native"],
+            row["fx_rate_to_base"],
+            source_run_id,
+            ingested_at,
+        )
+        for row in rows
+    ]
+    cur = conn.executemany(
+        """
+        INSERT OR REPLACE INTO broker_positions_snapshot (
+            report_date, account_id, con_id, symbol, asset_class, currency,
+            quantity, cost_price, cost_basis_native, close_price,
+            market_value_native, unrealized_pnl_native, fx_rate_to_base,
+            source_run_id, ingested_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        payload,
+    )
+    return cur.rowcount
+
+
+def upsert_broker_equity_summaries(
+    conn: sqlite3.Connection,
+    summaries: Iterable[EquitySummary],
+) -> int:
+    """Persist IBKR's exact base-currency NAV for each account/report date."""
+    rows = [
+        (
+            summary.report_date,
+            summary.account_id,
+            summary.currency,
+            summary.cash,
+            summary.stock,
+            summary.funds,
+            summary.dividend_accruals,
+            summary.interest_accruals,
+            summary.total,
+            summary.source_run_id,
+            summary.ingested_at,
+        )
+        for summary in summaries
+        if summary.report_date and summary.account_id and summary.currency
+    ]
+    if not rows:
+        return 0
+    cur = conn.executemany(
+        """
+        INSERT INTO broker_equity_summary (
+            report_date, account_id, currency, cash, stock, funds,
+            dividend_accruals, interest_accruals, total,
+            source_run_id, ingested_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(report_date, account_id) DO UPDATE SET
+            currency = excluded.currency,
+            cash = excluded.cash,
+            stock = excluded.stock,
+            funds = excluded.funds,
+            dividend_accruals = excluded.dividend_accruals,
+            interest_accruals = excluded.interest_accruals,
+            total = excluded.total,
+            source_run_id = excluded.source_run_id,
+            ingested_at = excluded.ingested_at
+        """,
+        rows,
+    )
+    return cur.rowcount
+
+
+def _backfill_latest_broker_position_snapshot(conn: sqlite3.Connection) -> int:
+    """Best-effort v5 migration from the newest cached Activity Flex XML."""
+    try:
+        from tradingagents.dataflows.ibkr.flex_parser import parse_activity_xml
+
+        row = conn.execute(
+            """
+            SELECT run_id, query_id, pulled_at, xml_path, xml_sha256
+            FROM flex_pulls
+            WHERE status = 'ok' AND position_count > 0
+            ORDER BY pulled_at DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        if row is None:
+            return 0
+        xml_path = Path(row["xml_path"])
+        parsed = parse_activity_xml(
+            xml_path.read_bytes(),
+            run_id=row["run_id"],
+            query_id=int(row["query_id"]),
+            pulled_at=float(row["pulled_at"]),
+            xml_path=str(xml_path),
+            xml_sha256=row["xml_sha256"] or "",
+        )
+        return upsert_broker_position_snapshots(
+            conn,
+            parsed.positions,
+            source_run_id=row["run_id"],
+            ingested_at=float(row["pulled_at"]),
+        )
+    except Exception as exc:  # noqa: BLE001 - migration must not block DB access
+        logger.warning("broker position snapshot backfill skipped: %s", exc)
+        return 0
+
+
+def _backfill_latest_broker_equity_summary(conn: sqlite3.Connection) -> int:
+    """Best-effort v6 migration from the newest cached Activity Flex XML."""
+    try:
+        from tradingagents.dataflows.ibkr.flex_parser import parse_activity_xml
+
+        rows = conn.execute(
+            """
+            SELECT run_id, query_id, pulled_at, xml_path, xml_sha256
+            FROM flex_pulls
+            WHERE status = 'ok'
+            ORDER BY pulled_at DESC
+            """
+        ).fetchall()
+        for row in rows:
+            xml_path = Path(row["xml_path"])
+            parsed = parse_activity_xml(
+                xml_path.read_bytes(),
+                run_id=row["run_id"],
+                query_id=int(row["query_id"]),
+                pulled_at=float(row["pulled_at"]),
+                xml_path=str(xml_path),
+                xml_sha256=row["xml_sha256"] or "",
+            )
+            if parsed.equity_summaries:
+                return upsert_broker_equity_summaries(
+                    conn,
+                    parsed.equity_summaries,
+                )
+        return 0
+    except Exception as exc:  # noqa: BLE001 - migration must not block DB access
+        logger.warning("broker equity summary backfill skipped: %s", exc)
+        return 0
+
+
 def upsert_instruments(conn: sqlite3.Connection, infos: Iterable, now_ts: float | None = None) -> int:
     """Idempotent symbol -> conid + ISIN map. Latest row wins."""
     now_ts = now_ts or time.time()
@@ -524,6 +815,16 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
         new_flows = insert_cash_flows(conn, result.cash_flows)
         new_fx = upsert_fx_rates(conn, result.fx_rates)
         new_cash_reports = upsert_cash_report_snapshots(conn, result.cash_reports)
+        equity_summaries = upsert_broker_equity_summaries(
+            conn,
+            result.equity_summaries,
+        )
+        broker_positions = upsert_broker_position_snapshots(
+            conn,
+            result.positions,
+            source_run_id=result.run_id,
+            ingested_at=result.pulled_at,
+        )
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -534,6 +835,8 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
         "new_cash_flows": new_flows,
         "fx_rates_upserted": new_fx,
         "cash_reports_upserted": new_cash_reports,
+        "equity_summaries_upserted": equity_summaries,
+        "broker_positions_upserted": broker_positions,
         "instruments_upserted": len(result.instruments),
         "positions_seen": len(result.positions),
     }
@@ -659,6 +962,70 @@ def get_positions_snapshot(
         (as_of_date, account_id),
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def get_broker_positions_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: str,
+) -> dict[int, dict]:
+    """Return the latest broker market/P&L snapshot on or before ``as_of_date``."""
+    report_row = conn.execute(
+        """
+        SELECT MAX(report_date) AS report_date
+        FROM broker_positions_snapshot
+        WHERE account_id = ? AND report_date <= ?
+        """,
+        (account_id, as_of_date),
+    ).fetchone()
+    report_date = report_row["report_date"] if report_row else None
+    if not report_date:
+        return {}
+    rows = conn.execute(
+        """
+        SELECT report_date, account_id, con_id, symbol, asset_class, currency,
+               quantity, cost_price, cost_basis_native, close_price,
+               market_value_native, unrealized_pnl_native, fx_rate_to_base,
+               source_run_id, ingested_at
+        FROM broker_positions_snapshot
+        WHERE account_id = ? AND report_date = ?
+        """,
+        (account_id, report_date),
+    ).fetchall()
+    return {int(row["con_id"]): dict(row) for row in rows}
+
+
+def get_broker_equity_summary(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    as_of_date: str | None = None,
+) -> dict | None:
+    """Return IBKR's latest exact account NAV on or before ``as_of_date``."""
+    if as_of_date:
+        row = conn.execute(
+            """
+            SELECT *
+            FROM broker_equity_summary
+            WHERE account_id = ? AND report_date <= ?
+            ORDER BY report_date DESC
+            LIMIT 1
+            """,
+            (account_id, as_of_date),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            """
+            SELECT *
+            FROM broker_equity_summary
+            WHERE account_id = ?
+            ORDER BY report_date DESC
+            LIMIT 1
+            """,
+            (account_id,),
+        ).fetchone()
+    return dict(row) if row else None
 
 
 def get_latest_reconciliation(
@@ -1055,16 +1422,3 @@ def delete_watchlist_entry(conn: sqlite3.Connection, watchlist_id: int) -> bool:
     """Hard-delete a watchlist row. Returns True iff a row was removed."""
     cur = conn.execute("DELETE FROM watchlist WHERE watchlist_id = ?", (watchlist_id,))
     return cur.rowcount == 1
-
-
-class LedgerStore:
-    """Optional stateful wrapper for callers that prefer OO style."""
-
-    def __init__(self, path: Path | None = None) -> None:
-        self._path = path or _default_db_path()
-
-    @contextmanager
-    def conn(self) -> Iterator[sqlite3.Connection]:
-        """Yield an open connection to the ledger database as a context manager."""
-        with open_db(self._path) as c:
-            yield c

@@ -1,11 +1,9 @@
 # YouTube analyst channels polled by the news/digest ingestion plane (cockpit M3).
 #
 # These four channel IDs are COMMITTED CONFIG — the ingestion path never resolves
-# a handle -> UC id at build- or run-time (that would add a fragile network hop
-# to every refresh and risk a wrong match). The `resolve_channel_id(handle)`
-# helper in tradingagents/dataflows/youtube.py exists ONLY to look up the UC id
-# for a FUTURE addition; paste the resulting UC... id here, do not wire the
-# resolver into the poll loop.
+# a handle -> UC id at build- or run-time, which would add a fragile network hop
+# to every refresh and risk a wrong match. Look up future channel IDs manually,
+# then commit the resulting UC... value here.
 #
 # Each entry:
 #   channel_id : YouTube "UC..." channel id (24 chars). Used to build the Atom

@@ -163,7 +163,14 @@ export default function ReportViewerPage() {
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <PoweredByBadge variant="chip" />
+            {meta.llm_provider && meta.deep_think_llm && meta.quick_think_llm && (
+              <PoweredByBadge
+                provider={meta.llm_provider}
+                deepModel={meta.deep_think_llm}
+                quickModel={meta.quick_think_llm}
+                variant="chip"
+              />
+            )}
             {decision && <Badge variant={ratingVariant(decision)} label={decision.toUpperCase()} />}
           </div>
         </div>

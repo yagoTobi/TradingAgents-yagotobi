@@ -58,14 +58,13 @@ def test_init_for_analysis_is_case_insensitive_and_gates_unselected_sections():
     assert buffer.agent_status["Portfolio Manager"] == "pending"
 
 
-def test_update_agent_status_transitions_known_agent_and_tracks_current():
+def test_update_agent_status_transitions_known_agent():
     buffer = MessageBuffer()
     buffer.init_for_analysis(["market"])
 
     buffer.update_agent_status("Market Analyst", "in_progress")
 
     assert buffer.agent_status["Market Analyst"] == "in_progress"
-    assert buffer.current_agent == "Market Analyst"
 
 
 def test_update_agent_status_ignores_unknown_agent():
@@ -75,10 +74,9 @@ def test_update_agent_status_ignores_unknown_agent():
     buffer.update_agent_status("Ghost Agent", "completed")
 
     assert "Ghost Agent" not in buffer.agent_status
-    assert buffer.current_agent is None
 
 
-def test_update_report_section_stores_content_and_builds_reports():
+def test_update_report_section_stores_content_and_builds_current_report():
     buffer = MessageBuffer()
     buffer.init_for_analysis(["market"])
 
@@ -87,7 +85,6 @@ def test_update_report_section_stores_content_and_builds_reports():
     assert buffer.report_sections["market_report"] == "MKT BODY"
     assert "Market Analysis" in buffer.current_report
     assert "MKT BODY" in buffer.current_report
-    assert "MKT BODY" in buffer.final_report
 
 
 def test_update_report_section_ignores_unknown_section():

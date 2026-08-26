@@ -41,13 +41,22 @@ def _fake_prices(price_map: dict[str, float]) -> PriceCache:
     return cache
 
 
-def _install_ctx(monkeypatch, *, positions, price_map, reconciled=True) -> CycleContext:
+def _install_ctx(
+    monkeypatch,
+    *,
+    positions,
+    price_map,
+    reconciled=True,
+    base_currency=None,
+) -> CycleContext:
     ctx = CycleContext(
         portfolio=PortfolioContext(
-            as_of_date=AS_OF, account_id="U123", positions=positions
+            as_of_date=AS_OF,
+            account_id="U123",
+            positions=positions,
+            cash_base_currency=base_currency,
         ),
         prices=_fake_prices(price_map),
-        memory=None,
         reconciled=reconciled,
     )
     monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)
@@ -122,6 +131,261 @@ def test_unrealized_pnl_market_vs_cost(monkeypatch):
     assert by_sym["AAPL"]["unrealized_pnl_base"] == 500.0
     assert by_sym["ACWF"]["value_basis"] == "cost"
     assert by_sym["ACWF"]["unrealized_pnl_base"] is None
+
+
+def test_broker_open_position_fills_pnl_and_converts_to_base(monkeypatch):
+    positions = [
+        _pos(
+            "AVGS",
+            con_id=101,
+            currency="USD",
+            quantity=10.0,
+            total_cost_basis_base=900.0,
+        ),
+        _pos(
+            "ACWF",
+            con_id=202,
+            asset_class="FUND",
+            exchange="AEB",
+            currency="EUR",
+            quantity=20.0,
+            total_cost_basis_base=400.0,
+        ),
+    ]
+    _install_ctx(monkeypatch, positions=positions, price_map={"AVGS": 999.0})
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_position_values",
+        lambda *_args, **_kwargs: {
+            101: {
+                "quantity": 10.0,
+                "market_value_native": 1200.0,
+                "unrealized_pnl_native": 200.0,
+                "fx_rate_to_base": 0.9,
+            },
+            202: {
+                "quantity": 20.0,
+                "market_value_native": 500.0,
+                "unrealized_pnl_native": 100.0,
+                "fx_rate_to_base": 1.0,
+            },
+        },
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    by_sym = {p["symbol"]: p for p in payload["positions"]}
+    assert by_sym["AVGS"]["value"] == 1080.0
+    assert by_sym["AVGS"]["unrealized_pnl_base"] == 180.0
+    assert by_sym["ACWF"]["value_basis"] == "market"
+    assert by_sym["ACWF"]["value"] == 500.0
+    assert by_sym["ACWF"]["unrealized_pnl_base"] == 100.0
+
+
+def test_broker_snapshot_defines_holdings_membership_quantity_and_value(monkeypatch):
+    positions = [
+        _pos(
+            "GHOST",
+            con_id=101,
+            quantity=10.0,
+            total_cost_basis_base=1500.0,
+        ),
+        _pos(
+            "IEVL",
+            con_id=202,
+            currency="EUR",
+            quantity=12.0,
+            total_cost_basis_base=120.0,
+        ),
+    ]
+    _install_ctx(
+        monkeypatch,
+        positions=positions,
+        price_map={"GHOST": 200.0, "IEVL": 99.0},
+        base_currency="EUR",
+    )
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_instrument_names",
+        lambda con_ids: {
+            202: "ISHARES EDGE MSCI EUROPE VALUE",
+            303: "TAKE-TWO INTERACTIVE SOFTWARE",
+        },
+    )
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_position_values",
+        lambda *_args, **_kwargs: {
+            202: {
+                "report_date": AS_OF,
+                "con_id": 202,
+                "symbol": "IEVL",
+                "asset_class": "ETF",
+                "currency": "EUR",
+                "quantity": 10.0,
+                "cost_price": 10.0,
+                "cost_basis_native": 100.0,
+                "close_price": 11.0,
+                "market_value_native": 110.0,
+                "unrealized_pnl_native": 10.0,
+                "fx_rate_to_base": 1.0,
+            },
+            303: {
+                "report_date": AS_OF,
+                "con_id": 303,
+                "symbol": "TKE",
+                "asset_class": "STK",
+                "currency": "EUR",
+                "quantity": 4.0,
+                "cost_price": 20.0,
+                "cost_basis_native": 80.0,
+                "close_price": 25.0,
+                "market_value_native": 100.0,
+                "unrealized_pnl_native": 20.0,
+                "fx_rate_to_base": 1.0,
+            },
+        },
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    by_symbol = {position["symbol"]: position for position in payload["positions"]}
+    assert set(by_symbol) == {"IEVL", "TKE"}
+    assert by_symbol["IEVL"]["quantity"] == 10.0
+    assert by_symbol["IEVL"]["value"] == 110.0
+    assert by_symbol["TKE"]["quantity"] == 4.0
+    assert by_symbol["TKE"]["value"] == 100.0
+    assert payload["nav_eur"] == 210.0
+
+
+def test_broker_equity_summary_defines_exact_nav_and_report_date(monkeypatch):
+    positions = [
+        _pos(
+            "IEVL",
+            con_id=202,
+            currency="EUR",
+            quantity=10.0,
+            total_cost_basis_base=100.0,
+        ),
+    ]
+    _install_ctx(
+        monkeypatch,
+        positions=positions,
+        price_map={},
+        base_currency="EUR",
+    )
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_position_values",
+        lambda *_args, **_kwargs: {
+            202: {
+                "report_date": "2025-12-31",
+                "con_id": 202,
+                "symbol": "IEVL",
+                "asset_class": "ETF",
+                "currency": "EUR",
+                "quantity": 10.0,
+                "cost_price": 10.0,
+                "cost_basis_native": 100.0,
+                "close_price": 11.0,
+                "market_value_native": 110.0,
+                "unrealized_pnl_native": 10.0,
+                "fx_rate_to_base": 1.0,
+            },
+        },
+    )
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_equity_summary",
+        lambda *_args, **_kwargs: {
+            "report_date": "2025-12-31",
+            "currency": "EUR",
+            "cash": 790.0,
+            "stock": 110.0,
+            "funds": 0.0,
+            "dividend_accruals": 5.0,
+            "interest_accruals": 2.0,
+            "total": 907.0,
+        },
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    assert payload["as_of_date"] == "2025-12-31"
+    assert payload["nav_eur"] == 907.0
+    assert payload["nav_degraded"] is False
+    assert payload["holdings_basis"] == "broker"
+    assert payload["positions"][0]["value"] == 110.0
+
+
+def test_changed_quantity_uses_broker_quantity_mark_and_cost_basis(monkeypatch):
+    positions = [
+        _pos(
+            "IEVL",
+            con_id=101,
+            currency="EUR",
+            quantity=12.0,
+            total_cost_basis_base=120.0,
+        )
+    ]
+    _install_ctx(monkeypatch, positions=positions, price_map={})
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_position_values",
+        lambda *_args, **_kwargs: {
+            101: {
+                "symbol": "IEVL",
+                "asset_class": "ETF",
+                "currency": "EUR",
+                "quantity": 10.0,
+                "cost_price": 10.0,
+                "cost_basis_native": 100.0,
+                "close_price": 11.0,
+                "market_value_native": 110.0,
+                "unrealized_pnl_native": 10.0,
+                "fx_rate_to_base": 1.0,
+            }
+        },
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    position = payload["positions"][0]
+    assert position["quantity"] == 10.0
+    assert position["avg_cost_base"] == 10.0
+    assert position["value"] == 110.0
+    assert position["unrealized_pnl_base"] == 10.0
+
+
+def test_ledger_fallback_uses_external_price_when_broker_snapshot_is_unavailable(
+    monkeypatch,
+):
+    positions = [
+        _pos(
+            "CSPX",
+            con_id=101,
+            currency="USD",
+            quantity=10.0,
+            total_cost_basis_base=900.0,
+        )
+    ]
+    _install_ctx(
+        monkeypatch,
+        positions=positions,
+        price_map={"CSPX": 120.0},
+        base_currency="EUR",
+    )
+    monkeypatch.setattr(
+        portfolio_mod,
+        "_broker_position_values",
+        lambda *_args, **_kwargs: {},
+    )
+
+    payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
+
+    position = payload["positions"][0]
+    assert position["value"] == 1200.0
+    assert position["unrealized_pnl_base"] == 300.0
 
 
 def test_sector_from_yf_and_allocation(monkeypatch):

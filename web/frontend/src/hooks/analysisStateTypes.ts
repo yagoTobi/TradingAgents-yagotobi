@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from 'uuid'
 import type {
   AnalysisState,
   ReportSectionKey,
@@ -47,7 +46,7 @@ export function snapshotToState(snap: ProgressSnapshot): AnalysisState {
       })),
     })),
     messages: (snap.messages ?? []).map((m) => ({
-      id: m.id || uuidv4(),
+      id: m.id || crypto.randomUUID(),
       timestamp: m.timestamp ?? '',
       msg_type: (m.msg_type ?? 'Agent') as MessageEntry['msg_type'],
       content: m.content ?? '',

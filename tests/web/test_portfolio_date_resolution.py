@@ -86,7 +86,6 @@ def test_build_payload_uses_latest_snapshot_date(monkeypatch):
                 as_of_date="2026-07-18", account_id="U1", positions=positions
             ),
             prices=cache,
-            memory=None,
             reconciled=True,
         )
 

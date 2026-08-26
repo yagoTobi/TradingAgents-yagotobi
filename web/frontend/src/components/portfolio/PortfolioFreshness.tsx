@@ -66,9 +66,9 @@ export function PortfolioFreshness({ asOf }: Props) {
                 {' — positions show average cost when no market price is available (value_basis: cost)'}
               </li>
               <li>
-                <strong>Unreconciled positions</strong>
-                {' — when reconciliation logs a blocker the reconciled flag is false;'
-                + ' positions may be missing or misstated'}
+                <strong>Ledger history can drift</strong>
+                {' — current holdings use IBKR OpenPositions when available;'
+                + ' historical lots and realized P&L may remain incomplete'}
               </li>
               <li>
                 <strong>Cash total may be a lower bound</strong>

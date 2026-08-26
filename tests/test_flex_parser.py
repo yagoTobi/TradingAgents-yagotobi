@@ -67,6 +67,7 @@ def test_tcf_parses_one_trade_with_full_fields():
     t = result.trades[0]
     assert t.account_id == "U12345"
     assert t.ib_exec_id == "EX-1"
+    assert t.ib_order_id == "ORD-1"
     assert t.con_id == 265598
     assert t.symbol == "AAPL"
     assert t.isin == "US0378331005"
@@ -120,6 +121,54 @@ def test_tcf_dash_treated_as_null():
     assert result.trades[0].isin is None
 
 
+@pytest.mark.unit
+def test_tcf_and_activity_use_shared_trade_id_for_cross_query_deduplication():
+    tcf = flex_parser.parse_tcf_xml(
+        _tcf_xml(trade_attrs='tradeID="1554499539"'),
+        run_id="tcf",
+        query_id=1,
+        pulled_at=0.0,
+        xml_path="tcf.xml",
+        xml_sha256="",
+    )
+    activity_xml = _activity_xml().replace(
+        b'ibExecID="A-1"',
+        b'ibExecID="A-1" tradeID="1554499539"',
+    )
+    activity = flex_parser.parse_activity_xml(
+        activity_xml,
+        run_id="activity",
+        query_id=2,
+        pulled_at=0.0,
+        xml_path="activity.xml",
+        xml_sha256="",
+    )
+
+    assert tcf.trades[0].ib_exec_id == "1554499539"
+    assert activity.trades[0].ib_exec_id == "1554499539"
+
+
+@pytest.mark.unit
+def test_activity_trade_aliases_share_the_common_parser():
+    xml = (
+        _activity_xml()
+        .replace(b'ibExecID="A-1"', b'transactionID="TX-TRADE"')
+        .replace(b'tradePrice="100.0"', b'price="101.0"')
+    )
+    result = flex_parser.parse_activity_xml(
+        xml,
+        run_id="activity-aliases",
+        query_id=2,
+        pulled_at=0.0,
+        xml_path="activity.xml",
+        xml_sha256="",
+    )
+
+    trade = result.trades[0]
+    assert trade.ib_exec_id == "TX-TRADE"
+    assert trade.trade_price == 101.0
+
+
 def _activity_xml() -> bytes:
     return b"""<?xml version="1.0"?>
 <FlexQueryResponse>
@@ -155,6 +204,9 @@ def _activity_xml() -> bytes:
             costBasisMoney="301.5"
             markPrice="120"
             positionValue="360"
+            fifoPnlUnrealized="58.5"
+            fxRateToBase="0.9"
+            levelOfDetail="SUMMARY"
             reportDate="2026-04-24"/>
         <OpenPosition
             accountId="U12345"
@@ -221,6 +273,11 @@ def test_activity_parses_all_sections():
     assert len(r.positions) == 2
     dates = {p.report_date for p in r.positions}
     assert dates == {"2026-04-24", "2026-04-23"}
+    current = next(p for p in r.positions if p.report_date == "2026-04-24")
+    assert current.market_value == 360.0
+    assert current.unrealized_pnl == 58.5
+    assert current.fx_rate_to_base == 0.9
+    assert current.level_of_detail == "SUMMARY"
 
     # CashTransactions: deposit + withholding tax
     types = {f.flow_type for f in r.cash_flows}
@@ -242,6 +299,64 @@ def test_activity_parses_all_sections():
     # SecuritiesInfo
     assert len(r.instruments) == 1
     assert r.instruments[0].con_id == 265598
+
+
+@pytest.mark.unit
+def test_activity_parses_base_currency_equity_summary():
+    xml = _activity_xml().replace(
+        b"<OpenPositions>",
+        b"""<EquitySummaryInBase>
+        <EquitySummaryByReportDateInBase
+            accountId="U12345"
+            currency="EUR"
+            reportDate="20260424"
+            cash="500"
+            stock="360"
+            funds="40"
+            dividendAccruals="5"
+            interestAccruals="2"
+            total="907"/>
+      </EquitySummaryInBase>
+      <OpenPositions>""",
+    )
+    result = flex_parser.parse_activity_xml(
+        xml,
+        run_id="run-summary",
+        query_id=222,
+        pulled_at=2.0,
+        xml_path="/tmp/a.xml",
+        xml_sha256="ff",
+    )
+
+    assert len(result.equity_summaries) == 1
+    summary = result.equity_summaries[0]
+    assert summary.report_date == "2026-04-24"
+    assert summary.currency == "EUR"
+    assert summary.cash == 500.0
+    assert summary.stock == 360.0
+    assert summary.funds == 40.0
+    assert summary.dividend_accruals == 5.0
+    assert summary.interest_accruals == 2.0
+    assert summary.total == 907.0
+
+
+@pytest.mark.unit
+def test_activity_preserves_zero_unrealized_pnl():
+    xml = _activity_xml().replace(
+        b'fifoPnlUnrealized="58.5"',
+        b'fifoPnlUnrealized="0"',
+    )
+    r = flex_parser.parse_activity_xml(
+        xml,
+        run_id="run-zero",
+        query_id=222,
+        pulled_at=2.0,
+        xml_path="/tmp/a.xml",
+        xml_sha256="ff",
+    )
+
+    current = next(p for p in r.positions if p.report_date == "2026-04-24")
+    assert current.unrealized_pnl == 0.0
 
 
 def _cash_report_xml() -> bytes:

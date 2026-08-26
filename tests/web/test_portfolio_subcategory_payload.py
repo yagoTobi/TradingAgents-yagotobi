@@ -48,7 +48,6 @@ def _install_ctx(monkeypatch, positions, *, reconciled=True) -> CycleContext:
     ctx = CycleContext(
         portfolio=portfolio_ctx,
         prices=_fake_prices(),
-        memory=None,
         reconciled=reconciled,
     )
     monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)
@@ -150,6 +149,17 @@ def test_unassigned_fallback_for_unmapped_isin(monkeypatch, tmp_path):
 
     pos = payload["positions"][0]
     assert pos["subcategory"]["label"] == "Unassigned"
+
+
+def test_snapshot_only_remx_uses_deterministic_satellite_fallback(monkeypatch, tmp_path):
+    _setup_db(monkeypatch, tmp_path, [])
+    _install_ctx(monkeypatch, [_pos(998, "REMX", 500.0)])
+
+    payload = portfolio_mod.build_portfolio_payload(ACCOUNT, AS_OF)
+
+    pos = payload["positions"][0]
+    assert pos["instrument_key"] == "SYM:REMX"
+    assert pos["subcategory"]["label"] == "Satellites"
 
 
 def test_sector_still_present(monkeypatch, tmp_path):

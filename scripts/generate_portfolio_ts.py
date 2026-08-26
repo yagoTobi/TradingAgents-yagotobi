@@ -13,12 +13,14 @@ loudly instead of silently emitting an unsafe TypeScript type.
 
 from __future__ import annotations
 
-import argparse
-import types
 from pathlib import Path
-from typing import Annotated, Any, Literal, Union, get_args, get_origin, get_type_hints
 
-from pydantic import BaseModel
+from ts_codegen import (
+    PydanticTypeScriptRenderer,
+    parse_check_flag,
+    property_name,
+    write_or_check,
+)
 
 from web.backend.portfolio_models import (
     ClosedPositionsResponse,
@@ -44,141 +46,35 @@ _ROOT_MODELS = (
     PortfolioReturnsBatchResponse,
     PortfolioSubcategoriesResponse,
 )
-
-
-def _quote(value: str) -> str:
-    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
-
-
-def _property_name(value: str) -> str:
-    return value if value.isidentifier() else _quote(value)
-
-
-def _render_type(annotation: Any) -> str:
-    origin = get_origin(annotation)
-    args = get_args(annotation)
-
-    if origin is Annotated:
-        return _render_type(args[0])
-    if origin in (Union, types.UnionType):
-        rendered = []
-        for arg in args:
-            value = _render_type(arg)
-            if value not in rendered:
-                rendered.append(value)
-        return " | ".join(rendered)
-    if origin is Literal:
-        return " | ".join(_quote(v) if isinstance(v, str) else repr(v).lower() for v in args)
-    if origin is list:
-        return f"Array<{_render_type(args[0])}>"
-    if origin is dict:
-        return f"Record<{_render_type(args[0])}, {_render_type(args[1])}>"
-
-    if annotation is str:
-        return "string"
-    if annotation in (int, float):
-        return "number"
-    if annotation is bool:
-        return "boolean"
-    if annotation in (None, type(None)):
-        return "null"
-    if annotation is Any:
-        raise TypeError("Any is not allowed in generated portfolio contracts")
-    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-        return annotation.__name__
-    raise TypeError(f"unsupported portfolio contract annotation: {annotation!r}")
-
-
-def _model_dependencies(model: type[BaseModel]) -> list[type[BaseModel]]:
-    dependencies: list[type[BaseModel]] = []
-
-    def visit(annotation: Any) -> None:
-        origin = get_origin(annotation)
-        if origin is Annotated:
-            visit(get_args(annotation)[0])
-            return
-        if origin in (Union, types.UnionType, list, dict):
-            for arg in get_args(annotation):
-                visit(arg)
-            return
-        if (
-            isinstance(annotation, type)
-            and issubclass(annotation, BaseModel)
-            and annotation is not model
-            and annotation not in dependencies
-        ):
-            dependencies.append(annotation)
-
-    for annotation in get_type_hints(model, include_extras=True).values():
-        visit(annotation)
-    return dependencies
-
-
-def _ordered_models() -> list[type[BaseModel]]:
-    ordered: list[type[BaseModel]] = []
-    visiting: set[type[BaseModel]] = set()
-
-    def add(model: type[BaseModel]) -> None:
-        if model in ordered:
-            return
-        if model in visiting:
-            raise RuntimeError(f"cyclic portfolio contract dependency at {model.__name__}")
-        visiting.add(model)
-        for dependency in _model_dependencies(model):
-            add(dependency)
-        visiting.remove(model)
-        ordered.append(model)
-
-    for root in _ROOT_MODELS:
-        add(root)
-    return ordered
-
-
-def _render_model(model: type[BaseModel]) -> str:
-    hints = get_type_hints(model, include_extras=True)
-    lines = [f"export interface {model.__name__} {{"]
-    for field_name, field in model.model_fields.items():
-        external_name = field.alias or field_name
-        optional = model.__name__.endswith("Request") and not field.is_required()
-        lines.append(
-            f"  {_property_name(external_name)}{'?' if optional else ''}: "
-            f"{_render_type(hints[field_name])}"
-        )
-    lines.append("}")
-    return "\n".join(lines)
+_RENDERER = PydanticTypeScriptRenderer(
+    field_name=lambda model, name: property_name(
+        model.model_fields[name].alias or name
+    ),
+    optional_field=lambda model, name: (
+        model.__name__.endswith("Request")
+        and not model.model_fields[name].is_required()
+    ),
+    contract_name="portfolio",
+)
 
 
 def render() -> str:
     blocks = [_HEADER, ""]
-    for model in _ordered_models():
-        blocks.extend((_render_model(model), ""))
+    for rendered_model in _RENDERER.render_models(_ROOT_MODELS):
+        blocks.extend((rendered_model, ""))
     return "\n".join(blocks).rstrip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate portfolio TypeScript contracts.")
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="exit 1 when the committed TypeScript contract is stale",
+    check = parse_check_flag("Generate portfolio TypeScript contracts.", argv)
+    return write_or_check(
+        output=_OUT,
+        relative_output=_OUT_REL,
+        content=render(),
+        check=check,
+        label="portfolio contract",
+        command=".venv/bin/python scripts/generate_portfolio_ts.py",
     )
-    args = parser.parse_args(argv)
-    content = render()
-
-    if args.check:
-        if not _OUT.exists() or _OUT.read_text(encoding="utf-8") != content:
-            print(
-                f"portfolio contract drift: {_OUT_REL} is stale; "
-                "run: .venv/bin/python scripts/generate_portfolio_ts.py"
-            )
-            return 1
-        print(f"{_OUT_REL} is up to date")
-        return 0
-
-    _OUT.parent.mkdir(parents=True, exist_ok=True)
-    _OUT.write_text(content, encoding="utf-8")
-    print(f"wrote {_OUT_REL}")
-    return 0
 
 
 if __name__ == "__main__":

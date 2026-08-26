@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { v4 as uuidv4 } from 'uuid'
 import type {
   AnalysisState,
   SSEEvent,
@@ -78,7 +77,7 @@ export function useAnalysisState(
         case 'message': {
           const p = event.payload
           const entry = {
-            id: uuidv4(),
+            id: crypto.randomUUID(),
             timestamp: p.timestamp,
             msg_type: p.msg_type as MessageEntry['msg_type'],
             content: p.content,
@@ -92,7 +91,7 @@ export function useAnalysisState(
         case 'tool_call': {
           const p = event.payload
           const entry = {
-            id: uuidv4(),
+            id: crypto.randomUUID(),
             timestamp: p.timestamp,
             msg_type: 'Tool' as const,
             content: `${p.tool_name}(${p.args.slice(0, 80)})`,

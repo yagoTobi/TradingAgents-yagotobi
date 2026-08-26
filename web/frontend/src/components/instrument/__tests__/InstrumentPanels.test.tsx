@@ -6,16 +6,6 @@ import { InstrumentLots } from '../InstrumentLots'
 import { InstrumentTransactions } from '../InstrumentTransactions'
 import type { Position } from '../../portfolio/portfolioTypes'
 
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Line: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  ReferenceLine: () => null,
-}))
-
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

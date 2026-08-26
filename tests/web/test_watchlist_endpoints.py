@@ -9,30 +9,21 @@ and cannot be reused across tests).
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import ledger_store
 from tradingagents.storage.ledger_store import MAX_THESIS_NOTE_LEN
 from web.backend import router_watchlist as watchlist_mod
-from web.backend.main import app
 
 
 @pytest.fixture
-def db_client(tmp_path, monkeypatch):
+def db_client(tmp_path, monkeypatch, client):
     """TestClient with a fresh seeded ledger DB for each test."""
     monkeypatch.setenv("TRADINGAGENTS_LEDGER_DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.delenv("TRADINGAGENTS_STORAGE", raising=False)
     with ledger_store.open_db(tmp_path / "test.db"):
         pass
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
+    return client
 
 
 def _create(db_client, **overrides):

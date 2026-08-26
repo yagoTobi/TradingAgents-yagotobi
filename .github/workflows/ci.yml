@@ -44,6 +44,12 @@ jobs:
           # Catches undeclared runtime deps (e.g. #994 python-dotenv): a bare
           # install must import the package and the CLI module.
           python -c "import tradingagents, cli.main; print('clean-install import OK')"
+      - name: Generated frontend contract drift gates
+        run: |
+          python scripts/generate_analysis_ts.py --check
+          python scripts/generate_digest_ts.py --check
+          python scripts/generate_portfolio_ts.py --check
+          python scripts/generate_roster_ts.py --check
 
   lint:
     name: ruff (strict, full repo)
@@ -59,9 +65,6 @@ jobs:
         # The repo is fully clean under the strict select, so we lint everything
         # (results/ and worklog/ are excluded via pyproject extend-exclude).
         run: ruff check .
-      - name: Roster drift gate
-        # Fails when the generated frontend roster drifts from tradingagents/roster.py.
-        run: python scripts/generate_roster_ts.py --check
 
   frontend:
     name: frontend (web) — tsc, vitest, playwright, uniformity gates
@@ -81,11 +84,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Roster drift gate (roster.py → roster.ts)
-        # Stdlib-only; loads tradingagents/roster.py by path. Runs from repo root
-        # because the script path is repo-relative (job default cwd is web/frontend).
-        working-directory: ${{ github.workspace }}
-        run: python scripts/generate_roster_ts.py --check
       - name: Install dependencies (npm ci)
         run: npm ci
       - name: Type-check (tsc --noEmit)
@@ -102,3 +100,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E tests (Playwright)
         run: npx playwright test
+      - name: Upload Playwright artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: web/frontend/test-results/
+          if-no-files-found: ignore

@@ -5,15 +5,10 @@ import { ThemeProvider } from '../../context/ThemeContext'
 import InstrumentPage from '../InstrumentPage'
 import { __resetPortfolioDataCache } from '../../hooks/usePortfolioData'
 
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Line: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  CartesianGrid: () => null,
-  ReferenceLine: () => null,
+vi.mock('../../components/common/EChart', () => ({
+  EChart: ({ testId }: { testId: string }) => (
+    <div data-testid={testId} data-chart-engine="echarts" />
+  ),
 }))
 
 beforeEach(() => {
@@ -206,7 +201,7 @@ describe('InstrumentPage — loaded state', () => {
     expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0)
   })
 
-  it('renders all seven skeleton child panel sections', async () => {
+  it('renders the supported instrument sections', async () => {
     stubPortfolioFetch()
     render(<Wrapper path="/portfolio/instrument/US0378331005" />)
     await waitFor(() => screen.getByTestId('instrument-page'))
@@ -216,11 +211,11 @@ describe('InstrumentPage — loaded state', () => {
       'instrument-return-windows',
       'instrument-lots',
       'instrument-transactions',
-      'instrument-events',
-      'instrument-notes',
     ]) {
       expect(screen.getByTestId(id)).toBeInTheDocument()
     }
+    expect(screen.queryByTestId('instrument-events')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('instrument-notes')).not.toBeInTheDocument()
   })
 
   it('renders a back-to-portfolio link', async () => {

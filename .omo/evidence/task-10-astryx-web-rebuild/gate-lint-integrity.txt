@@ -1,5 +1,0 @@
-
-> tradingagents-web@0.1.0 lint:test-integrity
-> node scripts/check-test-integrity.mjs
-
-test-integrity: PASS

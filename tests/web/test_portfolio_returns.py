@@ -12,13 +12,10 @@ from __future__ import annotations
 
 import datetime
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from fastapi.testclient import TestClient
 
 from web.backend import portfolio as portfolio_mod, portfolio_returns as pr
-from web.backend.main import app
 
 
 def _bdays(start: datetime.date, end: datetime.date) -> list[datetime.date]:
@@ -35,16 +32,6 @@ def _clear_history_cache():
     portfolio_mod._HISTORY_CACHE.clear()
     yield
     portfolio_mod._HISTORY_CACHE.clear()
-
-
-@pytest.fixture()
-def client():
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def test_months_before_clamps_and_shifts():
@@ -79,6 +66,13 @@ def test_all_windows_computed_to_tolerance_on_long_series():
         assert window["start_date"] == days[anchor_idx].isoformat()
         assert window["pct"] == pytest.approx(expected, abs=1e-6)
 
+    prior_year_idx = max(
+        i for i, day in enumerate(days) if day <= datetime.date(2025, 12, 31)
+    )
+    expected_ytd = (closes[-1] / closes[prior_year_idx] - 1.0) * 100.0
+    assert result["windows"]["ytd"]["start_date"] == days[prior_year_idx].isoformat()
+    assert result["windows"]["ytd"]["pct"] == pytest.approx(expected_ytd, abs=1e-6)
+
 
 def test_calendar_anchor_falls_back_across_weekend_then_holiday():
     days = _bdays(datetime.date(2026, 6, 24), datetime.date(2026, 8, 5))
@@ -103,7 +97,7 @@ def test_windows_before_available_history_are_null_not_zero():
     assert result["windows"]["5d"] is not None
     assert result["windows"]["2w"] is not None
     assert result["windows"]["1m"] is not None
-    for key in ("3m", "6m", "1y", "3y", "5y"):
+    for key in ("3m", "6m", "ytd", "1y", "3y", "5y"):
         assert result["windows"][key] is None, key
 
 
@@ -146,7 +140,25 @@ def test_unsorted_and_malformed_points_are_normalised():
     assert result["latest_close"] == 110.0
 
 
-def test_single_fetch_backs_all_eight_windows(monkeypatch):
+def test_ytd_uses_prior_year_close_and_requires_prior_year_history():
+    points = [
+        {"date": "2025-12-30", "close": 100.0},
+        {"date": "2025-12-31", "close": 105.0},
+        {"date": "2026-01-02", "close": 110.0},
+        {"date": "2026-08-05", "close": 126.0},
+    ]
+
+    result = pr.compute_returns(points)
+
+    assert result["windows"]["ytd"] == {
+        "pct": 20.0,
+        "start_date": "2025-12-31",
+        "start_close": 105.0,
+    }
+    assert pr.compute_returns(points[2:])["windows"]["ytd"] is None
+
+
+def test_single_fetch_backs_all_nine_windows(monkeypatch):
     days = _bdays(datetime.date(2019, 1, 1), datetime.date(2026, 8, 5))
     points = [{"date": d.isoformat(), "close": 100.0 + i} for i, d in enumerate(days)]
     calls: list[tuple] = []

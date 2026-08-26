@@ -16,27 +16,12 @@ from __future__ import annotations
 
 import contextlib
 import sqlite3
-from concurrent.futures import ThreadPoolExecutor
-
-import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.default_config import DEFAULT_CONFIG
-from web.backend.main import app
 from web.backend.portfolio_refresh import (
     RefreshJobStore,
     run_portfolio_refresh_worker,
 )
-
-
-@pytest.fixture()
-def client():
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def _noop_worker(job_id, store, account_id, as_of):

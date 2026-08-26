@@ -106,10 +106,36 @@ def _capture_video_item_payload(tmp_path) -> dict[str, Any]:
             matched_symbol="TLT",
             cross_ref_status="ok",
         )
-        row = conn.execute(
-            "SELECT v.* FROM videos v WHERE v.video_id = ?", (VIDEO_ID,)
-        ).fetchone()
-        item = _video_item(conn, dict(row), {})
+        report = news_store.get_video_report(conn, VIDEO_ID)
+        tickers = news_store.list_report_tickers(conn, VIDEO_ID)
+        row = dict(
+            conn.execute(
+                "SELECT v.* FROM videos v WHERE v.video_id = ?", (VIDEO_ID,)
+            ).fetchone()
+        )
+        row.update(
+            {
+                "report_summary": report.get("summary") if report else None,
+                "report_bullets_json": report.get("bullets_json") if report else None,
+                "report_overall_stance": (
+                    report.get("overall_stance") if report else None
+                ),
+                "report_summary_model": report.get("summary_model") if report else None,
+                "report_summary_provider": (
+                    report.get("summary_provider") if report else None
+                ),
+                "report_summary_cost_usd": (
+                    report.get("summary_cost_usd") if report else None
+                ),
+                "report_cost_estimated": (
+                    report.get("cost_estimated") if report else None
+                ),
+                "report_summarized_at": (
+                    report.get("summarized_at") if report else None
+                ),
+            }
+        )
+        item = _video_item(row, {}, tickers)
     return item.model_dump(mode="json")
 
 

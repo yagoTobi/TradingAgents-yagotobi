@@ -8,24 +8,34 @@ import {
   type ClosedPosition,
   type ClosedPositionsPayload,
 } from '../ClosedPositionsTable'
-import { clearSinceExitChartCache } from '../ClosedPositionSinceExitChart'
+import { clearPortfolioHistoryCache } from '../../../hooks/usePortfolioHistory'
 
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  LineChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="line-chart">{children}</div>
-  ),
-  Line: ({ dataKey }: { dataKey: string }) => <div data-testid={`line-${dataKey}`} />,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  ReferenceLine: ({ y, label }: { y: number; label?: { value?: string } }) => (
-    <div data-testid="reference-line" data-y={String(y)} data-label={label?.value ?? ''} />
+vi.mock('../../common/EChart', () => ({
+  EChart: ({
+    option,
+    testId,
+  }: {
+    option: {
+      series?: Array<{
+        markLine?: { data?: Array<{ yAxis?: number }> }
+      }>
+    }
+    testId: string
+  }) => (
+    <div
+      data-testid={testId}
+      data-chart-engine="echarts"
+      data-reference-line={
+        option.series?.[0]?.markLine?.data?.[0]?.yAxis == null
+          ? ''
+          : String(option.series[0].markLine?.data?.[0]?.yAxis)
+      }
+    />
   ),
 }))
 
 beforeEach(() => {
-  clearSinceExitChartCache()
+  clearPortfolioHistoryCache()
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({
@@ -381,9 +391,9 @@ describe('ClosedPositionsTable', () => {
     await waitFor(() =>
       expect(screen.getByTestId('since-exit-chart')).toBeInTheDocument(),
     )
-    const refLine = screen.getByTestId('reference-line')
-    expect(refLine).toBeInTheDocument()
-    expect(refLine.getAttribute('data-y')).toBe(String(MSFT_ROW.exit_avg_price_native))
-    expect(refLine.getAttribute('data-label')).toBe('')
+    expect(screen.getByTestId('since-exit-echart')).toHaveAttribute(
+      'data-reference-line',
+      String(MSFT_ROW.exit_avg_price_native),
+    )
   })
 })

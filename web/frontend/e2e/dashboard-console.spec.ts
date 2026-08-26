@@ -65,8 +65,6 @@ function buildSSEBody(events: object[]): string {
   return events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
 }
 
-const EVIDENCE = '../../.omo/evidence/task-25-astryx-web-rebuild'
-
 // ---------------------------------------------------------------------------
 // QA HAPPY — mocked SSE stream drives progress and messages
 // Note: no LLM API keys are available in this environment.
@@ -85,7 +83,7 @@ test.describe('DashboardPage QA HAPPY (mocked SSE — no LLM keys)', () => {
     )
   })
 
-  test('light mode — stream drives agent progress and messages', async ({ page, context }) => {
+  test('light mode — stream drives agent progress and messages', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await page.goto(`/tradingagents/dashboard/${SSE_JOB}`)
 
@@ -100,17 +98,23 @@ test.describe('DashboardPage QA HAPPY (mocked SSE — no LLM keys)', () => {
     await expect(page.getByText('BUY')).toBeVisible()
 
     // Screenshot mid-stream (all events processed by the time assertions pass)
-    await page.screenshot({ path: `${EVIDENCE}/qa-happy-light.png`, fullPage: false })
+    await page.screenshot({
+      path: testInfo.outputPath('qa-happy-light.png'),
+      fullPage: false,
+    })
   })
 
-  test('dark mode — stream drives agent progress and messages', async ({ page, context }) => {
+  test('dark mode — stream drives agent progress and messages', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
     await page.goto(`/tradingagents/dashboard/${SSE_JOB}`)
 
     await expect(page.getByText('Analyzing NVDA market data…')).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText('BUY')).toBeVisible()
 
-    await page.screenshot({ path: `${EVIDENCE}/qa-happy-dark.png`, fullPage: false })
+    await page.screenshot({
+      path: testInfo.outputPath('qa-happy-dark.png'),
+      fullPage: false,
+    })
   })
 })
 
@@ -118,7 +122,7 @@ test.describe('DashboardPage QA HAPPY (mocked SSE — no LLM keys)', () => {
 // QA FAILURE — SSE connection aborted → Banner [A:Banner] must appear
 // ---------------------------------------------------------------------------
 test.describe('DashboardPage QA FAILURE (SSE connection lost)', () => {
-  test('surfaces connection-lost Banner rather than silently freezing', async ({ page, context }) => {
+  test('surfaces connection-lost Banner rather than silently freezing', async ({ page, context }, testInfo) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
 
     // Abort the SSE request so EventSource fires onerror
@@ -129,6 +133,9 @@ test.describe('DashboardPage QA FAILURE (SSE connection lost)', () => {
     // Banner [A:Banner] must surface the connection-lost message
     await expect(page.getByText(/Connection lost/i)).toBeVisible({ timeout: 20_000 })
 
-    await page.screenshot({ path: `${EVIDENCE}/qa-failure.png`, fullPage: false })
+    await page.screenshot({
+      path: testInfo.outputPath('qa-failure.png'),
+      fullPage: false,
+    })
   })
 })

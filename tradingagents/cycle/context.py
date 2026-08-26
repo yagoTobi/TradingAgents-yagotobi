@@ -1,4 +1,4 @@
-"""CycleContext: ephemeral per-process bundle of broker truth + memory + prices.
+"""CycleContext: ephemeral per-process bundle of broker truth and prices.
 
 Key invariants:
   - Pure dataclass — no __hash__, no persistence methods (CYCL-10)
@@ -17,8 +17,6 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from tradingagents.agents.utils.memory import TradingMemoryLog
-from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.storage import ledger_store
 
 if TYPE_CHECKING:
@@ -62,35 +60,11 @@ class PortfolioContext:
         return sum(float(p.get("total_cost_basis_base") or 0.0) for p in self.positions)
 
 
-class MemoryView:
-    """Read-only adapter over TradingMemoryLog.load_entries().
-
-    D-15: pure pass-through, no filtering, no transformation. M9 expands
-    when reflection actually needs structured access. M2 ships read-only.
-    """
-
-    def __init__(self, config: dict | None = None) -> None:
-        cfg = config if config is not None else DEFAULT_CONFIG
-        self._log = TradingMemoryLog(config=cfg)
-
-    def recent(self, n: int = 10) -> list[dict]:
-        """Return the last n entries (or fewer) as a list of dicts.
-
-        A6 LOCKED: plain entries[-n:] — no as_of_date filtering, no
-        look-ahead-bias guard. Look-ahead concern surfaces in M9.
-        """
-        entries = self._log.load_entries()
-        if n <= 0:
-            return []
-        return entries[-n:]
-
-
 @dataclass
 class CycleContext:
     """Single ephemeral per-process bundle. Not persisted, not hashed."""
     portfolio: PortfolioContext
     prices: PriceCache   # forward ref — plan 02-02 ships PriceCache
-    memory: MemoryView
     reconciled: bool
 
 
@@ -214,6 +188,5 @@ def build_cycle_context(
     return CycleContext(
         portfolio=portfolio,
         prices=PriceCache(as_of_date=as_of_date),
-        memory=MemoryView(),
         reconciled=reconciled,
     )

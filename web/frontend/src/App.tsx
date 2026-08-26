@@ -32,7 +32,7 @@ function RouteFallback() {
   )
 }
 
-function LazyRoute({ children }: { children: React.ReactNode }) {
+function lazyRoute(children: React.ReactNode) {
   return (
     <Suspense fallback={<RouteFallback />}>
       {children}
@@ -68,22 +68,22 @@ export default function App() {
       <Routes>
         <Route element={<AppShellLayout />}>
           {/* Portfolio — default landing + instrument detail */}
-          <Route path="/" element={<LazyRoute><PortfolioPage /></LazyRoute>} />
-          <Route path="/portfolio/instrument/:key" element={<LazyRoute><InstrumentPage /></LazyRoute>} />
+          <Route path="/" element={lazyRoute(<PortfolioPage />)} />
+          <Route path="/portfolio/instrument/:key" element={lazyRoute(<InstrumentPage />)} />
 
           {/* Analyst app — nested under /tradingagents */}
-          <Route path="/tradingagents" element={<LazyRoute><div className="h-full"><SetupPage /></div></LazyRoute>} />
-          <Route path="/tradingagents/dashboard/:jobId" element={<LazyRoute><div className="h-full"><DashboardPage /></div></LazyRoute>} />
-          <Route path="/tradingagents/report/run/:runId" element={<LazyRoute><div className="h-full"><ReportViewerPage /></div></LazyRoute>} />
-          <Route path="/tradingagents/report/:ticker/:tradeDate" element={<LazyRoute><div className="h-full"><ReportViewerPage /></div></LazyRoute>} />
+          <Route path="/tradingagents" element={lazyRoute(<SetupPage />)} />
+          <Route path="/tradingagents/dashboard/:jobId" element={lazyRoute(<DashboardPage />)} />
+          <Route path="/tradingagents/report/run/:runId" element={lazyRoute(<ReportViewerPage />)} />
+          <Route path="/tradingagents/report/:ticker/:tradeDate" element={lazyRoute(<ReportViewerPage />)} />
 
           {/* Digest */}
-          <Route path="/digest" element={<LazyRoute><DigestPage /></LazyRoute>} />
-          <Route path="/digest/superinvestors" element={<LazyRoute><SuperinvestorPage /></LazyRoute>} />
+          <Route path="/digest" element={lazyRoute(<DigestPage />)} />
+          <Route path="/digest/superinvestors" element={lazyRoute(<SuperinvestorPage />)} />
 
           {/* Sven Carlin research workspace */}
           <Route path="/sven-carlin" element={<Navigate to="/sven-carlin/research" replace />} />
-          <Route path="/sven-carlin/*" element={<LazyRoute><SvenCarlinPage /></LazyRoute>} />
+          <Route path="/sven-carlin/*" element={lazyRoute(<SvenCarlinPage />)} />
 
           {/* Legacy redirects — keep for bookmarks + SPA fallback */}
           <Route path="/digest/sven-carlin/*" element={<RedirectSvenCarlin />} />

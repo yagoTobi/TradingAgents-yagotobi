@@ -14,15 +14,11 @@ patch the router's ``fetch_price_history`` name directly.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.dataflows import stockstats_utils
 from web.backend import portfolio as portfolio_mod
-from web.backend.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -30,16 +26,6 @@ def _clear_history_cache():
     portfolio_mod._HISTORY_CACHE.clear()
     yield
     portfolio_mod._HISTORY_CACHE.clear()
-
-
-@pytest.fixture()
-def client():
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def test_fetch_history_maps_and_filters(monkeypatch):

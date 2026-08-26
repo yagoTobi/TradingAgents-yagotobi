@@ -78,7 +78,7 @@ async function stubRoutes(page: Page) {
   )
 }
 
-test('responsive layout: 4-viewport matrix — overflow, max-width, column proportion, no header overlap', async ({ page }) => {
+test('responsive layout: 4-viewport matrix — overflow, full-width content, column proportion, no header overlap', async ({ page }) => {
   await stubRoutes(page)
 
   for (const { width, height } of VIEWPORTS) {
@@ -92,14 +92,13 @@ test('responsive layout: 4-viewport matrix — overflow, max-width, column propo
     const clientW = await page.evaluate(() => document.documentElement.clientWidth)
     expect(scrollW).toBeLessThanOrEqual(clientW)
 
-    // (b) Max-width cap at wide viewports (1920+)
+    // (b) Portfolio content keeps using the available width at wide viewports.
     if (width >= 1920) {
-      const capW = await page.evaluate(() => {
-        const el = document.querySelector('.mx-auto[style*="max-width"]')
-        return el ? el.getBoundingClientRect().width : 0
+      const contentWidth = await page.getByTestId('portfolio-content').evaluate((element) => {
+        return element.getBoundingClientRect().width
       })
-      expect(capW).toBeGreaterThan(0)
-      expect(capW).toBeLessThanOrEqual(1110)
+      expect(contentWidth).toBeGreaterThan(1110)
+      expect(contentWidth).toBeLessThanOrEqual(width)
     }
 
     // (c) ClosedPositions table instrument column ≈ 28% of table width (±2pp)

@@ -1,12 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, type Page } from '@playwright/test'
+import {
+  test,
+  expect,
+  type BrowserContext,
+  type Page,
+  type TestInfo,
+} from '@playwright/test'
 import * as fs from 'node:fs'
-import * as path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const _dir = path.dirname(fileURLToPath(import.meta.url))
-const EVIDENCE_DIR = path.resolve(_dir, '../../../.omo/evidence/task-31-astryx-web-rebuild')
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -251,10 +251,14 @@ async function seedDigest(page: Page) {
 // Axe helpers
 // ---------------------------------------------------------------------------
 type AxeResults = Awaited<ReturnType<InstanceType<typeof AxeBuilder>['analyze']>>
+type Theme = 'light' | 'dark'
+type LoadPage = (page: Page) => Promise<void>
 
-function saveAxeReport(filename: string, results: AxeResults) {
+const THEMES: readonly Theme[] = ['light', 'dark']
+
+function saveAxeReport(testInfo: TestInfo, filename: string, results: AxeResults) {
   fs.writeFileSync(
-    path.join(EVIDENCE_DIR, filename),
+    testInfo.outputPath(filename),
     JSON.stringify(results, null, 2),
   )
 }
@@ -280,202 +284,143 @@ async function runAxe(page: Page): Promise<AxeResults> {
     .analyze()
 }
 
-// ---------------------------------------------------------------------------
-// Axe scans — Portfolio (/)
-// ---------------------------------------------------------------------------
-test.describe('axe — portfolio (/)', () => {
-  async function loadPortfolio(page: Page) {
-    await seedPortfolio(page)
-    await page.goto('/')
-    await expect(page.getByTestId('portfolio-page')).toBeVisible()
-    // wait for portfolio data to render in the table
-    await expect(page.getByText('Apple Inc.')).toBeVisible({ timeout: 10_000 })
-  }
+async function scanPage({
+  page,
+  context,
+  testInfo,
+  theme,
+  reportName,
+  loadPage,
+}: {
+  page: Page
+  context: BrowserContext
+  testInfo: TestInfo
+  theme: Theme
+  reportName: string
+  loadPage: LoadPage
+}) {
+  await context.addInitScript(
+    (selectedTheme) => localStorage.setItem('theme', selectedTheme),
+    theme,
+  )
+  await loadPage(page)
+  const results = await runAxe(page)
+  saveAxeReport(testInfo, `${reportName}-${theme}.json`, results)
+  const serious = seriousOrCritical(results)
+  expect(
+    serious,
+    `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
+  ).toHaveLength(0)
+}
 
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'light'))
-    await loadPortfolio(page)
-    const results = await runAxe(page)
-    saveAxeReport('portfolio-light.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
+function describeAxePage({
+  title,
+  reportName,
+  loadPage,
+}: {
+  title: string
+  reportName: string
+  loadPage: LoadPage
+}) {
+  test.describe(`axe — ${title}`, () => {
+    for (const theme of THEMES) {
+      test(`${theme} mode: zero serious/critical violations`, async (
+        { page, context },
+        testInfo,
+      ) => {
+        await scanPage({
+          page,
+          context,
+          testInfo,
+          theme,
+          reportName,
+          loadPage,
+        })
+      })
+    }
   })
+}
 
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
-    await loadPortfolio(page)
-    const results = await runAxe(page)
-    saveAxeReport('portfolio-dark.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
+async function loadPortfolio(page: Page) {
+  await seedPortfolio(page)
+  await page.goto('/')
+  await expect(page.getByTestId('portfolio-page')).toBeVisible()
+  await expect(page.getByText('Apple Inc.')).toBeVisible({ timeout: 10_000 })
+}
+
+async function loadSetup(page: Page) {
+  await seedSetup(page)
+  await page.goto('/tradingagents')
+  await expect(
+    page.getByRole('button', { name: /Next|Run Analysis/i }),
+  ).toBeVisible({ timeout: 10_000 })
+}
+
+async function loadDashboard(page: Page) {
+  await seedDashboard(page)
+  await page.goto(DASHBOARD_URL)
+  await expect(page.getByText('Analyzing AAPL market data…')).toBeVisible({
+    timeout: 15_000,
   })
+  await expect(page.getByText('BUY')).toBeVisible({ timeout: 10_000 })
+}
+
+async function loadReport(page: Page) {
+  await seedReport(page)
+  await page.goto(REPORT_URL)
+  await expect(page.getByTestId('report-outline')).toBeVisible({
+    timeout: 10_000,
+  })
+  // Axe blends ancestor opacity into contrast calculations, so wait for the
+  // report content's entry animation to settle before scanning.
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('.prose')
+      if (!el) return false
+      let node: Element | null = el
+      while (node && node !== document.documentElement) {
+        if (parseFloat(getComputedStyle(node).opacity) < 1) return false
+        node = node.parentElement
+      }
+      return true
+    },
+    { timeout: 5_000 },
+  )
+}
+
+async function loadDigest(page: Page) {
+  await seedDigest(page)
+  await page.goto('/digest')
+  await expect(page.getByTestId('digest-page')).toBeVisible()
+  await expect(page.getByTestId('video-card').first()).toBeVisible({
+    timeout: 10_000,
+  })
+}
+
+describeAxePage({
+  title: 'portfolio (/)',
+  reportName: 'portfolio',
+  loadPage: loadPortfolio,
 })
-
-// ---------------------------------------------------------------------------
-// Axe scans — Setup (/tradingagents)
-// ---------------------------------------------------------------------------
-test.describe('axe — setup (/tradingagents)', () => {
-  async function loadSetup(page: Page) {
-    await seedSetup(page)
-    await page.goto('/tradingagents')
-    await expect(page.getByRole('button', { name: /Next|Run Analysis/i })).toBeVisible({ timeout: 10_000 })
-  }
-
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'light'))
-    await loadSetup(page)
-    const results = await runAxe(page)
-    saveAxeReport('setup-light.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
-
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
-    await loadSetup(page)
-    const results = await runAxe(page)
-    saveAxeReport('setup-dark.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
+describeAxePage({
+  title: 'setup (/tradingagents)',
+  reportName: 'setup',
+  loadPage: loadSetup,
 })
-
-// ---------------------------------------------------------------------------
-// Axe scans — Dashboard (/tradingagents/dashboard/:jobId)
-// ---------------------------------------------------------------------------
-test.describe('axe — dashboard (/tradingagents/dashboard/:jobId)', () => {
-  async function loadDashboard(page: Page) {
-    await seedDashboard(page)
-    await page.goto(DASHBOARD_URL)
-    // wait for SSE stream to deliver the message and decision
-    await expect(page.getByText('Analyzing AAPL market data…')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('BUY')).toBeVisible({ timeout: 10_000 })
-  }
-
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'light'))
-    await loadDashboard(page)
-    const results = await runAxe(page)
-    saveAxeReport('dashboard-light.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
-
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
-    await loadDashboard(page)
-    const results = await runAxe(page)
-    saveAxeReport('dashboard-dark.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
+describeAxePage({
+  title: 'dashboard (/tradingagents/dashboard/:jobId)',
+  reportName: 'dashboard',
+  loadPage: loadDashboard,
 })
-
-// ---------------------------------------------------------------------------
-// Axe scans — Report Viewer (/tradingagents/report/:ticker/:tradeDate)
-// ---------------------------------------------------------------------------
-test.describe('axe — report-viewer (/tradingagents/report/:ticker/:tradeDate)', () => {
-  async function loadReport(page: Page) {
-    await seedReport(page)
-    await page.goto(REPORT_URL)
-    await expect(page.getByTestId('report-outline')).toBeVisible({ timeout: 10_000 })
-    // The content pane uses a 200ms animate-fade-in on its wrapper. Axe blends
-    // ancestor opacity when computing effective foreground colour, so scanning
-    // mid-animation produces a spurious contrast failure. Wait until every
-    // ancestor of the prose container has fully resolved to opacity 1.
-    await page.waitForFunction(
-      () => {
-        const el = document.querySelector('.prose')
-        if (!el) return false
-        let node: Element | null = el
-        while (node && node !== document.documentElement) {
-          if (parseFloat(getComputedStyle(node).opacity) < 1) return false
-          node = node.parentElement
-        }
-        return true
-      },
-      { timeout: 5_000 },
-    )
-  }
-
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'light'))
-    await loadReport(page)
-    const results = await runAxe(page)
-    saveAxeReport('report-viewer-light.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
-
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
-    await loadReport(page)
-    const results = await runAxe(page)
-    saveAxeReport('report-viewer-dark.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
+describeAxePage({
+  title: 'report-viewer (/tradingagents/report/:ticker/:tradeDate)',
+  reportName: 'report-viewer',
+  loadPage: loadReport,
 })
-
-// ---------------------------------------------------------------------------
-// Axe scans — Digest (/digest)
-// ---------------------------------------------------------------------------
-test.describe('axe — digest (/digest)', () => {
-  async function loadDigest(page: Page) {
-    await seedDigest(page)
-    await page.goto('/digest')
-    await expect(page.getByTestId('digest-page')).toBeVisible()
-    // wait for video card to render (confirms data loaded)
-    await expect(page.getByTestId('video-card').first()).toBeVisible({ timeout: 10_000 })
-  }
-
-  test('light mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'light'))
-    await loadDigest(page)
-    const results = await runAxe(page)
-    saveAxeReport('digest-light.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
-
-  test('dark mode: zero serious/critical violations', async ({ page, context }) => {
-    await context.addInitScript(() => localStorage.setItem('theme', 'dark'))
-    await loadDigest(page)
-    const results = await runAxe(page)
-    saveAxeReport('digest-dark.json', results)
-    const serious = seriousOrCritical(results)
-    expect(
-      serious,
-      `Violations:\n${JSON.stringify(summarise(serious), null, 2)}`,
-    ).toHaveLength(0)
-  })
+describeAxePage({
+  title: 'digest (/digest)',
+  reportName: 'digest',
+  loadPage: loadDigest,
 })
 
 // ---------------------------------------------------------------------------
@@ -658,16 +603,16 @@ test.describe('focus indicators', () => {
 })
 
 // ---------------------------------------------------------------------------
-// StatusBadge role="status" / aria-label contract preserved
+// Agent status role/label contract
 // ---------------------------------------------------------------------------
-test.describe('StatusBadge a11y contract', () => {
-  test('status badge role=status and aria-label are preserved on dashboard', async ({ page, context }) => {
+test.describe('agent status a11y contract', () => {
+  test('agent status role=status and aria-label are preserved on dashboard', async ({ page, context }) => {
     await context.addInitScript(() => localStorage.setItem('theme', 'light'))
     await seedDashboard(page)
     await page.goto(DASHBOARD_URL)
     await expect(page.getByText('Analyzing AAPL market data…')).toBeVisible({ timeout: 15_000 })
 
-    // StatusBadge renders a <span role="status" aria-label={status}>
+    // AgentProgress wraps each status indicator with an accessible live status.
     const statusSpan = page.locator('[role="status"][aria-label]').first()
     await expect(statusSpan).toBeVisible()
     const label = await statusSpan.getAttribute('aria-label')

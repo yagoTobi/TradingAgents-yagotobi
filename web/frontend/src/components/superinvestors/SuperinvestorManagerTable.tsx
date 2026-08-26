@@ -4,19 +4,9 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import type { SuperinvestorManagerItem } from '../../generated/digest'
+import { formatRelativeTime } from '../../utils/relativeTime'
 
 type ManagerRow = SuperinvestorManagerItem & Record<string, unknown>
-
-function relativeDate(value?: string | null): string {
-  if (!value) return 'No date'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86_400_000))
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 60) return `${days} days ago`
-  return date.toLocaleDateString()
-}
 
 const columns: TableColumn<ManagerRow>[] = [
   {
@@ -61,7 +51,9 @@ const columns: TableColumn<ManagerRow>[] = [
     renderCell: (row) => (
       <VStack gap={0.5}>
         <Text>{row.latest_quarter ?? 'No filing yet'}</Text>
-        <Text type="supporting" color="secondary">{relativeDate(row.last_activity_at)}</Text>
+        <Text type="supporting" color="secondary">
+          {formatRelativeTime(row.last_activity_at, { style: 'calendar' })}
+        </Text>
       </VStack>
     ),
   },

@@ -8,15 +8,12 @@ Coverage:
 from __future__ import annotations
 
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import ledger_store
 from web.backend import portfolio_instrument_transactions as pit
-from web.backend.main import app
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -81,16 +78,6 @@ def tmp_db(tmp_path: Path, monkeypatch):
         _insert_trade(conn, symbol="VWCE", exec_suffix="002")
         _insert_ca(conn, isin="US0378331005", symbol="AAPL")
     return db_path
-
-
-@pytest.fixture()
-def client():
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 # ── unit tests: fetch_instrument_transactions ─────────────────────────────────

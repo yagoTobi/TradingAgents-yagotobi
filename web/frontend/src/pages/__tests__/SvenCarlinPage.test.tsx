@@ -1,34 +1,10 @@
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { ThemeProvider } from '../../context/ThemeContext'
+import { screen, waitFor, fireEvent } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { renderWithProviders } from '../../test/renderWithProviders'
 import SvenCarlinPage from '../SvenCarlinPage'
 
-// ── Environment ──────────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-  // recharts ResponsiveContainer needs ResizeObserver
-  if (!window.ResizeObserver) {
-    window.ResizeObserver = class ResizeObserver {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  }
-})
+vi.mock('../../components/common/EChart', async () => import('../../test/EChartMock'))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -331,15 +307,14 @@ function renderSvenPage(
   initialEntry = '/sven-carlin/research',
 ) {
   vi.stubGlobal('fetch', fetchMock)
-  return render(
-    <ThemeProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <LocationProbe />
-        <Routes>
-          <Route path="/sven-carlin/*" element={<SvenCarlinPage />} />
-        </Routes>
-      </MemoryRouter>
-    </ThemeProvider>,
+  return renderWithProviders(
+    <>
+      <LocationProbe />
+      <Routes>
+        <Route path="/sven-carlin/*" element={<SvenCarlinPage />} />
+      </Routes>
+    </>,
+    { initialEntries: [initialEntry] },
   )
 }
 

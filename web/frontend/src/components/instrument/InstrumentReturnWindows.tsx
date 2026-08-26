@@ -1,4 +1,4 @@
-// InstrumentReturnWindows — 8 trailing price-return windows (5D, 2W, 1M, 3M, 6M, 1Y, 3Y, 5Y).
+// InstrumentReturnWindows — 9 price-return windows (5D, 2W, 1M, 3M, 6M, YTD, 1Y, 3Y, 5Y).
 // Fetches from GET /api/portfolio/returns (T21 endpoint).
 // These are INSTRUMENT PRICE returns — NOT the user's lot-adjusted P&L.
 // null windows (insufficient history) render as "—", never as "0".
@@ -10,9 +10,11 @@ import type { PriceReturns, PriceReturnWindowKey } from '../portfolio/portfolioT
 
 const WINDOW_LABELS: Record<PriceReturnWindowKey, string> = {
   '5d': '5D', '2w': '2W', '1m': '1M', '3m': '3M',
-  '6m': '6M', '1y': '1Y', '3y': '3Y', '5y': '5Y',
+  '6m': '6M', ytd: 'YTD', '1y': '1Y', '3y': '3Y', '5y': '5Y',
 }
-const WINDOW_ORDER: PriceReturnWindowKey[] = ['5d', '2w', '1m', '3m', '6m', '1y', '3y', '5y']
+const WINDOW_ORDER: PriceReturnWindowKey[] = [
+  '5d', '2w', '1m', '3m', '6m', 'ytd', '1y', '3y', '5y',
+]
 
 interface Props {
   readonly instrumentKey: string
@@ -62,7 +64,7 @@ export function InstrumentReturnWindows({ ticker, isin }: Props) {
       {failed ? (
         <p className="text-xs text-muted" data-testid="return-windows-failed">Return data unavailable.</p>
       ) : (
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-9 gap-1">
           {WINDOW_ORDER.map((key) => {
             const win = data?.windows[key] ?? null
             const loading = data === null

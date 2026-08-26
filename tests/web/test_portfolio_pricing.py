@@ -66,7 +66,7 @@ def _install_ctx(monkeypatch, positions, prices):
         as_of_date=AS_OF, account_id="U123", positions=positions
     )
     ctx = CycleContext(
-        portfolio=portfolio_ctx, prices=prices, memory=None, reconciled=True
+        portfolio=portfolio_ctx, prices=prices, reconciled=True
     )
     monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)
     return ctx
@@ -106,7 +106,7 @@ def test_negative_cache_prevents_refetch(monkeypatch):
             as_of_date=AS_OF, account_id="U123", positions=[EU_POSITION]
         )
         return CycleContext(
-            portfolio=portfolio_ctx, prices=prices, memory=None, reconciled=True
+            portfolio=portfolio_ctx, prices=prices, reconciled=True
         )
 
     monkeypatch.setattr(portfolio_mod, "build_cycle_context", factory)

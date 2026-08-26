@@ -1,17 +1,11 @@
-import { useEffect, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
-import { Spinner } from '@astryxdesign/core/Spinner'
 import { Tooltip } from '@astryxdesign/core/Tooltip'
-import { requestJson } from '../../api/client'
-
-interface Defaults {
-  provider: string
-  deep_think_llm: string
-  quick_think_llm: string
-}
 
 interface Props {
+  provider: string
+  deepModel: string
+  quickModel: string
   variant?: 'chip' | 'hero'
 }
 
@@ -34,29 +28,16 @@ function prettyModel(id: string): string {
   return id.replace(/^(global|us|eu|apac)\.[a-z]+\./, '')
 }
 
-export default function PoweredByBadge({ variant = 'chip' }: Props) {
-  const [defaults, setDefaults] = useState<Defaults | null>(null)
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    requestJson<Defaults>('/api/config/defaults')
-      .then((d) => {
-        setDefaults(d)
-        setLoaded(true)
-      })
-      .catch(() => {
-        setDefaults(null)
-        setLoaded(true)
-      })
-  }, [])
-
-  if (!loaded) return <Spinner size="sm" aria-label="Loading model information" />
-  if (!defaults) return null
-
-  const providerLabel = PROVIDER_LABEL[defaults.provider] ?? defaults.provider
-  const deep = prettyModel(defaults.deep_think_llm)
-  const quick = prettyModel(defaults.quick_think_llm)
-  const fullTooltip = `Deep: ${defaults.deep_think_llm} · Quick: ${defaults.quick_think_llm}`
+export default function PoweredByBadge({
+  provider,
+  deepModel,
+  quickModel,
+  variant = 'chip',
+}: Props) {
+  const providerLabel = PROVIDER_LABEL[provider] ?? provider
+  const deep = prettyModel(deepModel)
+  const quick = prettyModel(quickModel)
+  const fullTooltip = `Deep: ${deepModel} · Quick: ${quickModel}`
 
   if (variant === 'hero') {
     return (

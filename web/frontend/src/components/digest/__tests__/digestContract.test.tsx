@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { ThemeProvider } from '../../../context/ThemeContext'
+import { TestProviders } from '../../../test/renderWithProviders'
 import { DigestVideoSection } from '../DigestVideoSection'
 import type { VideoItem } from '../digestTypes'
 
@@ -27,30 +26,8 @@ const expectedBullets = (
   JSON.parse(rawFixture) as { report: { bullets: { bullets: string[] } } }
 ).report.bullets.bullets
 
-// ── Environment (mirrors DigestPage.test.tsx known-good setup) ──────────────
-
-beforeEach(() => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-})
-
 function Wrapper({ children }: { children: ReactNode }) {
-  return (
-    <ThemeProvider>
-      <MemoryRouter>{children}</MemoryRouter>
-    </ThemeProvider>
-  )
+  return <TestProviders>{children}</TestProviders>
 }
 
 // ── Tests ───────────────────────────────────────────────────────────────────

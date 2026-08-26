@@ -2,16 +2,7 @@ import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import MarkdownRenderer from '../common/MarkdownRenderer'
 import type { AnalystItem } from './digestTypes'
-
-function relativeTime(iso: string): string {
-  const ms = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(ms / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs} hr ago`
-  return `${Math.floor(hrs / 24)} d ago`
-}
+import { formatRelativeTime } from '../../utils/relativeTime'
 
 interface Props {
   analysts: AnalystItem[]
@@ -40,7 +31,7 @@ export function DigestAnalystDataroma({ analysts }: Props) {
                   </span>
                   <span className="text-xs text-secondary">
                     {a.window_n ?? 0} videos
-                    {a.updated_at ? ` · ${relativeTime(a.updated_at)}` : ''}
+                    {a.updated_at ? ` · ${formatRelativeTime(a.updated_at)}` : ''}
                   </span>
                 </div>
                 <div className="text-xs text-primary" data-testid="rolling-summary">

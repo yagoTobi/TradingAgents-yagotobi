@@ -4,8 +4,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { BarChart2, AlertTriangle } from 'lucide-react'
 import { Banner } from '@astryxdesign/core/Banner'
+import { Grid } from '@astryxdesign/core/Grid'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { PortfolioAllocation } from '../components/portfolio/PortfolioAllocation'
+import { PortfolioPerformanceHeatmap } from '../components/portfolio/PortfolioPerformanceHeatmap'
 import { PortfolioHoldingsTable } from '../components/portfolio/PortfolioHoldingsTable'
 import { PortfolioBucketManager } from '../components/portfolio/PortfolioBucketManager'
 import { PortfolioHeader } from '../components/portfolio/PortfolioHeader'
@@ -96,7 +98,6 @@ export default function PortfolioPage() {
     : (portfolio?.allocation_by_asset_class ?? []).map((s) => ({ name: s.asset_class, value: s.value }))
   const pieData = allocationWithCash(subcatPieData ?? sectorFallback, portfolio?.cash?.total_base)
   const pieHeading = subcatPieData ? 'Allocation by subcategory' : ((portfolio?.allocation_by_sector?.length ?? 0) > 0 ? 'Allocation by sector' : 'Allocation')
-
   return (
     <div data-testid="portfolio-page" className="flex flex-col h-full">
       <PortfolioHeader
@@ -163,11 +164,28 @@ export default function PortfolioPage() {
                 </div>
               ) : (
                 <div className="pt-4">
-                  {pieData.length > 0 && <PortfolioAllocation data={pieData} heading={pieHeading} />}
+                  <section aria-label="Portfolio overview" className="mb-6">
+                    <Grid columns={{ minWidth: 520, max: 2, repeat: 'fit' }} gap={6}>
+                      {pieData.length > 0 && (
+                        <PortfolioAllocation
+                          data={pieData}
+                          heading={pieHeading}
+                        />
+                      )}
+                      <PortfolioPerformanceHeatmap
+                        positions={positions}
+                        returnsByKey={returnsByKey}
+                      />
+                    </Grid>
+                  </section>
                   {!portfolio.reconciled && (
                     <div className="mb-4 flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/40 text-warning text-sm rounded">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
-                      <span>Positions shown may be unreconciled as of {portfolio.as_of_date}</span>
+                      <span>
+                        {portfolio.holdings_basis === 'broker'
+                          ? `Holdings match the IBKR snapshot as of ${portfolio.as_of_date}; ledger history differs, so lots and realized P&L may be incomplete.`
+                          : `Positions shown may be unreconciled as of ${portfolio.as_of_date}.`}
+                      </span>
                     </div>
                   )}
                   <PortfolioHoldingsTable

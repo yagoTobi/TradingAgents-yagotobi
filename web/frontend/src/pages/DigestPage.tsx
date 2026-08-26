@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -16,10 +16,7 @@ import type {
 } from '../generated/digest'
 import { PageContainer } from '../components/layout/PageContainer'
 import { ApiError, requestJson } from '../api/client'
-import { pollUntil } from '../api/polling'
-
-const POLL_INTERVAL_MS = 2000
-const POLL_TIMEOUT_MS = 10 * 60 * 1000
+import { useRefreshJob } from '../utils/useRefreshJob'
 
 function formatStageCount(value: unknown): string {
   if (typeof value === 'number' || typeof value === 'string') return String(value)
@@ -55,11 +52,7 @@ export default function DigestPage() {
   const [localOnly, setLocalOnly] = useState(false)
   const [localOnlyReason, setLocalOnlyReason] = useState('')
   const [walletFilter, setWalletFilter] = useState(false)
-  const [pulling, setPulling] = useState(false)
-  const [pullResult, setPullResult] = useState<PullResult | null>(null)
-  const [pullError, setPullError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const pullControllerRef = useRef<AbortController | null>(null)
 
   const fetchVideos = useCallback(async (wallet: boolean, signal?: AbortSignal) => {
     const qs = new URLSearchParams()
@@ -105,60 +98,46 @@ export default function DigestPage() {
   useEffect(() => {
     const controller = new AbortController()
     fetchAll(false, controller.signal)
-    return () => {
-      controller.abort()
-      pullControllerRef.current?.abort()
-    }
+    return () => controller.abort()
   }, [fetchAll])
+
+  const {
+    isRefreshing: pulling,
+    result: pullResult,
+    error: pullError,
+    refresh: handlePullNow,
+  } = useRefreshJob<PullResult>({
+    start: async (signal) => {
+      const created = await requestJson<DigestRefreshCreatedResponse | LocalOnlyUnavailable>(
+        '/api/digest/youtube/refresh',
+        { method: 'POST', signal },
+      )
+      return isUnavailable(created)
+        ? {
+            unavailableReason:
+              typeof created.reason === 'string' ? created.reason : 'Not available',
+          }
+        : { jobId: created.job_id }
+    },
+    loadStatus: (jobId, signal) => requestJson<PullResult>(
+      `/api/digest/refresh/${encodeURIComponent(jobId)}`,
+      { signal },
+    ),
+    isTerminal: (result) => result.status === 'done' || result.status === 'error',
+    isSuccessful: (result) => result.status === 'done',
+    onSuccess: (_result, signal) => fetchAll(walletFilter, signal),
+    terminalError: (result) => formatPullErrors(result.errors) || 'Refresh error',
+    formatError: (error) => (
+      error instanceof ApiError && error.status === 409
+        ? 'a refresh is already running'
+        : error instanceof Error ? error.message : 'Pull failed'
+    ),
+  })
 
   async function handleWalletToggle() {
     const next = !walletFilter
     setWalletFilter(next)
     await fetchVideos(next)
-  }
-
-  async function handlePullNow() {
-    if (pulling) return
-    setPulling(true)
-    setPullError(null)
-    setPullResult(null)
-    const controller = new AbortController()
-    pullControllerRef.current?.abort()
-    pullControllerRef.current = controller
-    try {
-      const postJson = await requestJson<DigestRefreshCreatedResponse | LocalOnlyUnavailable>('/api/digest/youtube/refresh', {
-        method: 'POST',
-        signal: controller.signal,
-      })
-      if (isUnavailable(postJson)) {
-        setPullError(typeof postJson.reason === 'string' ? postJson.reason : 'Not available')
-        return
-      }
-      const jobId = postJson.job_id
-      const result = await pollUntil({
-        load: (signal) => requestJson<PullResult>(
-          `/api/digest/refresh/${encodeURIComponent(jobId)}`,
-          { signal },
-        ),
-        isTerminal: (value) => value.status === 'done' || value.status === 'error',
-        intervalMs: POLL_INTERVAL_MS,
-        timeoutMs: POLL_TIMEOUT_MS,
-        signal: controller.signal,
-      })
-      setPullResult(result)
-      if (result.status === 'done') { await fetchAll(walletFilter, controller.signal) }
-      else { setPullError(formatPullErrors(result.errors) || 'Refresh error') }
-    } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return
-      setPullError(
-        e instanceof ApiError && e.status === 409
-          ? 'a refresh is already running'
-          : e instanceof Error ? e.message : 'Pull failed',
-      )
-    } finally {
-      if (pullControllerRef.current === controller) pullControllerRef.current = null
-      setPulling(false)
-    }
   }
 
   if (!loading && localOnly) {
@@ -193,7 +172,7 @@ export default function DigestPage() {
               variant="ghost"
               isDisabled={pulling}
               isLoading={pulling}
-              onClick={handlePullNow}
+              onClick={() => void handlePullNow()}
               data-testid="pull-now-button"
             />
           </div>

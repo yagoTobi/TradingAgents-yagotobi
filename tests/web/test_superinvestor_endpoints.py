@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import ledger_store, news_store
 from web.backend.main import app
@@ -18,19 +15,13 @@ class CapturingExecutor:
         return None
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
+@pytest.fixture(autouse=True)
+def _superinvestor_dbs(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADINGAGENTS_NEWS_DB_PATH", str(tmp_path / "news.db"))
     monkeypatch.setenv("TRADINGAGENTS_LEDGER_DB_PATH", str(tmp_path / "ledger.db"))
     monkeypatch.delenv("TRADINGAGENTS_STORAGE", raising=False)
     with news_store.open_db(), ledger_store.open_db():
         pass
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.digest_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
 
 
 def test_overview_ranks_external_candidates_and_portfolio_overlap(client, tmp_path):

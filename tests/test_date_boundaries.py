@@ -59,3 +59,44 @@ def test_load_ohlcv_requests_inclusive_end(monkeypatch, tmp_path):
 
     expected_end = (pd.Timestamp.today() + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     assert captured["end"] == expected_end  # tomorrow -> today's row included (#986)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("function_name", "statement_attr", "header"),
+    [
+        ("get_balance_sheet", "quarterly_balance_sheet", "Balance Sheet"),
+        ("get_cashflow", "quarterly_cashflow", "Cash Flow"),
+        ("get_income_statement", "quarterly_income_stmt", "Income Statement"),
+    ],
+)
+def test_financial_statements_share_date_filtered_fetch(
+    monkeypatch,
+    function_name,
+    statement_attr,
+    header,
+):
+    frame = pd.DataFrame(
+        {
+            pd.Timestamp("2025-03-31"): [1],
+            pd.Timestamp("2025-06-30"): [2],
+        },
+        index=["Metric"],
+    )
+
+    class FakeTicker:
+        def __getattr__(self, name):
+            if name == statement_attr:
+                return frame
+            raise AssertionError(f"unexpected yfinance attribute: {name}")
+
+    monkeypatch.setattr(yfin.yf, "Ticker", lambda _symbol: FakeTicker())
+    result = getattr(yfin, function_name)(
+        "AAPL",
+        "quarterly",
+        curr_date="2025-04-01",
+    )
+
+    assert f"# {header} data for AAPL (quarterly)" in result
+    assert "2025-03-31" in result
+    assert "2025-06-30" not in result

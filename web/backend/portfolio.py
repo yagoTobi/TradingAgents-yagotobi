@@ -157,7 +157,8 @@ _AUTO_SEED_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("Satellites", re.compile(
         r"HYDROGEN|CLEAN\s?ENERGY|SOLAR|WIND\s?ENERGY|RENEWABL|URANIUM|LITHIUM|COPPER"
         r"|ROBOTIC|CYBER|QUANTUM|ARTIFICIAL\s?INTEL|\bAI\b|DEFENCE|DEFENSE|AEROSPACE"
-        r"|AGEING|DEMOGRAPH|INFRA(?:STRUCTURE)?|BUYBACK|BIOTECH|THEMATIC|DIGITAL")),
+        r"|AGEING|DEMOGRAPH|INFRA(?:STRUCTURE)?|BUYBACK|BIOTECH|THEMATIC|DIGITAL"
+        r"|RARE\s?EARTH|\bREMX\b")),
     ("Low Volatility / Quality", re.compile(
         r"MIN(?:IMUM)?\s?VOL|LOW\s?VOL|QUALITY|\bQUAL\b")),
     ("European Equity", re.compile(
@@ -167,20 +168,67 @@ _AUTO_SEED_RULES: list[tuple[str, re.Pattern[str]]] = [
         r"|S&P\s?500|SP\s?500|NASDAQ\s?100|TOTAL\s?MARKET|CORE\s?EQUITY")),
 ]
 
+# IBKR descriptions are sometimes too abbreviated to classify reliably. These
+# stable ISIN overrides cover the currently held instruments whose names lose
+# the useful geography/theme words in the broker feed. They remain "auto"
+# mappings: an explicit user assignment always wins in seed_auto_subcategories.
+_AUTO_SEED_ISIN_BUCKETS: dict[str, str] = {
+    # Global diversified and large-cap equity
+    "US02079K3059": "Global Core Equity",       # Alphabet
+    "US5949181045": "Global Core Equity",       # Microsoft
+    "US67066G1040": "Global Core Equity",       # Nvidia
+    "BMG611881019": "Global Core Equity",       # Liberty Global
+    "IE0003R87OG3": "Global Core Equity",       # Avantis global small-cap value
+    "IE00B4L5YC18": "Global Core Equity",       # MSCI emerging markets
+    "IE00B42Z5J44": "Global Core Equity",       # MSCI Japan hedged
+    "LU1130155606": "Global Core Equity",       # MSCI Canada
+    "IE00B9F5YL18": "Global Core Equity",       # Asia Pacific ex-Japan
+    "LU0659580079": "Global Core Equity",       # MSCI Japan
+    # European equity
+    "IT0005717696": "European Equity",          # Bending Spoons
+    "ES0148396007": "European Equity",          # Inditex
+    "IE00BQN1K901": "European Equity",          # MSCI Europe value
+    "IE00B0M62S72": "European Equity",          # Euro dividend
+    "IE00B53L4X51": "European Equity",          # FTSE MIB
+    "IE00BSPLC298": "European Equity",          # Europe small-cap value
+    "IE00B945VV12": "European Equity",          # FTSE Europe
+    # Thematic and regional satellites
+    "LU1681046006": "Satellites",               # Global biotech
+    "LU1287022708": "Satellites",               # Pan Africa
+    "AU0000185993": "Satellites",               # IREN
+    "IE00B1XNHC34": "Satellites",               # Global clean energy
+    "DE000A0Q4R02": "Satellites",               # Europe utilities
+    "IE00B27YCK28": "Satellites",               # Emerging markets LatAm
+    "DE000A0H08F7": "Satellites",               # Europe construction/materials
+    "IE00BKWQ0H23": "Satellites",               # Europe health care
+    # Defensive/fixed-income sleeves
+    "IE00B6X2VY59": "Fixed Income",              # Global corporate bond, EUR hedged
+    "IE00BGYWFL94": "Fixed Income",              # USD corporate bond, EUR hedged
+    "IE00B9CQXS71": "Low Volatility / Quality",  # Global dividend
+}
+
 _FOREX_PAIR_RE = re.compile(r"^[A-Z]{3}\.[A-Z]{3}$")
 
 
-def _auto_classify(description: str, symbol: str, asset_class: str) -> str:
+def _auto_classify(
+    description: str,
+    symbol: str,
+    asset_class: str,
+    isin: str | None = None,
+) -> str:
     """Classify an instrument to a seed subcategory label using ordered keyword rules.
 
     Deterministic and offline: ``asset_class`` and forex-pair symbol shape decide
-    first, then the ``_AUTO_SEED_RULES`` keyword rules (first match wins), else
-    the reserved ``"Unassigned"`` bucket.
+    first, then stable ISIN overrides and the ``_AUTO_SEED_RULES`` keyword rules
+    (first match wins), else the reserved ``"Unassigned"`` bucket.
     """
     if asset_class == "CASH":
         return "Cash / Liquidity"
     if _FOREX_PAIR_RE.match(symbol):
         return "Cash / Liquidity"
+    exact_bucket = _AUTO_SEED_ISIN_BUCKETS.get((isin or "").upper())
+    if exact_bucket:
+        return exact_bucket
     text = f"{description or ''} {symbol}".upper()
     for label, pattern in _AUTO_SEED_RULES:
         if pattern.search(text):
@@ -218,7 +266,7 @@ def seed_auto_subcategories(conn) -> int:
         if key in user_keys:
             continue  # never overwrite a user choice
 
-        label = _auto_classify(description, symbol, asset_class)
+        label = _auto_classify(description, symbol, asset_class, isin)
         subcat_id = label_to_id.get(label, label_to_id.get("Unassigned"))
         if subcat_id is None:
             continue  # taxonomy not seeded yet (shouldn't happen)
@@ -433,6 +481,108 @@ def latest_snapshot_date(account_id: str) -> str | None:
     return row["d"] if row and row["d"] else None
 
 
+def _broker_position_values(account_id: str, as_of_date: str) -> dict[int, dict]:
+    """Load the latest authoritative IBKR market/P&L rows for the snapshot."""
+    try:
+        with ledger_store.open_db() as conn:
+            return ledger_store.get_broker_positions_snapshot(
+                conn,
+                account_id=account_id,
+                as_of_date=as_of_date,
+            )
+    except Exception as exc:
+        logger.warning("broker position snapshot load failed: %s", exc)
+        return {}
+
+
+def _broker_equity_summary(account_id: str, as_of_date: str) -> dict | None:
+    """Load IBKR's exact base-currency account NAV for the snapshot."""
+    try:
+        with ledger_store.open_db() as conn:
+            return ledger_store.get_broker_equity_summary(
+                conn,
+                account_id=account_id,
+                as_of_date=as_of_date,
+            )
+    except Exception as exc:
+        logger.warning("broker equity summary load failed: %s", exc)
+        return None
+
+
+def _positions_from_broker_snapshot(
+    ledger_positions: list[dict],
+    broker_positions: dict[int, dict],
+) -> list[dict]:
+    """Use IBKR OpenPositions for membership/quantity, with ledger enrichment.
+
+    The FIFO replay is useful for lots and realized P&L, but it can drift when
+    history is incomplete or the same execution arrived through two Flex
+    queries.  When a broker snapshot exists, it therefore decides which
+    positions are open and their current quantity.  Replay-only positions are
+    excluded; broker-only positions are included.
+    """
+    if not broker_positions:
+        return ledger_positions
+
+    ledger_by_con_id = {
+        int(position.get("con_id") or 0): position
+        for position in ledger_positions
+        if position.get("con_id") is not None
+    }
+    authoritative: list[dict] = []
+    for con_id, broker in broker_positions.items():
+        quantity = float(broker.get("quantity") or 0.0)
+        if abs(quantity) < 1e-9:
+            continue
+
+        ledger = ledger_by_con_id.get(int(con_id), {})
+        ledger_quantity = float(ledger.get("quantity") or 0.0)
+        quantity_matches = bool(ledger) and abs(ledger_quantity - quantity) <= max(
+            1e-6, abs(quantity) * 1e-8
+        )
+        broker_fx = (
+            float(broker["fx_rate_to_base"])
+            if broker.get("fx_rate_to_base") is not None
+            else None
+        )
+        broker_cost_basis_base = (
+            float(broker["cost_basis_native"]) * broker_fx
+            if broker.get("cost_basis_native") is not None and broker_fx is not None
+            else None
+        )
+        broker_avg_cost_base = (
+            float(broker["cost_price"]) * broker_fx
+            if broker.get("cost_price") is not None and broker_fx is not None
+            else None
+        )
+
+        authoritative.append(
+            {
+                **ledger,
+                "con_id": int(con_id),
+                "symbol": broker.get("symbol") or ledger.get("symbol") or str(con_id),
+                "asset_class": (
+                    broker.get("asset_class") or ledger.get("asset_class") or "OTHER"
+                ),
+                "currency": broker.get("currency") or ledger.get("currency"),
+                "quantity": quantity,
+                "avg_cost_base": (
+                    float(ledger.get("avg_cost_base") or 0.0)
+                    if quantity_matches
+                    else float(broker_avg_cost_base or 0.0)
+                ),
+                "total_cost_basis_base": (
+                    float(ledger.get("total_cost_basis_base") or 0.0)
+                    if quantity_matches
+                    else float(broker_cost_basis_base or 0.0)
+                ),
+                # Stale lots must not be attached to a different broker quantity.
+                "lots_json": ledger.get("lots_json", "[]") if quantity_matches else "[]",
+            }
+        )
+    return authoritative
+
+
 def _instrument_names(con_ids) -> dict[int, str]:
     """Map con_id -> instruments.description via one query; web-safe (empty dict on failure)."""
     ids = [c for c in con_ids if c is not None]
@@ -501,10 +651,10 @@ def build_portfolio_payload(
     """Assemble the /api/portfolio payload with full valuation.
 
     ``account_id is None`` (unresolvable account) returns the graceful empty
-    payload. Otherwise each position is valued at ``price × quantity`` for priced
-    STK/ETF; funds and unfetched symbols fall back to cost basis. ``nav_eur`` is
-    the sum of those per-position values and is the weight denominator — it is
-    deliberately NOT ``PortfolioContext.nav_eur`` (a cost-only proxy).
+    payload. When available, IBKR OpenPositions defines current holdings and
+    IBKR's base-currency equity summary defines headline NAV exactly, including
+    dividend and interest accruals. Ledger replay and public prices are fallback
+    enrichment only.
 
     The three reconciliation states surface through ``reconciled`` + the
     ``positions`` list: no positions -> ``positions=[]`` + ``reconciled=False``;
@@ -525,7 +675,12 @@ def build_portfolio_payload(
     ctx = build_cycle_context(account_id=account_id, as_of_date=as_of_date)
     prices = ctx.prices
     as_of = ctx.portfolio.as_of_date
-    positions = ctx.portfolio.positions
+    _broker_positions = _broker_position_values(account_id, as_of)
+    _broker_equity = _broker_equity_summary(account_id, as_of)
+    positions = _positions_from_broker_snapshot(
+        ctx.portfolio.positions,
+        _broker_positions,
+    )
     deadline = time.monotonic() + _PRICE_BUDGET_S
 
     names = _instrument_names({p.get("con_id") for p in positions})
@@ -546,6 +701,11 @@ def build_portfolio_payload(
     _subcat_by_id = {b["id"]: b for b in _subcategories}
     _unassigned = next((b for b in _subcategories if b["label"] == "Unassigned"), None)
     _unassigned_stub = _unassigned or {"id": 0, "label": "Unassigned", "color_hex": "#6b7280"}
+    _broker_fx_by_currency = {
+        str(row["currency"]): float(row["fx_rate_to_base"])
+        for row in _broker_positions.values()
+        if row.get("currency") and row.get("fx_rate_to_base") is not None
+    }
 
     # Prime STK/ETF prices concurrently so one cold-cache call fills every resolvable ticker; the loop is then cache hits.
     price_reqs = {
@@ -565,16 +725,84 @@ def build_portfolio_payload(
         asset_class = p["asset_class"]
         quantity = float(p.get("quantity") or 0.0)
         total_cost = float(p.get("total_cost_basis_base") or 0.0)
+        broker_position = _broker_positions.get(int(p.get("con_id") or 0))
+        broker_quantity_matches = (
+            broker_position is not None
+            and abs(float(broker_position["quantity"]) - quantity)
+            <= max(1e-6, abs(quantity) * 1e-8)
+        )
+        broker_fx = (
+            float(broker_position["fx_rate_to_base"])
+            if broker_position is not None
+            and broker_position.get("fx_rate_to_base") is not None
+            else None
+        )
+        broker_market_value = (
+            float(broker_position["market_value_native"])
+            if broker_position is not None
+            and broker_position.get("market_value_native") is not None
+            else None
+        )
+        broker_unrealized_pnl = (
+            float(broker_position["unrealized_pnl_native"])
+            if broker_position is not None
+            and broker_position.get("unrealized_pnl_native") is not None
+            else None
+        )
+        broker_close_price = (
+            float(broker_position["close_price"])
+            if broker_position is not None
+            and broker_position.get("close_price") is not None
+            else None
+        )
+        broker_currency_matches = (
+            broker_position is not None
+            and broker_position.get("currency") == p.get("currency")
+        )
+        base_currency = ctx.portfolio.cash_base_currency
+        external_fx = (
+            1.0
+            if base_currency is None or p.get("currency") == base_currency
+            else _broker_fx_by_currency.get(str(p.get("currency") or ""), 1.0)
+        )
 
         analyst_ticker, ticker_unverified = map_analyst_ticker(
             symbol, p.get("listing_exchange")
         )
         price = _get_price_budgeted(prices, analyst_ticker, asset_class, as_of, deadline)
-        if price is not None and quantity != 0:
-            value = price * quantity
+        if (
+            broker_quantity_matches
+            and broker_fx is not None
+            and broker_market_value is not None
+            and broker_unrealized_pnl is not None
+        ):
+            # IBKR OpenPositions is authoritative for the user's actual open
+            # position: its market value, FIFO unrealized P&L, and FX rate share
+            # one report date and currency basis. This also covers funds and
+            # exchange-specific symbols that public price lookup cannot resolve.
+            value = broker_market_value * broker_fx
+            unrealized_pnl_base = broker_unrealized_pnl * broker_fx
+            value_basis = "market"
+        elif (
+            broker_currency_matches
+            and broker_fx is not None
+            and broker_close_price is not None
+            and quantity != 0
+        ):
+            # The latest broker report can predate a buy/sell in the ledger
+            # snapshot. Reprice the CURRENT quantity with that instrument's
+            # latest authoritative mark instead of attaching stale P&L from the
+            # old quantity.
+            value = broker_close_price * quantity * broker_fx
+            unrealized_pnl_base = value - total_cost
+            value_basis = "market"
+        elif price is not None and external_fx is not None and quantity != 0:
+            value = price * quantity * external_fx
+            unrealized_pnl_base = value - total_cost
             value_basis = "market"
         else:
             value = total_cost
+            unrealized_pnl_base = None
             value_basis = "cost"
 
         lots = _parse_lots(p.get("lots_json"), p.get("currency"))
@@ -594,7 +822,15 @@ def build_portfolio_payload(
         if _subcat_mapping:
             _resolved_subcat = _subcat_by_id.get(_subcat_mapping["subcategory_id"], _unassigned_stub)
         else:
-            _resolved_subcat = _unassigned_stub
+            # Snapshot rows can outlive or precede their instruments-table
+            # metadata (REMX is a current example). Classify those positions
+            # in-memory with the same deterministic rules instead of forcing
+            # them into Unassigned. A later manual mapping still wins above.
+            _auto_label = _auto_classify(instrument_name, symbol, asset_class, _isin)
+            _resolved_subcat = next(
+                (bucket for bucket in _subcategories if bucket["label"] == _auto_label),
+                _unassigned_stub,
+            )
         _subcat_out = {
             "id": _resolved_subcat["id"],
             "label": _resolved_subcat["label"],
@@ -618,7 +854,9 @@ def build_portfolio_payload(
                 "name": names.get(p.get("con_id")) or symbol,
                 "sector": sector,
                 "unrealized_pnl_base": (
-                    round(value - total_cost, 2) if value_basis == "market" else None
+                    round(unrealized_pnl_base, 2)
+                    if unrealized_pnl_base is not None
+                    else None
                 ),
                 "isin": isins.get(p.get("con_id")),
                 "instrument_key": _ikey,
@@ -720,14 +958,34 @@ def build_portfolio_payload(
             "degraded_currencies": list(ctx.portfolio.cash_degraded_currencies),
         }
 
-    # Headline NAV includes cash; nav_degraded marks it a lower-bound estimate.
-    nav_eur = positions_value + cash_total_base
-    nav_degraded = cash is not None and cash_degraded
+    # IBKR's EquitySummaryByReportDateInBase is the exact account total,
+    # including report-date dividend and interest accruals. Only reconstruct
+    # from positions + cash when that authoritative summary is unavailable.
+    if _broker_equity is not None:
+        nav_eur = float(_broker_equity["total"])
+        nav_degraded = False
+    else:
+        nav_eur = positions_value + cash_total_base
+        nav_degraded = cash is not None and cash_degraded
+
+    broker_report_date = (
+        str(_broker_equity["report_date"])
+        if _broker_equity is not None and _broker_equity.get("report_date")
+        else next(
+            (
+                str(row["report_date"])
+                for row in _broker_positions.values()
+                if row.get("report_date")
+            ),
+            None,
+        )
+    )
 
     return {
         "reconciled": ctx.reconciled,
         "account_id": account_id,
-        "as_of_date": ctx.portfolio.as_of_date,
+        "as_of_date": broker_report_date or ctx.portfolio.as_of_date,
+        "holdings_basis": "broker" if _broker_positions else "ledger",
         "nav_eur": round(nav_eur, 4),
         "nav_basis": nav_basis,
         "nav_degraded": nav_degraded,

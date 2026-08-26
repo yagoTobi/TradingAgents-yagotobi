@@ -4,15 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
-// recharts may be introduced by a sibling task (AllocationPie). Mock it so
-// these state tests are resilient whether or not recharts is installed.
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: any) => children,
-  PieChart: ({ children }: any) => <div data-testid="pie-chart">{children}</div>,
-  Pie: () => null,
-  Cell: () => null,
-  Tooltip: () => null,
-  Legend: () => null,
+vi.mock('../../components/common/EChart', () => ({
+  EChart: ({ testId }: { testId: string }) => (
+    <div data-testid={testId} data-chart-engine="echarts" />
+  ),
 }))
 
 // mock matchMedia for jsdom
@@ -77,7 +72,7 @@ describe('State (b) — positions + unreconciled', () => {
         ok: true,
         json: async () => ({
           reconciled: false, account_id: 'U123', as_of_date: '2026-07-17',
-          nav_eur: 2000, nav_basis: 'market',
+          nav_eur: 2000, nav_basis: 'market', holdings_basis: 'broker',
           positions: [POSITION],
           allocation_by_asset_class: [{ asset_class: 'STK', value: 2000, weight_pct: 100 }],
         }),
@@ -85,22 +80,23 @@ describe('State (b) — positions + unreconciled', () => {
     )
   })
 
-  it('shows the unreconciled warning banner', async () => {
+  it('explains that current holdings come from IBKR while ledger history drifts', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() =>
-      expect(screen.getByText(/positions shown may be unreconciled/i)).toBeInTheDocument()
+      expect(screen.getByText(/holdings match the IBKR snapshot/i)).toBeInTheDocument()
     )
   })
 
   it('still shows position data (rows not hidden)', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
-    await waitFor(() => screen.getByText(/positions shown may be unreconciled/i))
+    await waitFor(() => screen.getByText(/holdings match the IBKR snapshot/i))
     expect(screen.getByText('AAPL')).toBeInTheDocument()
   })
 
-  it('does NOT show the Reconciled badge', async () => {
+  it('shows Ledger drift instead of the Reconciled badge', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => screen.getByText('AAPL'))
+    expect(screen.getByText(/ledger drift/i)).toBeInTheDocument()
     expect(screen.queryByText(/reconciled ✓/i)).not.toBeInTheDocument()
   })
 })
@@ -133,7 +129,7 @@ describe('State (c) — positions + reconciled', () => {
   it('does NOT show the unreconciled warning banner', async () => {
     render(<PortfolioPage />, { wrapper: Wrapper })
     await waitFor(() => screen.getByText('AAPL'))
-    expect(screen.queryByText(/may be unreconciled/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/ledger history differs/i)).not.toBeInTheDocument()
   })
 
   it('shows position rows', async () => {

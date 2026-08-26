@@ -4,11 +4,10 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 
 from tradingagents.storage import ledger_store, news_store
 from tradingagents.storage.artifacts import is_cloud_mode
-from tradingagents.storage.news_store import RefreshInProgressError
 
 from .digest_models import (
     DigestRefreshCreatedResponse,
@@ -20,11 +19,8 @@ from .digest_models import (
     SuperinvestorStats,
 )
 from .router_digest import (
-    DIGEST_REFRESH_STALE_AFTER,
     SUPERINVESTOR_REFRESH_SOURCES,
-    DigestRefreshRunner,
-    _run_blocking,
-    reap_stale_jobs,
+    enqueue_digest_refresh,
 )
 
 router = APIRouter()
@@ -269,41 +265,23 @@ def _build_overview() -> SuperinvestorOverviewResponse:
     "/superinvestors/overview",
     response_model=SuperinvestorOverviewResponse | LocalOnlyUnavailable,
 )
-async def get_superinvestor_overview(
-    request: Request,
-) -> SuperinvestorOverviewResponse | LocalOnlyUnavailable:
+def get_superinvestor_overview() -> SuperinvestorOverviewResponse | LocalOnlyUnavailable:
     if is_cloud_mode():
         return LocalOnlyUnavailable()
-    return await _run_blocking(request, _build_overview)
+    return _build_overview()
 
 
 @router.post(
     "/superinvestors/refresh",
     response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable,
 )
-async def create_superinvestor_refresh(
+def create_superinvestor_refresh(
     request: Request,
 ) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
     if is_cloud_mode():
         return LocalOnlyUnavailable()
-    with news_store.open_db() as conn:
-        reap_stale_jobs(
-            conn,
-            now=datetime.now(timezone.utc),
-            stale_after=DIGEST_REFRESH_STALE_AFTER,
-        )
-        try:
-            job_id = news_store.create_refresh_job(
-                conn,
-                list(SUPERINVESTOR_REFRESH_SOURCES),
-                pipeline="superinvestors",
-            )
-        except RefreshInProgressError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-    executor = getattr(request.app.state, "digest_executor", None)
-    if executor is None:
-        from .main import _digest_executor as default_executor
-
-        executor = default_executor
-    executor.submit(DigestRefreshRunner(job_id).run)
-    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
+    return enqueue_digest_refresh(
+        request,
+        SUPERINVESTOR_REFRESH_SOURCES,
+        pipeline="superinvestors",
+    )

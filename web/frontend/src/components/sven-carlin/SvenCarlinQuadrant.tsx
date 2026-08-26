@@ -134,7 +134,7 @@ export function QuadrantScatter({
     >
       <div className="grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)] gap-x-2">
         <div
-          className="flex min-h-72 flex-col justify-around pr-1 text-right text-[10px] text-muted sm:text-xs"
+          className="flex min-h-72 flex-col justify-around pr-1 text-right text-xs text-muted"
           aria-hidden="true"
         >
           <span>Higher risk</span>
@@ -226,14 +226,14 @@ export function QuadrantScatter({
         </div>
 
         <div aria-hidden="true" />
-        <div className="grid grid-cols-3 pt-1 text-center text-[10px] text-muted sm:text-xs" aria-hidden="true">
+        <div className="grid grid-cols-3 pt-1 text-center text-xs text-muted" aria-hidden="true">
           <span>Lower upside</span>
           <span>Balanced</span>
           <span>Higher upside</span>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] text-muted sm:grid-cols-4 sm:text-xs">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted sm:grid-cols-4">
         {ZONES.map((zone) => (
           <div className="flex min-w-0 items-start gap-1.5" key={zone.label}>
             <span

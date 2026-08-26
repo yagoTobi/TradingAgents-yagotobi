@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from tradingagents.graph.trading_graph import TradingAgentsGraph
-from tradingagents.reporting import write_report_tree
+from tradingagents.reporting import iter_report_groups, write_report_tree
 
 
 def _state():
@@ -31,6 +31,18 @@ def test_write_report_tree_creates_files(tmp_path):
     complete = out.read_text()
     assert "Trading Analysis Report: AAPL" in complete
     assert "MKT" in complete and "PM DECISION" in complete
+
+
+@pytest.mark.unit
+def test_iter_report_groups_skips_empty_sections_and_preserves_order():
+    groups = list(iter_report_groups(_state()))
+
+    assert [group.heading for group, _entries in groups] == [
+        "I. Analyst Team Reports",
+        "II. Research Team Decision",
+        "III. Trading Team Plan",
+        "V. Portfolio Manager Decision",
+    ]
 
 
 @pytest.mark.unit

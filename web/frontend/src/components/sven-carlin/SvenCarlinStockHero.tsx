@@ -3,26 +3,13 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import type {
   CoverageRow,
-  SleeveSignal,
   StockDetail,
 } from './svenCarlinTypes'
+import { SLEEVE_META } from './svenCarlinMetadata'
 
 interface Metric {
   label: string
   value: string
-}
-
-const SLEEVE_META: Record<
-  SleeveSignal,
-  {
-    label: string
-    variant: 'success' | 'warning' | 'orange' | 'neutral'
-  }
-> = {
-  eligible: { label: 'Eligible now', variant: 'success' },
-  watch: { label: 'Watch / wait', variant: 'warning' },
-  outside: { label: 'Outside core', variant: 'orange' },
-  review: { label: 'Needs review', variant: 'neutral' },
 }
 
 function fmt(value: number | null | undefined): string {

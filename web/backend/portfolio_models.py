@@ -135,6 +135,7 @@ class PortfolioResponse(PortfolioContractModel):
     reconciled: bool = False
     account_id: str | None = None
     as_of_date: str | None = None
+    holdings_basis: Literal["broker", "ledger"] = "ledger"
     nav_eur: float = 0
     nav_basis: Literal["market", "cost", "mixed"] = "cost"
     nav_degraded: bool = False
@@ -158,6 +159,7 @@ class PriceReturnWindows(PortfolioContractModel):
     one_month: PriceReturnWindow | None = Field(default=None, alias="1m")
     three_months: PriceReturnWindow | None = Field(default=None, alias="3m")
     six_months: PriceReturnWindow | None = Field(default=None, alias="6m")
+    year_to_date: PriceReturnWindow | None = Field(default=None, alias="ytd")
     one_year: PriceReturnWindow | None = Field(default=None, alias="1y")
     three_years: PriceReturnWindow | None = Field(default=None, alias="3y")
     five_years: PriceReturnWindow | None = Field(default=None, alias="5y")

@@ -62,7 +62,7 @@ describe('PortfolioFreshness', () => {
     expect(text).toMatch(/end-of-day/i)
     expect(text).toMatch(/market prices are cached/i)
     expect(text).toMatch(/cost basis fallback/i)
-    expect(text).toMatch(/unreconciled positions/i)
+    expect(text).toMatch(/ledger history can drift/i)
     expect(text).toMatch(/lower bound/i)
   })
 
@@ -97,12 +97,12 @@ describe('PortfolioFreshness', () => {
       <div>
         <PortfolioFreshness asOf={asOf} />
         {/* Simulates the existing unreconciled warning from PortfolioPage.tsx (lines 118-123) */}
-        <div role="alert">Positions shown may be unreconciled as of 2025-06-15</div>
+        <div role="alert">Holdings match the IBKR snapshot; ledger history differs.</div>
       </div>,
     )
     expect(screen.getByTestId('portfolio-freshness')).toBeInTheDocument()
     // The existing unreconciled alert is not suppressed
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByRole('alert').textContent).toMatch(/unreconciled/i)
+    expect(screen.getByRole('alert').textContent).toMatch(/ledger history differs/i)
   })
 })

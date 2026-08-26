@@ -153,6 +153,25 @@ class TestTradingMemoryLogCore:
         assert entries[0]["reflection"] == "First correct."
         assert entries[1]["reflection"] == "Second correct."
 
+    def test_single_update_delegates_to_batch_path(self, tmp_path):
+        log = make_log(tmp_path)
+        log.batch_update_with_outcomes = MagicMock()
+
+        log.update_with_outcome("NVDA", "2026-01-05", 0.05, 0.02, 5, "Correct.")
+
+        log.batch_update_with_outcomes.assert_called_once_with(
+            [
+                {
+                    "ticker": "NVDA",
+                    "trade_date": "2026-01-05",
+                    "raw_return": 0.05,
+                    "alpha_return": 0.02,
+                    "holding_days": 5,
+                    "reflection": "Correct.",
+                }
+            ]
+        )
+
     def test_pending_tag_format(self, tmp_path):
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", DECISION_BUY)

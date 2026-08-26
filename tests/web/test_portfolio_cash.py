@@ -63,7 +63,6 @@ def _install_ctx(monkeypatch, *, positions, price_map, cash=None, reconciled=Tru
     ctx = CycleContext(
         portfolio=portfolio_ctx,
         prices=_fake_prices(price_map),
-        memory=None,
         reconciled=reconciled,
     )
     monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)

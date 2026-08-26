@@ -1,12 +1,13 @@
-// PriceLevelBar — recharts price-history chart with horizontal reference lines per level.
-// Replaces the bespoke SVG ladder. Follows PortfolioSparkline's fetch/cache/render pattern.
+// PriceLevelBar — ECharts price-history chart with horizontal reference lines per level.
+// Replaces the bespoke SVG ladder. Follows the shared portfolio history chart pattern.
 // All colours resolved via useChartColors(); no hardcoded hex.
 
 import { useState, useEffect, useMemo } from 'react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
 import { useChartColors } from '../../hooks/useChartColors'
 import { requestJson } from '../../api/client'
 import type { HistPoint } from '../portfolio/portfolioTypes'
+import { EChart } from '../common/EChart'
+import { buildTimeSeriesLineOption } from '../common/echartOptions'
 
 export interface PriceLevels {
   current?: number | null
@@ -97,12 +98,36 @@ export function PriceLevelBar({ levels, target, ticker, tradeDate, isin }: Props
     return () => controller.abort()
   }, [ticker, from, isin])
 
-  if (marks.length === 0) return null
-
-  const sorted = [...marks].sort((a, b) => a.value - b.value)
-  const axisTick = { fill: chartColors.axisTick, fontSize: 10 }
+  const sorted = useMemo(
+    () => [...marks].sort((a, b) => a.value - b.value),
+    [marks],
+  )
   const showChart = ticker != null && !failed && points !== null && points.length > 0
   const isLoading = ticker != null && points === null && !failed
+  const option = useMemo(
+    () => buildTimeSeriesLineOption({
+      points: (points ?? []).map((point) => ({
+        date: point.date,
+        value: point.close,
+      })),
+      chartColors,
+      lineColor: chartColors.info,
+      seriesName: 'Close',
+      valueFormatter: (value) => value.toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      }),
+      dateFormatter: (date) => date.slice(2, 7),
+      referenceLines: sorted.map((mark) => ({
+        value: mark.value,
+        label: mark.label,
+        color: mark.color,
+      })),
+      compact: true,
+    }),
+    [chartColors, points, sorted],
+  )
+
+  if (marks.length === 0) return null
 
   return (
     <div className="px-2">
@@ -116,55 +141,12 @@ export function PriceLevelBar({ levels, target, ticker, tradeDate, isin }: Props
       )}
       {showChart && (
         <div data-testid="price-level-chart" className="rounded-md border border-border bg-surface px-3 pt-2 pb-1">
-          <ResponsiveContainer width="100%" height={170}>
-            <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
-              <XAxis
-                dataKey="date"
-                tick={axisTick}
-                tickFormatter={(d: string) => d?.slice(2, 7)}
-                minTickGap={40}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={axisTick}
-                domain={['auto', 'auto']}
-                width={44}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-              />
-              <Tooltip
-                formatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                labelFormatter={(l) => String(l)}
-                contentStyle={{
-                  backgroundColor: chartColors.tooltipBackground,
-                  border: `1px solid ${chartColors.tooltipBorder}`,
-                  borderRadius: 6,
-                  color: chartColors.tooltipText,
-                  fontSize: 12,
-                }}
-              />
-              {sorted.map((m, i) => (
-                <ReferenceLine
-                  key={i}
-                  y={m.value}
-                  stroke={m.color}
-                  strokeDasharray={m.strokeDasharray}
-                  strokeWidth={1}
-                  label={{ value: m.label, position: 'insideTopRight', fill: m.color, fontSize: 9 }}
-                />
-              ))}
-              <Line
-                type="monotone"
-                dataKey="close"
-                stroke={chartColors.info}
-                strokeWidth={1.5}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <EChart
+            option={option}
+            ariaLabel={`${ticker} price history with investment price levels`}
+            testId="price-level-echart"
+            className="h-44 w-full"
+          />
         </div>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-1 mt-2 text-xs">

@@ -1,5 +1,5 @@
 """Unit tests for tradingagents/cycle/context.py — CycleContext dataclass,
-PortfolioContext, MemoryView, and build_cycle_context factory.
+PortfolioContext, and build_cycle_context factory.
 
 Wave 0: stubs (this file). Wave 1: implementation fills the test bodies
 in lock-step with the production code.
@@ -173,7 +173,7 @@ def test_dataclass_shape():
     from tradingagents.cycle.context import CycleContext
     assert is_dataclass(CycleContext)
     names = {f.name for f in fields(CycleContext)}
-    assert names == {"portfolio", "prices", "memory", "reconciled"}
+    assert names == {"portfolio", "prices", "reconciled"}
 
 
 @pytest.mark.unit
@@ -224,34 +224,6 @@ def test_positions_from_snapshot(db_path, monkeypatch):
     assert pos["symbol"] == "AAPL"
     assert pos["con_id"] == 42
     assert pos["quantity"] == 7.5
-
-
-@pytest.mark.unit
-def test_memory_view_recent(tmp_path, monkeypatch):
-    """MemoryView.recent(n) returns last n entries; recent(0) returns []."""
-    from tradingagents.cycle.context import MemoryView
-
-    log_path = tmp_path / "trading_memory.md"
-    sep = "\n\n<!-- ENTRY_END -->\n\n"
-    entries = sep.join(
-        [
-            f"[2026-05-{d:02d} | AAPL | BUY | pending]\n\nDECISION:\nentry-{d}"
-            for d in (10, 11, 12)
-        ]
-    )
-    # Trailing separator so last entry parses cleanly through TradingMemoryLog.
-    log_path.write_text(entries + sep, encoding="utf-8")
-
-    view = MemoryView(config={"memory_log_path": str(log_path)})
-    last_two = view.recent(2)
-    assert len(last_two) == 2
-    assert last_two[-1]["decision"] == "entry-12"
-    assert last_two[0]["decision"] == "entry-11"
-
-    assert view.recent(0) == []
-    assert view.recent(-3) == []
-    # Asking for more than available is fine — returns all.
-    assert len(view.recent(99)) == 3
 
 
 @pytest.mark.unit
@@ -386,14 +358,3 @@ def test_as_of_date_default_weekend_rollback(monkeypatch):
         ctx_mod.pd.Timestamp, "today", classmethod(lambda cls: sat),
     )
     assert ctx_mod._default_as_of_date() == "2026-05-15"
-
-
-@pytest.mark.unit
-def test_memory_view_read_only():
-    from tradingagents.cycle.context import MemoryView
-    method_names = {n for n in dir(MemoryView) if not n.startswith("_")}
-    forbidden = {"write", "append", "save", "add", "delete", "remove", "update"}
-    assert not (forbidden & method_names), (
-        f"MemoryView exposes write surface: {forbidden & method_names}"
-    )
-    assert "recent" in method_names

@@ -1,37 +1,14 @@
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { ThemeProvider } from '../../context/ThemeContext'
+import { TestProviders } from '../../test/renderWithProviders'
 import DigestPage from '../DigestPage'
-
-// ── Environment ───────────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 function Wrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <ThemeProvider>
-      <MemoryRouter>{children}</MemoryRouter>
-    </ThemeProvider>
-  )
+  return <TestProviders>{children}</TestProviders>
 }
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

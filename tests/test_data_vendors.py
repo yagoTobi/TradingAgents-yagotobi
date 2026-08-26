@@ -1,5 +1,5 @@
 """
-Tests for new data vendor integrations: FinnHub, EODHD, Reddit, Twitter.
+Tests for new data vendor integrations: FinnHub, EODHD, and Reddit.
 
 Unit tests: mocked — no real API calls, run always.
 Integration tests: real calls — skipped when API key env var is absent.
@@ -21,6 +21,13 @@ def _skip_if_no_key(*env_vars):
         pytest.skip(f"Missing env vars: {', '.join(missing)}")
 
 
+def _json_response(payload):
+    response = MagicMock()
+    response.json.return_value = payload
+    response.raise_for_status.return_value = None
+    return response
+
+
 # ---------------------------------------------------------------------------
 # FinnHub — unit
 # ---------------------------------------------------------------------------
@@ -29,14 +36,13 @@ def _skip_if_no_key(*env_vars):
 class TestFinnHubUnit:
     def test_raises_without_api_key(self, monkeypatch):
         monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-        from tradingagents.dataflows.finnhub_data import _get_client
+        from tradingagents.dataflows.finnhub_data import _get_api_key
         with pytest.raises(ValueError, match="FINNHUB_API_KEY"):
-            _get_client()
+            _get_api_key()
 
     def test_get_news_returns_formatted_string(self, monkeypatch):
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.company_news.return_value = [
+        response = _json_response([
             {
                 "headline": "AAPL hits new high",
                 "source": "Reuters",
@@ -44,8 +50,8 @@ class TestFinnHubUnit:
                 "summary": "Apple stock rose sharply.",
                 "url": "https://example.com/article",
             }
-        ]
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        ])
+        with patch("tradingagents.dataflows.finnhub_data.requests.get", return_value=response):
             from tradingagents.dataflows.finnhub_data import get_news_finnhub
             result = get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
         assert "AAPL" in result
@@ -54,17 +60,17 @@ class TestFinnHubUnit:
 
     def test_get_news_empty_returns_no_news_message(self, monkeypatch):
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.company_news.return_value = []
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            return_value=_json_response([]),
+        ):
             from tradingagents.dataflows.finnhub_data import get_news_finnhub
             result = get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
         assert "No news found" in result
 
     def test_get_insider_transactions_returns_table(self, monkeypatch):
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.stock_insider_transactions.return_value = {
+        response = _json_response({
             "data": [
                 {
                     "name": "Tim Cook",
@@ -74,8 +80,8 @@ class TestFinnHubUnit:
                     "transactionCode": "S",
                 }
             ]
-        }
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        })
+        with patch("tradingagents.dataflows.finnhub_data.requests.get", return_value=response):
             from tradingagents.dataflows.finnhub_data import get_insider_transactions_finnhub
             result = get_insider_transactions_finnhub("AAPL")
         assert "Tim Cook" in result
@@ -83,9 +89,10 @@ class TestFinnHubUnit:
 
     def test_get_insider_transactions_empty(self, monkeypatch):
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.stock_insider_transactions.return_value = {"data": []}
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            return_value=_json_response({"data": []}),
+        ):
             from tradingagents.dataflows.finnhub_data import get_insider_transactions_finnhub
             result = get_insider_transactions_finnhub("AAPL")
         assert "No insider transaction data" in result
@@ -265,53 +272,6 @@ class TestRedditIntegration:
 
 
 # ---------------------------------------------------------------------------
-# Twitter — unit
-# ---------------------------------------------------------------------------
-
-@pytest.mark.unit
-class TestTwitterUnit:
-    def test_returns_unavailable_without_bearer_token(self, monkeypatch):
-        monkeypatch.delenv("TWITTER_BEARER_TOKEN", raising=False)
-        from tradingagents.dataflows.twitter_data import get_twitter_sentiment
-        result = get_twitter_sentiment("AAPL", "2024-01-01", "2024-01-07")
-        assert "TWITTER_BEARER_TOKEN" in result
-        assert "unavailable" in result.lower()
-
-    def test_old_date_range_returns_range_error(self, monkeypatch):
-        monkeypatch.setenv("TWITTER_BEARER_TOKEN", "test_token")
-        from tradingagents.dataflows.twitter_data import get_twitter_sentiment
-        result = get_twitter_sentiment("AAPL", "2024-01-01", "2024-01-07")
-        assert "7 days" in result or "out of range" in result
-
-    def test_get_twitter_sentiment_returns_formatted_string(self, monkeypatch):
-        monkeypatch.setenv("TWITTER_BEARER_TOKEN", "test_token")
-        mock_response = MagicMock()
-        mock_response.json.return_value = {
-            "data": [
-                {
-                    "text": "$AAPL looking bullish this week",
-                    "created_at": "2024-01-02T10:00:00Z",
-                    "public_metrics": {"like_count": 42, "retweet_count": 10},
-                }
-            ]
-        }
-        mock_response.raise_for_status = MagicMock()
-
-        # Patch datetime.now so the date range falls within 7 days
-        from datetime import datetime, timezone
-        from unittest.mock import patch as _patch
-        fake_now = datetime(2024, 1, 8, tzinfo=timezone.utc)
-        with _patch("tradingagents.dataflows.twitter_data.datetime") as mock_dt:
-            mock_dt.strptime.side_effect = lambda *a, **kw: datetime.strptime(*a, **kw)
-            mock_dt.now.return_value = fake_now
-            with _patch("tradingagents.dataflows.twitter_data.requests.get", return_value=mock_response):
-                from tradingagents.dataflows.twitter_data import get_twitter_sentiment
-                result = get_twitter_sentiment("AAPL", "2024-01-02", "2024-01-07")
-
-        assert "$AAPL" in result or "AAPL" in result
-
-
-# ---------------------------------------------------------------------------
 # Vendor routing — unit
 # ---------------------------------------------------------------------------
 
@@ -321,11 +281,10 @@ class TestVendorRouting:
         from tradingagents.dataflows.interface import TOOLS_CATEGORIES
         assert "social_media" in TOOLS_CATEGORIES
         assert "get_reddit_sentiment" in TOOLS_CATEGORIES["social_media"]["tools"]
-        assert "get_twitter_sentiment" in TOOLS_CATEGORIES["social_media"]["tools"]
 
     def test_all_new_vendors_in_vendor_list(self):
         from tradingagents.dataflows.interface import VENDOR_LIST
-        for vendor in ("finnhub", "eodhd", "reddit", "twitter"):
+        for vendor in ("finnhub", "eodhd", "reddit"):
             assert vendor in VENDOR_LIST
 
     def test_finnhub_registered_for_news(self):
@@ -355,22 +314,14 @@ class TestVendorRouting:
     def test_no_key_raises_value_error_not_silent_failure(self, monkeypatch):
         """Verify missing keys raise ValueError, not return empty string (silent failure is dangerous)."""
         monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-        from tradingagents.dataflows.finnhub_data import _get_client
+        from tradingagents.dataflows.finnhub_data import _get_api_key
         with pytest.raises(ValueError):
-            _get_client()
+            _get_api_key()
 
         monkeypatch.delenv("EODHD_API_KEY", raising=False)
         from tradingagents.dataflows.eodhd_data import _get_api_key
         with pytest.raises(ValueError):
             _get_api_key()
-
-        # Twitter intentionally soft-fails (returns unavailable string) instead
-        # of raising — token is optional, paid tier, and a hard raise would
-        # crash the whole graph mid-run when Reddit could carry the slot.
-        monkeypatch.delenv("TWITTER_BEARER_TOKEN", raising=False)
-        from tradingagents.dataflows.twitter_data import get_twitter_sentiment
-        result = get_twitter_sentiment("AAPL", "2024-01-01", "2024-01-07")
-        assert "unavailable" in result.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -452,10 +403,13 @@ class TestFallbackRouting:
 @pytest.mark.unit
 class TestFinnHubErrorHandling:
     def test_network_error_returns_string(self, monkeypatch):
+        import requests as req
+
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.company_news.side_effect = Exception("Network error")
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            side_effect=req.exceptions.ConnectionError("Network error"),
+        ):
             from tradingagents.dataflows.finnhub_data import get_news_finnhub
             result = get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
         assert isinstance(result, str)
@@ -468,14 +422,60 @@ class TestFinnHubErrorHandling:
             get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
 
     def test_insider_network_error_returns_string(self, monkeypatch):
+        import requests as req
+
         monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
-        mock_client = MagicMock()
-        mock_client.stock_insider_transactions.side_effect = Exception("HTTP 503")
-        with patch("tradingagents.dataflows.finnhub_data._get_client", return_value=mock_client):
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            side_effect=req.exceptions.HTTPError("HTTP 503"),
+        ):
             from tradingagents.dataflows.finnhub_data import get_insider_transactions_finnhub
             result = get_insider_transactions_finnhub("AAPL")
         assert isinstance(result, str)
         assert "unavailable" in result.lower()
+
+    def test_http_error_does_not_expose_api_token(self, monkeypatch):
+        import requests as req
+
+        monkeypatch.setenv("FINNHUB_API_KEY", "super-secret-token")
+        response = req.Response()
+        response.status_code = 401
+        response.url = (
+            "https://finnhub.io/api/v1/company-news?"
+            "symbol=AAPL&token=super-secret-token"
+        )
+        error = req.exceptions.HTTPError(response=response)
+
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            side_effect=error,
+        ):
+            from tradingagents.dataflows.finnhub_data import get_news_finnhub
+
+            result = get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
+
+        assert "HTTP 401" in result
+        assert "super-secret-token" not in result
+        assert "finnhub.io" not in result
+
+    def test_requests_include_token_and_timeout(self, monkeypatch):
+        monkeypatch.setenv("FINNHUB_API_KEY", "test_key")
+        with patch(
+            "tradingagents.dataflows.finnhub_data.requests.get",
+            return_value=_json_response([]),
+        ) as mock_get:
+            from tradingagents.dataflows.finnhub_data import get_news_finnhub
+
+            get_news_finnhub("AAPL", "2024-01-01", "2024-01-07")
+
+        kwargs = mock_get.call_args.kwargs
+        assert kwargs["timeout"] == 20
+        assert kwargs["params"] == {
+            "symbol": "AAPL",
+            "from": "2024-01-01",
+            "to": "2024-01-07",
+            "token": "test_key",
+        }
 
 
 # ---------------------------------------------------------------------------

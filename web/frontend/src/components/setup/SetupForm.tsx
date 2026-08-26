@@ -146,7 +146,14 @@ export default function SetupForm({ onSubmit, loading, initialTicker = '', submi
             <VStack gap={1}>
               <Text type="display-2" color="accent" weight="bold">TradingAgents</Text>
               <Text type="supporting" color="secondary">Multi-Agent LLM Financial Analysis</Text>
-              <PoweredByBadge variant="hero" />
+              {defaults && (
+                <PoweredByBadge
+                  provider={defaults.provider}
+                  deepModel={defaults.deep_think_llm}
+                  quickModel={defaults.quick_think_llm}
+                  variant="hero"
+                />
+              )}
             </VStack>
             {catalogError && (
               <Banner status="error" title="Backend unreachable" description={catalogError} />

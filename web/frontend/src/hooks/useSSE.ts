@@ -17,7 +17,6 @@ export interface UseSSEOptions {
 }
 
 export interface UseSSEResult {
-  connected: boolean
   error: string | null
   reconnecting: boolean
 }
@@ -29,7 +28,6 @@ export function useSSE(
 ): UseSSEResult {
   const { enabled = true, onReconnect } = opts
 
-  const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
 
@@ -66,7 +64,6 @@ export function useSSE(
           es.close()
           return
         }
-        setConnected(true)
         setError(null)
 
         attemptsRef.current = 0
@@ -80,7 +77,6 @@ export function useSSE(
           onEventRef.current(event)
           if (event.type === 'stream_end') {
             es.close()
-            setConnected(false)
           }
         } catch {
           // ignore malformed events
@@ -91,8 +87,6 @@ export function useSSE(
         if (cancelled) return
         es.close()
         esRef.current = null
-        setConnected(false)
-
         const attempt = attemptsRef.current + 1
         attemptsRef.current = attempt
 
@@ -125,10 +119,9 @@ export function useSSE(
       esRef.current?.close()
       esRef.current = null
       attemptsRef.current = 0
-      setConnected(false)
       setReconnecting(false)
     }
   }, [jobId, enabled]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { connected, error, reconnecting }
+  return { error, reconnecting }
 }

@@ -157,8 +157,8 @@ class CashFlow:
 class Position:
     """Broker-reported position from Activity Flex Open Positions section.
 
-    Used for reconciliation against ledger-derived positions. Not persisted
-    directly — feeds into ``reconcile.py``.
+    Used for reconciliation against ledger-derived positions and persisted as
+    the broker's authoritative point-in-time market-value/P&L snapshot.
 
     ``report_date`` is the IBKR-reported as-of date for the row. When the
     Activity Flex query has ``Breakout by Day = Yes``, one OpenPosition row
@@ -176,6 +176,8 @@ class Position:
     close_price: float | None = None
     market_value: float | None = None
     unrealized_pnl: float | None = None
+    fx_rate_to_base: float | None = None
+    level_of_detail: str | None = None
     report_date: str | None = None
 
 
@@ -211,6 +213,27 @@ class CashReportEntry:
     source_run_id: str
     ingested_at: float
     level_of_detail: str | None = None
+
+
+@dataclass
+class EquitySummary:
+    """IBKR base-currency account equity for one report date.
+
+    ``total`` is IBKR's authoritative NAV. The component fields are retained
+    so consumers can explain the total, including dividend and interest
+    accruals that are not part of cash or open-position market value.
+    """
+    account_id: str
+    currency: str
+    report_date: str
+    cash: float
+    stock: float
+    funds: float
+    dividend_accruals: float
+    interest_accruals: float
+    total: float
+    source_run_id: str
+    ingested_at: float
 
 
 @dataclass
@@ -250,5 +273,6 @@ class FlexPullResult:
     fx_rates: list[FxRate] = field(default_factory=list)
     instruments: list[InstrumentInfo] = field(default_factory=list)
     cash_reports: list[CashReportEntry] = field(default_factory=list)
+    equity_summaries: list[EquitySummary] = field(default_factory=list)
     status: str = "ok"
     error_message: str | None = None

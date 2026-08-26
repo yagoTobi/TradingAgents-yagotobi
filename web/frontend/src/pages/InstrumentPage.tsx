@@ -15,8 +15,6 @@ import { InstrumentPriceChart } from '../components/instrument/InstrumentPriceCh
 import { InstrumentReturnWindows } from '../components/instrument/InstrumentReturnWindows'
 import { InstrumentLots } from '../components/instrument/InstrumentLots'
 import { InstrumentTransactions } from '../components/instrument/InstrumentTransactions'
-import { InstrumentEvents } from '../components/instrument/InstrumentEvents'
-import { InstrumentNotes } from '../components/instrument/InstrumentNotes'
 import { PageContainer } from '../components/layout/PageContainer'
 
 // ── Sub-state components ─────────────────────────────────────────────────────
@@ -148,8 +146,6 @@ export default function InstrumentPage() {
           />
           <InstrumentLots position={position} />
           <InstrumentTransactions instrumentKey={instrumentKey} />
-          <InstrumentEvents instrumentKey={instrumentKey} />
-          <InstrumentNotes instrumentKey={instrumentKey} />
         </PageContainer>
       </div>
     </div>

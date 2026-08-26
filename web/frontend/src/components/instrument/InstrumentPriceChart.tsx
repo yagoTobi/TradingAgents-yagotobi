@@ -1,16 +1,15 @@
 // InstrumentPriceChart — full price-history chart with buy-price overlays.
-// Reuses the recharts pattern from PriceLevelBar / PortfolioSparkline (T22).
+// Reuses the shared portfolio-history hook and native ECharts option builder.
 // History window: earliest lot date (for buy-date context) or 1 year, whichever is earlier.
 // Buy prices shown as horizontal reference lines — same pattern as PortfolioSparkline.
 
-import { useState, useEffect, useMemo } from 'react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
+import { useMemo } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useChartColors } from '../../hooks/useChartColors'
-import { requestJson } from '../../api/client'
-import type { Position, HistPoint } from '../portfolio/portfolioTypes'
-
-const HISTORY_CACHE = new Map<string, HistPoint[]>()
+import { usePortfolioHistory } from '../../hooks/usePortfolioHistory'
+import { EChart } from '../common/EChart'
+import { buildTimeSeriesLineOption } from '../common/echartOptions'
+import type { Position } from '../portfolio/portfolioTypes'
 
 interface Props {
   readonly position: Position
@@ -24,8 +23,6 @@ function oneYearAgoIso(): string {
 
 export function InstrumentPriceChart({ position }: Props) {
   const chartColors = useChartColors()
-  const [points, setPoints] = useState<HistPoint[] | null>(null)
-  const [failed, setFailed] = useState(false)
 
   const from = useMemo(() => {
     const lots = position.lots ?? []
@@ -42,33 +39,11 @@ export function InstrumentPriceChart({ position }: Props) {
     return Array.from(new Set(prices)).slice(0, 4)
   }, [position.lots])
 
-  useEffect(() => {
-    const ticker = position.analyst_ticker
-    if (!ticker) return
-    const cacheKey = `ipc:${ticker}:${from}`
-    if (HISTORY_CACHE.has(cacheKey)) {
-      setPoints(HISTORY_CACHE.get(cacheKey)!)
-      return
-    }
-    const controller = new AbortController()
-    setFailed(false)
-    const qs = new URLSearchParams({ ticker, from })
-    if (position.isin) qs.set('isin', position.isin)
-    requestJson<{ points?: HistPoint[] }>(`/api/portfolio/history?${qs}`, {
-      signal: controller.signal,
-    })
-      .then((data) => {
-        const pts = Array.isArray(data.points) ? data.points : []
-        if (pts.length > 0) HISTORY_CACHE.set(cacheKey, pts)
-        setPoints(pts)
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error && error.name === 'AbortError') return
-        setFailed(true)
-        setPoints([])
-      })
-    return () => controller.abort()
-  }, [position.analyst_ticker, position.isin, from])
+  const { points, failed } = usePortfolioHistory({
+    ticker: position.analyst_ticker,
+    from,
+    isin: position.isin,
+  })
 
   const fullChartLink = (
     <a
@@ -83,7 +58,24 @@ export function InstrumentPriceChart({ position }: Props) {
     </a>
   )
 
-  const axisTick = { fill: chartColors.axisTick, fontSize: 10 }
+  const option = useMemo(() => {
+    if (!points || points.length === 0) return null
+    return buildTimeSeriesLineOption({
+      points: points.map(({ date, close }) => ({ date, value: close })),
+      chartColors,
+      lineColor: chartColors.info,
+      seriesName: `${position.analyst_ticker} price`,
+      valueFormatter: (value) => value.toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      }),
+      dateFormatter: (date) => date.slice(2, 7),
+      referenceLines: buyPrices.map((value) => ({
+        value,
+        label: `buy ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
+      })),
+      showArea: true,
+    })
+  }, [buyPrices, chartColors, points, position.analyst_ticker])
 
   return (
     <section
@@ -120,66 +112,16 @@ export function InstrumentPriceChart({ position }: Props) {
             <span className="text-muted uppercase tracking-wider">Price history</span>
             {fullChartLink}
           </div>
-          <ResponsiveContainer width="100%" height={170}>
-            <LineChart data={points} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
-              <XAxis
-                dataKey="date"
-                tick={axisTick}
-                tickFormatter={(d: string) => d?.slice(2, 7)}
-                minTickGap={40}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={axisTick}
-                domain={['auto', 'auto']}
-                width={44}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-              />
-              <Tooltip
-                formatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                labelFormatter={(l) => String(l)}
-                contentStyle={{
-                  backgroundColor: chartColors.tooltipBackground,
-                  border: `1px solid ${chartColors.tooltipBorder}`,
-                  borderRadius: 6,
-                  color: chartColors.tooltipText,
-                  fontSize: 12,
-                }}
-              />
-              {buyPrices.map((lvl, i) => (
-                <ReferenceLine
-                  key={i}
-                  y={lvl}
-                  stroke={chartColors.referenceLine}
-                  strokeDasharray="4 3"
-                  strokeWidth={1}
-                  label={{
-                    value: `buy ${lvl.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
-                    position: 'insideTopRight',
-                    fill: chartColors.referenceLine,
-                    fontSize: 9,
-                  }}
-                />
-              ))}
-              <Line
-                type="monotone"
-                dataKey="close"
-                stroke={chartColors.info}
-                strokeWidth={1.5}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          {option && (
+            <EChart
+              option={option}
+              ariaLabel={`${position.analyst_ticker} price history`}
+              testId="instrument-price-echart"
+              className="h-44 w-full"
+            />
+          )}
         </div>
       )}
     </section>
   )
-}
-
-export function clearInstrumentChartCache() {
-  HISTORY_CACHE.clear()
 }

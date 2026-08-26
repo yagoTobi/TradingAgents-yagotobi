@@ -24,9 +24,33 @@ from tradingagents.agents.utils.news_data_tools import (
 from tradingagents.agents.utils.prediction_markets_tools import get_prediction_markets
 from tradingagents.agents.utils.technical_indicators_tools import get_indicators
 
+# Tool bundles are shared by both the analyst prompt bindings and LangGraph
+# ToolNodes. Keeping them here prevents those two execution surfaces from
+# drifting apart.
+ANALYST_TOOL_BUNDLES = {
+    "market": (
+        get_stock_data,
+        get_indicators,
+        get_verified_market_snapshot,
+    ),
+    "news": (
+        get_news,
+        get_global_news,
+        get_macro_indicators,
+        get_prediction_markets,
+    ),
+    "fundamentals": (
+        get_fundamentals,
+        get_balance_sheet,
+        get_cashflow,
+        get_income_statement,
+    ),
+}
+
 # Public surface: the data tools are imported here so agents and the graph
 # import them from one place, plus the instrument/language helpers defined below.
 __all__ = [
+    "ANALYST_TOOL_BUNDLES",
     "get_stock_data",
     "get_indicators",
     "get_fundamentals",
@@ -212,6 +236,4 @@ def create_msg_delete():
         return {"messages": removal_operations + [placeholder]}
 
     return delete_messages
-
-
 

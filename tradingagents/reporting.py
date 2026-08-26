@@ -1,13 +1,126 @@
-"""Reusable report-tree writer shared by the CLI and the programmatic API.
+"""Declarative report traversal shared by CLI and programmatic runs."""
 
-Writes a run's per-section markdown (analysts, research, trading, risk,
-portfolio) plus a consolidated ``complete_report.md`` under ``save_path``. The
-CLI and ``TradingAgentsGraph.save_reports`` both call this, so a headless / API
-run produces the same on-disk report tree a CLI run does.
-"""
+from __future__ import annotations
 
+from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+
+
+@dataclass(frozen=True)
+class ReportItemSpec:
+    """One markdown artifact within a report group."""
+
+    key: str
+    title: str
+    filename: str
+
+
+@dataclass(frozen=True)
+class ReportGroupSpec:
+    """One ordered report group and its source mapping."""
+
+    heading: str
+    directory: str
+    source_key: str | None
+    border_style: str
+    items: tuple[ReportItemSpec, ...]
+
+
+REPORT_GROUPS = (
+    ReportGroupSpec(
+        heading="I. Analyst Team Reports",
+        directory="1_analysts",
+        source_key=None,
+        border_style="cyan",
+        items=(
+            ReportItemSpec("market_report", "Market Analyst", "market.md"),
+            ReportItemSpec("sentiment_report", "Social Analyst", "sentiment.md"),
+            ReportItemSpec("news_report", "News Analyst", "news.md"),
+            ReportItemSpec(
+                "fundamentals_report",
+                "Fundamentals Analyst",
+                "fundamentals.md",
+            ),
+        ),
+    ),
+    ReportGroupSpec(
+        heading="II. Research Team Decision",
+        directory="2_research",
+        source_key="investment_debate_state",
+        border_style="magenta",
+        items=(
+            ReportItemSpec("bull_history", "Bull Researcher", "bull.md"),
+            ReportItemSpec("bear_history", "Bear Researcher", "bear.md"),
+            ReportItemSpec("judge_decision", "Research Manager", "manager.md"),
+        ),
+    ),
+    ReportGroupSpec(
+        heading="III. Trading Team Plan",
+        directory="3_trading",
+        source_key=None,
+        border_style="yellow",
+        items=(
+            ReportItemSpec(
+                "trader_investment_plan",
+                "Trader",
+                "trader.md",
+            ),
+        ),
+    ),
+    ReportGroupSpec(
+        heading="IV. Risk Management Team Decision",
+        directory="4_risk",
+        source_key="risk_debate_state",
+        border_style="red",
+        items=(
+            ReportItemSpec(
+                "aggressive_history",
+                "Aggressive Analyst",
+                "aggressive.md",
+            ),
+            ReportItemSpec(
+                "conservative_history",
+                "Conservative Analyst",
+                "conservative.md",
+            ),
+            ReportItemSpec("neutral_history", "Neutral Analyst", "neutral.md"),
+        ),
+    ),
+    ReportGroupSpec(
+        heading="V. Portfolio Manager Decision",
+        directory="5_portfolio",
+        source_key="risk_debate_state",
+        border_style="green",
+        items=(
+            ReportItemSpec(
+                "judge_decision",
+                "Portfolio Manager",
+                "decision.md",
+            ),
+        ),
+    ),
+)
+
+
+def iter_report_groups(
+    final_state: dict,
+) -> Iterator[tuple[ReportGroupSpec, tuple[tuple[ReportItemSpec, str], ...]]]:
+    """Yield non-empty report groups in display and filesystem order."""
+    for group in REPORT_GROUPS:
+        source = (
+            final_state
+            if group.source_key is None
+            else final_state.get(group.source_key) or {}
+        )
+        entries = tuple(
+            (item, source[item.key])
+            for item in group.items
+            if source.get(item.key)
+        )
+        if entries:
+            yield group, entries
 
 
 def write_report_tree(final_state: dict, ticker: str, save_path) -> Path:
@@ -16,86 +129,23 @@ def write_report_tree(final_state: dict, ticker: str, save_path) -> Path:
     save_path.mkdir(parents=True, exist_ok=True)
     sections = []
 
-    # 1. Analysts
-    analysts_dir = save_path / "1_analysts"
-    analyst_parts = []
-    if final_state.get("market_report"):
-        analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "market.md").write_text(final_state["market_report"], encoding="utf-8")
-        analyst_parts.append(("Market Analyst", final_state["market_report"]))
-    if final_state.get("sentiment_report"):
-        analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "sentiment.md").write_text(final_state["sentiment_report"], encoding="utf-8")
-        analyst_parts.append(("Sentiment Analyst", final_state["sentiment_report"]))
-    if final_state.get("news_report"):
-        analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "news.md").write_text(final_state["news_report"], encoding="utf-8")
-        analyst_parts.append(("News Analyst", final_state["news_report"]))
-    if final_state.get("fundamentals_report"):
-        analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "fundamentals.md").write_text(final_state["fundamentals_report"], encoding="utf-8")
-        analyst_parts.append(("Fundamentals Analyst", final_state["fundamentals_report"]))
-    if analyst_parts:
-        content = "\n\n".join(f"### {name}\n{text}" for name, text in analyst_parts)
-        sections.append(f"## I. Analyst Team Reports\n\n{content}")
+    for group, entries in iter_report_groups(final_state):
+        group_dir = save_path / group.directory
+        group_dir.mkdir(exist_ok=True)
+        for item, content in entries:
+            (group_dir / item.filename).write_text(content, encoding="utf-8")
+        rendered = "\n\n".join(
+            f"### {item.title}\n{content}" for item, content in entries
+        )
+        sections.append(f"## {group.heading}\n\n{rendered}")
 
-    # 2. Research
-    if final_state.get("investment_debate_state"):
-        research_dir = save_path / "2_research"
-        debate = final_state["investment_debate_state"]
-        research_parts = []
-        if debate.get("bull_history"):
-            research_dir.mkdir(exist_ok=True)
-            (research_dir / "bull.md").write_text(debate["bull_history"], encoding="utf-8")
-            research_parts.append(("Bull Researcher", debate["bull_history"]))
-        if debate.get("bear_history"):
-            research_dir.mkdir(exist_ok=True)
-            (research_dir / "bear.md").write_text(debate["bear_history"], encoding="utf-8")
-            research_parts.append(("Bear Researcher", debate["bear_history"]))
-        if debate.get("judge_decision"):
-            research_dir.mkdir(exist_ok=True)
-            (research_dir / "manager.md").write_text(debate["judge_decision"], encoding="utf-8")
-            research_parts.append(("Research Manager", debate["judge_decision"]))
-        if research_parts:
-            content = "\n\n".join(f"### {name}\n{text}" for name, text in research_parts)
-            sections.append(f"## II. Research Team Decision\n\n{content}")
-
-    # 3. Trading
-    if final_state.get("trader_investment_plan"):
-        trading_dir = save_path / "3_trading"
-        trading_dir.mkdir(exist_ok=True)
-        (trading_dir / "trader.md").write_text(final_state["trader_investment_plan"], encoding="utf-8")
-        sections.append(f"## III. Trading Team Plan\n\n### Trader\n{final_state['trader_investment_plan']}")
-
-    # 4. Risk Management
-    if final_state.get("risk_debate_state"):
-        risk_dir = save_path / "4_risk"
-        risk = final_state["risk_debate_state"]
-        risk_parts = []
-        if risk.get("aggressive_history"):
-            risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "aggressive.md").write_text(risk["aggressive_history"], encoding="utf-8")
-            risk_parts.append(("Aggressive Analyst", risk["aggressive_history"]))
-        if risk.get("conservative_history"):
-            risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "conservative.md").write_text(risk["conservative_history"], encoding="utf-8")
-            risk_parts.append(("Conservative Analyst", risk["conservative_history"]))
-        if risk.get("neutral_history"):
-            risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "neutral.md").write_text(risk["neutral_history"], encoding="utf-8")
-            risk_parts.append(("Neutral Analyst", risk["neutral_history"]))
-        if risk_parts:
-            content = "\n\n".join(f"### {name}\n{text}" for name, text in risk_parts)
-            sections.append(f"## IV. Risk Management Team Decision\n\n{content}")
-
-        # 5. Portfolio Manager
-        if risk.get("judge_decision"):
-            portfolio_dir = save_path / "5_portfolio"
-            portfolio_dir.mkdir(exist_ok=True)
-            (portfolio_dir / "decision.md").write_text(risk["judge_decision"], encoding="utf-8")
-            sections.append(f"## V. Portfolio Manager Decision\n\n### Portfolio Manager\n{risk['judge_decision']}")
-
-    # Write consolidated report
-    header = f"# Trading Analysis Report: {ticker}\n\nGenerated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-    (save_path / "complete_report.md").write_text(header + "\n\n".join(sections), encoding="utf-8")
-    return save_path / "complete_report.md"
+    header = (
+        f"# Trading Analysis Report: {ticker}\n\n"
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    )
+    complete_report = save_path / "complete_report.md"
+    complete_report.write_text(
+        header + "\n\n".join(sections),
+        encoding="utf-8",
+    )
+    return complete_report

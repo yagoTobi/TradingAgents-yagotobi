@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import pytest
 
-from tradingagents.cycle.context import CycleContext, PortfolioContext
-from tradingagents.cycle.prices import PriceCache
 from web.backend import portfolio as portfolio_mod
 
 AS_OF = "2026-01-01"
@@ -60,30 +58,12 @@ MIXED_POSITIONS = [
 MIXED_PRICES = {"AAPL": 200.0, "VWCE.DE": 100.0}
 
 
-def _fake_prices(price_map: dict[str, float]) -> PriceCache:
-    cache = PriceCache.__new__(PriceCache)
-    cache.as_of_date = AS_OF
-    cache._cache = {(sym.upper(), AS_OF): px for sym, px in price_map.items()}
-    cache._missing = []
-    return cache
-
-
-def _install_ctx(monkeypatch, *, positions, price_map, reconciled=True) -> CycleContext:
-    portfolio_ctx = PortfolioContext(
-        as_of_date=AS_OF, account_id="U123", positions=positions
+def test_mixed_fixture_weights_sum_100(install_cycle_context):
+    install_cycle_context(
+        positions=MIXED_POSITIONS,
+        price_map=MIXED_PRICES,
+        as_of_date=AS_OF,
     )
-    ctx = CycleContext(
-        portfolio=portfolio_ctx,
-        prices=_fake_prices(price_map),
-        memory=None,
-        reconciled=reconciled,
-    )
-    monkeypatch.setattr(portfolio_mod, "build_cycle_context", lambda **kwargs: ctx)
-    return ctx
-
-
-def test_mixed_fixture_weights_sum_100(monkeypatch):
-    _install_ctx(monkeypatch, positions=MIXED_POSITIONS, price_map=MIXED_PRICES)
     payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
 
     assert payload["nav_eur"] == 2900.0
@@ -97,18 +77,22 @@ def test_mixed_fixture_weights_sum_100(monkeypatch):
     assert abs(total_weight - 100.0) <= 0.1
 
 
-def test_mixed_fixture_nav_basis_mixed(monkeypatch):
-    _install_ctx(monkeypatch, positions=MIXED_POSITIONS, price_map=MIXED_PRICES)
+def test_mixed_fixture_nav_basis_mixed(install_cycle_context):
+    install_cycle_context(
+        positions=MIXED_POSITIONS,
+        price_map=MIXED_PRICES,
+        as_of_date=AS_OF,
+    )
     payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
 
     assert payload["nav_basis"] == "mixed"
 
 
-def test_unreconciled_returns_positions_and_false(monkeypatch):
-    _install_ctx(
-        monkeypatch,
+def test_unreconciled_returns_positions_and_false(install_cycle_context):
+    install_cycle_context(
         positions=MIXED_POSITIONS,
         price_map=MIXED_PRICES,
+        as_of_date=AS_OF,
         reconciled=False,
     )
     payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
@@ -117,7 +101,7 @@ def test_unreconciled_returns_positions_and_false(monkeypatch):
     assert len(payload["positions"]) == 3
 
 
-def test_nav_eur_zero_guard(monkeypatch):
+def test_nav_eur_zero_guard(install_cycle_context):
     zero_positions = [
         {
             "symbol": "ZERO",
@@ -130,7 +114,11 @@ def test_nav_eur_zero_guard(monkeypatch):
             "realized_pnl_ytd_base": 0.0,
         }
     ]
-    _install_ctx(monkeypatch, positions=zero_positions, price_map={})
+    install_cycle_context(
+        positions=zero_positions,
+        price_map={},
+        as_of_date=AS_OF,
+    )
     payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
 
     assert payload["nav_eur"] == 0.0
@@ -138,8 +126,12 @@ def test_nav_eur_zero_guard(monkeypatch):
     assert all(a["weight_pct"] == 0.0 for a in payload["allocation_by_asset_class"])
 
 
-def test_fund_uses_cost_basis(monkeypatch):
-    _install_ctx(monkeypatch, positions=MIXED_POSITIONS, price_map=MIXED_PRICES)
+def test_fund_uses_cost_basis(install_cycle_context):
+    install_cycle_context(
+        positions=MIXED_POSITIONS,
+        price_map=MIXED_PRICES,
+        as_of_date=AS_OF,
+    )
     payload = portfolio_mod.build_portfolio_payload("U123", AS_OF)
 
     fund = next(p for p in payload["positions"] if p["symbol"] == "ACWF")

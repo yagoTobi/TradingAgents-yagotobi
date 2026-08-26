@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from time import monotonic
 
@@ -8,13 +8,8 @@ class AnalystNodeSpec:
     key: str
     agent_node: str
     clear_node: str
-    tool_node: str
+    tool_node: str | None
     report_key: str
-
-
-@dataclass(frozen=True)
-class AnalystExecutionPlan:
-    specs: list[AnalystNodeSpec]
 
 
 ANALYST_NODE_SPECS: dict[str, AnalystNodeSpec] = {
@@ -33,7 +28,7 @@ ANALYST_NODE_SPECS: dict[str, AnalystNodeSpec] = {
         key="social",
         agent_node="Sentiment Analyst",
         clear_node="Msg Clear Sentiment",
-        tool_node="tools_social",
+        tool_node=None,
         report_key="sentiment_report",
     ),
     "news": AnalystNodeSpec(
@@ -55,7 +50,7 @@ ANALYST_NODE_SPECS: dict[str, AnalystNodeSpec] = {
 
 def build_analyst_execution_plan(
     selected_analysts: Iterable[str],
-) -> AnalystExecutionPlan:
+) -> list[AnalystNodeSpec]:
     specs: list[AnalystNodeSpec] = []
     for analyst_key in selected_analysts:
         spec = ANALYST_NODE_SPECS.get(analyst_key)
@@ -66,16 +61,12 @@ def build_analyst_execution_plan(
     if not specs:
         raise ValueError("at least one analyst must be selected")
 
-    return AnalystExecutionPlan(specs=specs)
-
-
-def get_initial_analyst_node(plan: AnalystExecutionPlan) -> str:
-    return plan.specs[0].agent_node
+    return specs
 
 
 class AnalystWallTimeTracker:
-    def __init__(self, plan: AnalystExecutionPlan):
-        self.plan = plan
+    def __init__(self, specs: Sequence[AnalystNodeSpec]):
+        self.specs = tuple(specs)
         self._started_at: dict[str, float] = {}
         self._wall_times: dict[str, float] = {}
 
@@ -104,7 +95,7 @@ class AnalystWallTimeTracker:
 
     def format_summary(self) -> str:
         parts = []
-        for spec in self.plan.specs:
+        for spec in self.specs:
             duration = self._wall_times.get(spec.key)
             if duration is not None:
                 label = spec.agent_node.removesuffix(" Analyst")
@@ -122,7 +113,7 @@ def sync_analyst_tracker_from_chunk(
     current_time = monotonic() if now is None else now
     active_found = False
 
-    for spec in tracker.plan.specs:
+    for spec in tracker.specs:
         has_report = bool(chunk.get(spec.report_key))
 
         if has_report:

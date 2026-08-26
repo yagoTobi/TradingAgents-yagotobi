@@ -52,6 +52,9 @@ class TestAutoClassify:
     def test_satellite_hydrogen(self):
         assert _auto_classify("AMUNDI GLOBAL HYDROGEN ESG", "ANRJ", "STK") == "Satellites"
 
+    def test_satellite_rare_earth_symbol_without_metadata(self):
+        assert _auto_classify("REMX", "REMX", "STK") == "Satellites"
+
     def test_european_equity_stoxx(self):
         assert _auto_classify("XTRACKERS EURO STOXX 50", "XESC", "STK") == "European Equity"
 
@@ -78,6 +81,25 @@ class TestAutoClassify:
 
     def test_unknown_lands_in_unassigned(self):
         assert _auto_classify("SOME RANDOM HOLDING XYZ", "XYZ", "STK") == "Unassigned"
+
+    @pytest.mark.parametrize(
+        ("description", "symbol", "isin", "expected"),
+        [
+            ("ALPHABET INC-CL A", "GOOGL", "US02079K3059", "Global Core Equity"),
+            ("INDUSTRIA DE DISENO TEXTIL", "ITX", "ES0148396007", "European Equity"),
+            ("ISHAR GL CL EN TR UCI ETF-US", "INRG", "IE00B1XNHC34", "Satellites"),
+            ("ISH CR BIR HGD ES UETF-EI", "IRCP", "IE00B6X2VY59", "Fixed Income"),
+            ("SS SPDR S&P GLOBAL DIVIDEND", "GLDV", "IE00B9CQXS71", "Low Volatility / Quality"),
+        ],
+    )
+    def test_stable_isin_overrides_place_truncated_holdings(
+        self,
+        description,
+        symbol,
+        isin,
+        expected,
+    ):
+        assert _auto_classify(description, symbol, "STK", isin) == expected
 
 
 class TestSeedAutoSubcategories:
@@ -115,3 +137,22 @@ class TestSeedAutoSubcategories:
             "SELECT COUNT(*) n FROM instrument_subcategory WHERE instrument_key='DE000A0S9GB0'"
         ).fetchone()["n"]
         assert rows == 1
+
+    def test_existing_auto_unassigned_is_reclassified(self, db):
+        _insert_instrument(
+            db,
+            "GOOGL",
+            "ALPHABET INC-CL A",
+            isin="US02079K3059",
+        )
+        unassigned_id = ledger_store.get_unassigned_id(db)
+        ledger_store.set_instrument_subcategory(
+            db,
+            "US02079K3059",
+            unassigned_id,
+            "auto",
+        )
+
+        seed_auto_subcategories(db)
+
+        assert _get_label(db, "US02079K3059") == "Global Core Equity"

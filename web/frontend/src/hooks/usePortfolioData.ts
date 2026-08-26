@@ -2,10 +2,10 @@
 // Extracted from PortfolioPage.tsx to keep that file under the 250 pure-LOC cap.
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { clearSparklineCache } from '../components/portfolio/PortfolioSparkline'
 import type { PortfolioData, SubcatBucket } from '../components/portfolio/portfolioTypes'
 import { requestJson } from '../api/client'
 import { pollUntil } from '../api/polling'
+import { clearPortfolioHistoryCache } from './usePortfolioHistory'
 
 const POLL_INTERVAL_MS = 2000
 const POLL_TIMEOUT_MS = 10 * 60 * 1000
@@ -14,7 +14,7 @@ let portfolioCache: PortfolioData | null = null
 
 export function __resetPortfolioDataCache() {
   portfolioCache = null
-  clearSparklineCache()
+  clearPortfolioHistoryCache()
 }
 
 export interface PortfolioDataResult {
@@ -93,6 +93,18 @@ export function usePortfolioData(): PortfolioDataResult {
       refreshControllerRef.current?.abort()
     }
   }, [fetchPortfolio, refreshTaxonomy])
+
+  useEffect(() => {
+    const revalidate = () => {
+      if (document.visibilityState === 'visible') void fetchPortfolio()
+    }
+    window.addEventListener('focus', revalidate)
+    document.addEventListener('visibilitychange', revalidate)
+    return () => {
+      window.removeEventListener('focus', revalidate)
+      document.removeEventListener('visibilitychange', revalidate)
+    }
+  }, [fetchPortfolio])
 
   const handleRefresh = useCallback(async () => {
     if (!refreshAvailable || refreshing) return

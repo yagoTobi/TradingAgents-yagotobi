@@ -9,10 +9,8 @@ written: an already-ingested row is skipped so a re-poll never clobbers a
 transcript that a later stage already fetched.
 
 Channel config is COMMITTED (``news/youtube_channels.yaml``) — the four
-production channels are never resolved from a handle at build- or run-time.
-``resolve_channel_id(handle)`` exists only to look up the ``UC…`` id for a
-*future* addition (paste the result into the yaml); it is deliberately not
-wired into the poll loop.
+production channel ids are read directly at run time with no handle-resolution
+or page-scraping path.
 
 HTTP house style follows :mod:`tradingagents.dataflows.reddit`: an identified
 User-Agent, a ~10s timeout, and a single ``Retry-After``-aware backoff on a
@@ -39,27 +37,16 @@ from tradingagents.storage import news_store
 
 logger = logging.getLogger(__name__)
 
-# Identified User-Agent (mirrors reddit.py) so YouTube serves us a real page /
-# feed rather than blocking an anonymous token.
+# Identified User-Agent so YouTube serves the feed rather than blocking an
+# anonymous token.
 _UA = "tradingagents/0.2 (+https://github.com/TauricResearch/TradingAgents)"
 
 _FEED_URL = "https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
-_CHANNEL_PAGE_URL = "https://www.youtube.com/@{handle}"
 
 _DEFAULT_TIMEOUT = 10.0
 _DEFAULT_BACKOFF = 5.0  # seconds, when a 429 carries no Retry-After
 
-# A YouTube channel id is the literal "UC" followed by 22 url-safe base64 chars.
-_UC_ID = r"UC[0-9A-Za-z_-]{22}"
 _VIDEO_ID = r"[0-9A-Za-z_-]{11}"
-
-# resolve_channel_id looks for the UC id in any of the places a channel page
-# surfaces it; the first hit wins.
-_CHANNEL_ID_PATTERNS = (
-    re.compile(rf'"channelId":"({_UC_ID})"'),
-    re.compile(rf'https?://www\.youtube\.com/channel/({_UC_ID})'),
-    re.compile(rf'<meta[^>]+itemprop="channelId"[^>]+content="({_UC_ID})"'),
-)
 
 _YT_VIDEO_URN = re.compile(rf'yt:video:({_VIDEO_ID})')
 _WATCH_V = re.compile(rf'[?&]v=({_VIDEO_ID})')
@@ -71,10 +58,6 @@ class YouTubeFeedError(RuntimeError):
     Raised instead of returning 0 so a vanished or renamed channel surfaces as a
     visible error rather than a silently-empty poll.
     """
-
-
-class YouTubeResolveError(RuntimeError):
-    """A ``@handle`` could not be resolved to a ``UC…`` channel id."""
 
 
 # ---------- committed channel config ----------
@@ -264,38 +247,3 @@ def ingest_channels(
         result["per_channel"][channel_id] = count
         result["added"] += count
     return result
-
-
-# ---------- handle -> UC id resolver (FUTURE additions only; not in the poll loop) ----------
-
-
-def _fetch_html(url: str, *, timeout: float = _DEFAULT_TIMEOUT) -> str:
-    """Fetch a page as text under the identified UA (isolated for testability)."""
-    req = Request(url, headers={"User-Agent": _UA})
-    with urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed https host)
-        return resp.read().decode("utf-8", errors="replace")
-
-
-def _extract_channel_id(html: str) -> str | None:
-    """Extract the first ``UC…`` channel id found in a channel page's HTML."""
-    for pattern in _CHANNEL_ID_PATTERNS:
-        match = pattern.search(html)
-        if match:
-            return match.group(1)
-    return None
-
-
-def resolve_channel_id(handle: str, *, timeout: float = _DEFAULT_TIMEOUT) -> str:
-    """Resolve a ``@handle`` to its ``UC…`` channel id (for FUTURE additions).
-
-    Fetches the channel page and scrapes the id out of the embedded metadata.
-    Intended as a one-off lookup helper — paste the returned id into
-    ``youtube_channels.yaml``; do NOT call this on the ingest path. Raises
-    :class:`YouTubeResolveError` if no id can be found.
-    """
-    handle = handle.lstrip("@")
-    html = _fetch_html(_CHANNEL_PAGE_URL.format(handle=handle), timeout=timeout)
-    channel_id = _extract_channel_id(html)
-    if not channel_id:
-        raise YouTubeResolveError(f"could not resolve channel id for @{handle}")
-    return channel_id

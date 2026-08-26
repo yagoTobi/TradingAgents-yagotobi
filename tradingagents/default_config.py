@@ -169,7 +169,7 @@ DEFAULT_CONFIG = _apply_env_overrides({
         "technical_indicators": "yfinance",  # Options: alpha_vantage, yfinance
         "fundamental_data": "yfinance",      # Options: alpha_vantage, yfinance
         "news_data": "yfinance",             # Options: alpha_vantage, yfinance
-        "social_media": "reddit_praw, reddit",  # Options: reddit_praw, reddit, twitter (comma list = fallback chain)
+        "social_media": "reddit_praw, reddit",  # Options: reddit_praw, reddit (comma list = fallback chain)
         "macro_data": "fred",                # Options: fred (needs FRED_API_KEY)
         "prediction_markets": "polymarket",  # Options: polymarket (keyless)
     },

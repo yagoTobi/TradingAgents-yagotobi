@@ -122,17 +122,3 @@ def presign_artifact(s3_uri: str, expires_seconds: int = 600) -> str:
         Params={"Bucket": bucket, "Key": key},
         ExpiresIn=expires_seconds,
     )
-
-
-def working_root() -> Path:
-    """Where the worker should land files before upload.
-
-    Local mode: the configured ``results_dir`` (caller passes Path directly).
-    Cloud mode: ``/tmp/tradingagents`` (Fargate ephemeral). Caller still
-    composes ticker/date subpaths.
-    """
-    if is_cloud_mode():
-        root = Path("/tmp/tradingagents")
-        root.mkdir(parents=True, exist_ok=True)
-        return root
-    return Path.home() / ".tradingagents"

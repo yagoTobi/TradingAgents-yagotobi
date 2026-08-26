@@ -49,14 +49,13 @@ function Consumer({
   onReconnect?: () => void | Promise<void>
 }) {
   const events = useRef<SSEEvent[]>([])
-  const { connected, error, reconnecting } = useSSE(
+  const { error, reconnecting } = useSSE(
     jobId,
     (e) => { events.current.push(e) },
     { enabled, onReconnect },
   )
   return (
     <>
-      {connected && <span data-testid="connected" />}
       {reconnecting && <span data-testid="reconnecting" />}
       {error && <span data-testid="error">{error}</span>}
     </>
@@ -95,12 +94,11 @@ describe('useSSE — enabled flag', () => {
 })
 
 describe('useSSE — initial connection', () => {
-  it('sets connected after onopen fires', async () => {
+  it('clears reconnecting state after onopen fires', async () => {
     render(<Consumer jobId="job-1" />)
     await waitFor(() => expect(FakeEventSource.active()).toHaveLength(1))
 
     act(() => FakeEventSource.triggerOpen())
-    await waitFor(() => expect(screen.getByTestId('connected')).toBeInTheDocument())
     expect(screen.queryByTestId('reconnecting')).not.toBeInTheDocument()
     expect(screen.queryByTestId('error')).not.toBeInTheDocument()
   })

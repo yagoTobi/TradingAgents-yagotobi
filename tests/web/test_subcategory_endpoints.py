@@ -10,27 +10,18 @@ own reader against the same temp DB, not a private endpoint.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pytest
-from fastapi.testclient import TestClient
 
 from tradingagents.storage import ledger_store
-from web.backend.main import app
 
 
 @pytest.fixture
-def db_client(tmp_path, monkeypatch):
+def db_client(tmp_path, monkeypatch, client):
     """TestClient with a fresh seeded ledger DB for each test."""
     monkeypatch.setenv("TRADINGAGENTS_LEDGER_DB_PATH", str(tmp_path / "test.db"))
     with ledger_store.open_db(tmp_path / "test.db") as _:
         pass
-    executor = ThreadPoolExecutor(max_workers=2)
-    app.state.portfolio_executor = executor
-    try:
-        yield TestClient(app)
-    finally:
-        executor.shutdown(wait=False)
+    return client
 
 
 def _mappings(tmp_path):

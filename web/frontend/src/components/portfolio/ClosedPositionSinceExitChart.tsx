@@ -1,13 +1,14 @@
 // ClosedPositionSinceExitChart — since-exit sparkline + numeric counterfactual.
-// Follows PortfolioSparkline's fetch/cache/render pattern exactly.
+// Shares PortfolioSparkline's history cache and fetch lifecycle.
 // Shows price history from exit_date to today with a reference line at exit_avg_price_native.
 // Gracefully degrades to numeric-only when history fetch fails or returns empty.
 
-import { useState, useEffect } from 'react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
+import { useMemo } from 'react'
 import { useChartColors } from '../../hooks/useChartColors'
-import { requestJson } from '../../api/client'
-import type { HistPoint, SinceExit } from './portfolioTypes'
+import { usePortfolioHistory } from '../../hooks/usePortfolioHistory'
+import { EChart } from '../common/EChart'
+import { buildTimeSeriesLineOption } from '../common/echartOptions'
+import type { SinceExit } from './portfolioTypes'
 
 export type { SinceExit } from './portfolioTypes'
 
@@ -18,8 +19,6 @@ interface Props {
   isin?: string | null
   se?: SinceExit | null
 }
-
-const SINCE_EXIT_CACHE = new Map<string, HistPoint[]>()
 
 function SinceExitNumeric({ se }: { se?: SinceExit | null }) {
   if (!se || se.pct_change == null) {
@@ -41,37 +40,32 @@ function SinceExitNumeric({ se }: { se?: SinceExit | null }) {
 
 export function ClosedPositionSinceExitChart({ symbol, exitDate, exitPrice, isin, se }: Props) {
   const chartColors = useChartColors()
-  const [points, setPoints] = useState<HistPoint[] | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const cacheKey = `se:${symbol}:${exitDate}:${isin ?? ''}`
-    if (SINCE_EXIT_CACHE.has(cacheKey)) {
-      setPoints(SINCE_EXIT_CACHE.get(cacheKey)!)
-      return
-    }
-    const controller = new AbortController()
-    setFailed(false)
-    const qs = new URLSearchParams({ ticker: symbol })
-    qs.set('from', exitDate)
-    if (isin) qs.set('isin', isin)
-    requestJson<{ points?: HistPoint[] }>(`/api/portfolio/history?${qs.toString()}`, {
-      signal: controller.signal,
-    })
-      .then((d) => {
-        const pts = Array.isArray(d.points) ? (d.points as HistPoint[]) : []
-        if (pts.length > 0) SINCE_EXIT_CACHE.set(cacheKey, pts)
-        setPoints(pts)
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error && error.name === 'AbortError') return
-        setFailed(true)
-        setPoints([])
-      })
-    return () => controller.abort()
-  }, [symbol, exitDate, isin])
+  const { points, failed } = usePortfolioHistory({
+    ticker: symbol,
+    from: exitDate,
+    isin,
+  })
 
   const numeric = <SinceExitNumeric se={se} />
+  const option = useMemo(() => {
+    if (!points || points.length === 0) return null
+    const last = points[points.length - 1]?.close ?? exitPrice
+    const lineColor = last >= exitPrice
+      ? chartColors.positive
+      : chartColors.negative
+    return buildTimeSeriesLineOption({
+      points: points.map(({ date, close }) => ({ date, value: close })),
+      chartColors,
+      lineColor,
+      seriesName: `${symbol} since exit`,
+      valueFormatter: (value) => value.toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      }),
+      referenceLines: [{ value: exitPrice }],
+      showAxes: false,
+      compact: true,
+    })
+  }, [chartColors, exitPrice, points, symbol])
 
   if (failed || (points !== null && points.length === 0)) {
     return numeric
@@ -91,50 +85,17 @@ export function ClosedPositionSinceExitChart({ symbol, exitDate, exitPrice, isin
     )
   }
 
-  const last = points[points.length - 1]?.close ?? exitPrice
-  const up = last >= exitPrice
-  const lineColor = up ? chartColors.positive : chartColors.negative
-
   return (
     <div className="flex flex-col items-end" data-testid="since-exit-chart">
       {se?.pct_change != null ? numeric : null}
-      <div className="w-20">
-        <ResponsiveContainer width="100%" height={28}>
-          <LineChart data={points} margin={{ top: 2, right: 2, bottom: 0, left: 0 }}>
-            <XAxis dataKey="date" hide />
-            <YAxis domain={['auto', 'auto']} hide />
-            <Tooltip
-              formatter={(v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-              labelFormatter={(l) => String(l)}
-              contentStyle={{
-                backgroundColor: chartColors.tooltipBackground,
-                border: `1px solid ${chartColors.tooltipBorder}`,
-                borderRadius: 6,
-                color: chartColors.tooltipText,
-                fontSize: 11,
-              }}
-            />
-            <ReferenceLine
-              y={exitPrice}
-              stroke={chartColors.referenceLine}
-              strokeDasharray="4 3"
-              strokeWidth={1}
-            />
-            <Line
-              type="monotone"
-              dataKey="close"
-              stroke={lineColor}
-              strokeWidth={1.5}
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      {option && (
+        <EChart
+          option={option}
+          ariaLabel={`${symbol} price since exit`}
+          testId="since-exit-echart"
+          className="h-7 w-20"
+        />
+      )}
     </div>
   )
-}
-
-export function clearSinceExitChartCache() {
-  SINCE_EXIT_CACHE.clear()
 }

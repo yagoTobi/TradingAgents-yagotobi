@@ -34,6 +34,7 @@ from tradingagents.dataflows.ibkr.models import (
     CashReportEntry,
     CorporateAction,
     CorporateActionType,
+    EquitySummary,
     FlexPullResult,
     FxRate,
     InstrumentInfo,
@@ -66,6 +67,15 @@ def _get_float(elem: ET.Element, attr: str) -> float | None:
         return float(raw)
     except ValueError:
         return None
+
+
+def _first_float(elem: ET.Element, *attrs: str) -> float | None:
+    """Return the first present numeric attribute, preserving an exact zero."""
+    for attr in attrs:
+        value = _get_float(elem, attr)
+        if value is not None:
+            return value
+    return None
 
 
 def _get_int(elem: ET.Element, attr: str) -> int | None:
@@ -120,39 +130,56 @@ def _account_id(stmt: ET.Element) -> str:
     return aid
 
 
-# ---------- TCF parsing ----------
+# ---------- Trade parsing ----------
 
 
-def _trade_confirm_to_row(
+def _trade_element_to_row(
     elem: ET.Element,
     *,
     base_currency: str,
     source: str,
     source_run_id: str,
     ingested_at: float,
+    confirmation: bool,
 ) -> TradeRow | None:
+    """Parse a TCF ``TradeConfirm`` or Activity ``Trade`` with shared aliases."""
+    element_name = "TradeConfirm" if confirmation else "Trade"
     try:
         account_id = _get(elem, "accountId") or ""
-        ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or ""
+        # ``tradeID`` is shared by TCF and Activity Flex for the same execution;
+        # their ``ibExecID`` representations differ.  Prefer the shared id so
+        # the ledger's (account_id, ib_exec_id) key deduplicates cross-query rows.
+        ib_exec_id = (
+            _get(elem, "tradeID")
+            or _get(elem, "ibExecID")
+            or _get(elem, "transactionID")
+            or ""
+        )
         con_id = _get_int(elem, "conid")
         symbol = _get(elem, "symbol") or ""
         if not (account_id and ib_exec_id and con_id is not None and symbol):
-            logger.debug("Skipping TradeConfirm with missing keys: %s", elem.attrib)
+            logger.debug("Skipping %s with missing keys: %s", element_name, elem.attrib)
             return None
         qty = _get_float(elem, "quantity")
-        price = _get_float(elem, "price")
+        price = (
+            _get_float(elem, "price")
+            if confirmation
+            else _first_float(elem, "tradePrice", "price")
+        )
         if qty is None or price is None:
             return None
 
         buy_sell_raw = (_get(elem, "buySell") or "").upper()
-        if buy_sell_raw == "BUY":
+        if confirmation and buy_sell_raw == "BUY":
             buy_sell = BuySell.BUY
-        elif buy_sell_raw == "SELL":
+        elif confirmation and buy_sell_raw == "SELL":
             buy_sell = BuySell.SELL
             if qty > 0:
                 qty = -qty  # IBKR sometimes emits unsigned magnitude on SELL
         else:
-            buy_sell = BuySell.from_signed_qty(qty)
+            if buy_sell_raw == "SELL" and qty > 0:
+                qty = -qty
+            buy_sell = BuySell.BUY if qty >= 0 else BuySell.SELL
 
         oc_raw = _get(elem, "openCloseIndicator")
         open_close = OpenClose(oc_raw) if oc_raw in ("O", "C") else None
@@ -160,73 +187,7 @@ def _trade_confirm_to_row(
         return TradeRow(
             account_id=account_id,
             ib_exec_id=ib_exec_id,
-            ib_order_id=_get(elem, "ibOrderID"),
-            con_id=con_id,
-            symbol=symbol,
-            isin=_get(elem, "isin"),
-            asset_class=AssetClass.from_ibkr(_get(elem, "assetCategory")),
-            listing_exchange=_get(elem, "listingExchange"),
-            executing_exchange=_get(elem, "exchange"),
-            currency=_get(elem, "currency") or base_currency,
-            base_currency=base_currency,
-            quantity_signed=qty,
-            trade_price=price,
-            proceeds=_get_float(elem, "proceeds") or 0.0,
-            ib_commission=_get_float(elem, "ibCommission") or 0.0,
-            taxes=_get_float(elem, "taxes") or 0.0,
-            other_fees=_get_float(elem, "netCash") and 0.0 or 0.0,
-            fx_rate_to_base=_get_float(elem, "fxRateToBase") or 1.0,
-            trade_dt=_parse_dt(elem, "dateTime", "tradeDate") or "",
-            settle_dt=_parse_dt(elem, "settleDate"),
-            order_dt=_parse_dt(elem, "orderTime"),
-            open_close=open_close,
-            lot_id=_get(elem, "lotID"),
-            buy_sell=buy_sell,
-            notes=_get(elem, "code") or _get(elem, "notes"),
-            source=source,
-            source_run_id=source_run_id,
-            ingested_at=ingested_at,
-        )
-    except Exception as e:  # noqa: BLE001 - parser robustness
-        logger.warning("Failed to parse TradeConfirm: %s (attribs=%s)", e, elem.attrib)
-        return None
-
-
-# ---------- Activity Flex parsing ----------
-
-
-def _trade_to_row(
-    elem: ET.Element,
-    *,
-    base_currency: str,
-    source: str,
-    source_run_id: str,
-    ingested_at: float,
-) -> TradeRow | None:
-    try:
-        account_id = _get(elem, "accountId") or ""
-        ib_exec_id = _get(elem, "ibExecID") or _get(elem, "tradeID") or _get(elem, "transactionID") or ""
-        con_id = _get_int(elem, "conid")
-        symbol = _get(elem, "symbol") or ""
-        if not (account_id and ib_exec_id and con_id is not None and symbol):
-            return None
-        qty = _get_float(elem, "quantity")
-        price = _get_float(elem, "tradePrice") or _get_float(elem, "price")
-        if qty is None or price is None:
-            return None
-
-        buy_sell_raw = (_get(elem, "buySell") or "").upper()
-        if buy_sell_raw == "SELL" and qty > 0:
-            qty = -qty
-        buy_sell = BuySell.BUY if qty >= 0 else BuySell.SELL
-
-        oc_raw = _get(elem, "openCloseIndicator")
-        open_close = OpenClose(oc_raw) if oc_raw in ("O", "C") else None
-
-        return TradeRow(
-            account_id=account_id,
-            ib_exec_id=ib_exec_id,
-            ib_order_id=_get(elem, "ibOrderID"),
+            ib_order_id=_get(elem, "ibOrderID") or _get(elem, "orderID"),
             con_id=con_id,
             symbol=symbol,
             isin=_get(elem, "isin"),
@@ -254,7 +215,12 @@ def _trade_to_row(
             ingested_at=ingested_at,
         )
     except Exception as e:  # noqa: BLE001
-        logger.warning("Failed to parse Trade: %s", e)
+        logger.warning(
+            "Failed to parse %s: %s (attribs=%s)",
+            element_name,
+            e,
+            elem.attrib,
+        )
         return None
 
 
@@ -279,9 +245,15 @@ def _open_position_to_model(elem: ET.Element) -> Position | None:
             quantity=qty,
             cost_price=_get_float(elem, "costBasisPrice"),
             cost_basis=_get_float(elem, "costBasisMoney"),
-            close_price=_get_float(elem, "markPrice") or _get_float(elem, "closePrice"),
-            market_value=_get_float(elem, "positionValue") or _get_float(elem, "value"),
-            unrealized_pnl=_get_float(elem, "fifoPnlUnrealized") or _get_float(elem, "unrealizedPnl"),
+            close_price=_first_float(elem, "markPrice", "closePrice"),
+            market_value=_first_float(elem, "positionValue", "value"),
+            unrealized_pnl=_first_float(
+                elem,
+                "fifoPnlUnrealized",
+                "unrealizedPnl",
+            ),
+            fx_rate_to_base=_get_float(elem, "fxRateToBase"),
+            level_of_detail=_get(elem, "levelOfDetail"),
             report_date=report_date,
         )
     except Exception as e:  # noqa: BLE001
@@ -383,6 +355,38 @@ def _cash_report_to_model(
         )
     except Exception as e:  # noqa: BLE001
         logger.warning("Failed to parse CashReportCurrency: %s", e)
+        return None
+
+
+def _equity_summary_to_model(
+    elem: ET.Element,
+    *,
+    source_run_id: str,
+    ingested_at: float,
+) -> EquitySummary | None:
+    """Parse IBKR's base-currency account NAV for one report date."""
+    try:
+        account_id = _get(elem, "accountId") or ""
+        currency = _get(elem, "currency") or ""
+        report_date = _parse_dt(elem, "reportDate") or ""
+        total = _get_float(elem, "total")
+        if not account_id or not currency or not report_date or total is None:
+            return None
+        return EquitySummary(
+            account_id=account_id,
+            currency=currency,
+            report_date=report_date.split(" ")[0],
+            cash=_get_float(elem, "cash") or 0.0,
+            stock=_get_float(elem, "stock") or 0.0,
+            funds=_get_float(elem, "funds") or 0.0,
+            dividend_accruals=_get_float(elem, "dividendAccruals") or 0.0,
+            interest_accruals=_get_float(elem, "interestAccruals") or 0.0,
+            total=total,
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse EquitySummaryByReportDateInBase: %s", e)
         return None
 
 
@@ -524,12 +528,13 @@ def parse_tcf_xml(
             result.period_from = stmt.get("fromDate") or stmt.get("period")
             result.period_to = stmt.get("toDate")
         for elem in stmt.iter("TradeConfirm"):
-            row = _trade_confirm_to_row(
+            row = _trade_element_to_row(
                 elem,
                 base_currency=base_currency,
                 source=source,
                 source_run_id=run_id,
                 ingested_at=ingested_at,
+                confirmation=True,
             )
             if row is not None:
                 result.trades.append(row)
@@ -570,12 +575,13 @@ def parse_activity_xml(
             result.period_to = stmt.get("toDate")
 
         for elem in stmt.iter("Trade"):
-            row = _trade_to_row(
+            row = _trade_element_to_row(
                 elem,
                 base_currency=base_currency,
                 source=source,
                 source_run_id=run_id,
                 ingested_at=ingested_at,
+                confirmation=False,
             )
             if row is not None:
                 result.trades.append(row)
@@ -598,6 +604,15 @@ def parse_activity_xml(
             )
             if entry is not None:
                 result.cash_reports.append(entry)
+
+        for elem in stmt.iter("EquitySummaryByReportDateInBase"):
+            summary = _equity_summary_to_model(
+                elem,
+                source_run_id=run_id,
+                ingested_at=ingested_at,
+            )
+            if summary is not None:
+                result.equity_summaries.append(summary)
 
         for elem in stmt.iter("CorporateAction"):
             ca = _corp_action_to_model(

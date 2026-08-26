@@ -10,7 +10,7 @@ from tradingagents.llm_clients.capabilities import (
 
 
 @pytest.mark.unit
-class TestExactIdMatches:
+class TestDeepSeekResolution:
     def test_deepseek_chat_supports_tool_choice(self):
         caps = get_capabilities("deepseek-chat")
         assert caps.supports_tool_choice is True
@@ -58,7 +58,7 @@ class TestPatternMatches:
 
 
 @pytest.mark.unit
-class TestMinimaxExactMatches:
+class TestMinimaxPatternMatches:
     """MiniMax M2.x models reject langchain's function-spec dict tool_choice
     (official API enum: none/auto only)."""
 

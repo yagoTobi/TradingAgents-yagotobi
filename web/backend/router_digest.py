@@ -5,7 +5,7 @@ import json
 from collections.abc import Callable
 from concurrent.futures import Future
 from datetime import datetime, timedelta, timezone
-from typing import Any, Final, TypeVar
+from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import JsonValue
@@ -36,7 +36,6 @@ router = APIRouter()
 DEFAULT_REFRESH_SOURCES: Final = ("youtube", "transcripts", "dataroma", "summarize", "cross_ref")
 YOUTUBE_REFRESH_SOURCES: Final = ("youtube", "transcripts", "summarize", "cross_ref")
 SUPERINVESTOR_REFRESH_SOURCES: Final = ("dataroma_rss", "sec13f")
-DIGEST_FETCH_TIMEOUT_S: Final = 10.0
 DIGEST_RESUMMARIZE_TIMEOUT_S: Final = 120.0
 DIGEST_REFRESH_STALE_AFTER: Final = timedelta(hours=6)
 DATAROMA_LAG_NOTE: Final = "Dataroma 13F-derived data can lag manager filings and source refreshes."
@@ -44,8 +43,6 @@ DONE_WITH_STAGE_ERRORS_RULE: Final = (
     "done means every stage was attempted; per-source errors are recorded without aborting. "
     "error is reserved for jobs that could not run at all."
 )
-
-T = TypeVar("T")
 
 # Lock-free: check-and-add runs before any await on the single-threaded event
 # loop, so a concurrent POST for the same video_id is rejected without a lock.
@@ -62,17 +59,7 @@ def _cloud_unavailable() -> LocalOnlyUnavailable | None:
     return None
 
 
-async def _run_blocking(
-    request: Request,
-    fn: Callable[[], T],
-    *,
-    timeout: float = DIGEST_FETCH_TIMEOUT_S,
-) -> T:
-    future = _submit_blocking(request, fn)
-    return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(future)), timeout=timeout)
-
-
-def _submit_blocking(request: Request, fn: Callable[[], T]) -> Future[T]:
+def _submit_blocking(request: Request, fn: Callable[[], Any]) -> Future[Any]:
     executor = getattr(request.app.state, "digest_executor", None)
     if executor is None:
         from .main import _digest_executor as default_executor
@@ -135,27 +122,6 @@ def _video_item(
     channel_names: dict[str, str],
     tickers: list[dict[str, Any]] | None = None,
 ) -> DigestVideoItem:
-    # Compatibility adapter for callers/tests using the former
-    # ``_video_item(conn, row, channel_names)`` helper signature.
-    if hasattr(row, "execute"):
-        conn = row
-        video = channel_names
-        names = tickers if isinstance(tickers, dict) else {}
-        report_row = news_store.get_video_report(conn, video["video_id"])
-        ticker_rows = news_store.list_report_tickers(conn, video["video_id"])
-        enriched = {
-            **video,
-            "report_summary": report_row.get("summary") if report_row else None,
-            "report_bullets_json": report_row.get("bullets_json") if report_row else None,
-            "report_overall_stance": report_row.get("overall_stance") if report_row else None,
-            "report_summary_model": report_row.get("summary_model") if report_row else None,
-            "report_summary_provider": report_row.get("summary_provider") if report_row else None,
-            "report_summary_cost_usd": report_row.get("summary_cost_usd") if report_row else None,
-            "report_cost_estimated": report_row.get("cost_estimated") if report_row else None,
-            "report_summarized_at": report_row.get("summarized_at") if report_row else None,
-        }
-        return _video_item(enriched, names, ticker_rows)
-
     report = None
     if row.get("report_summary") is not None or row.get("report_bullets_json") is not None:
         report = {
@@ -353,70 +319,91 @@ def _load_refresh_status(row: dict[str, Any]) -> DigestRefreshStatusResponse:
     )
 
 
-class DigestRefreshRunner:
-    """Background runner for one digest refresh: claims the job, then runs each ingest stage."""
+def _refresh_stages(
+    sources: list[str],
+) -> list[tuple[str, Callable[[Any], JsonValue]]]:
+    from tradingagents.dataflows import (
+        dataroma,
+        sec13f,
+        summarize,
+        transcripts,
+        wallet_crossref,
+        youtube,
+    )
 
-    def __init__(self, job_id: str):
-        self.job_id = job_id
+    available: dict[str, Callable[[Any], JsonValue]] = {
+        "youtube": youtube.ingest_channels,
+        "transcripts": transcripts.fetch_pending_transcripts,
+        "dataroma": lambda conn: {"produced": len(dataroma.refresh_dataroma(conn))},
+        "dataroma_rss": dataroma.refresh_dataroma_activity,
+        "sec13f": sec13f.refresh_sec13f,
+        "summarize": summarize.summarize_pending,
+        "cross_ref": wallet_crossref.rerun_cross_reference,
+    }
+    return [(source, available[source]) for source in sources if source in available]
 
-    def run(self) -> None:
-        """Claim the job, run the ingest stages in order (persisting per-stage counts and errors), then mark it done."""
-        counts: dict[str, JsonValue] = {}
-        errors: dict[str, JsonValue] = {}
-        with news_store.open_db() as conn:
-            if not news_store.claim_refresh_job(conn, self.job_id):
-                return
-            try:
-                row = news_store.get_refresh_job(conn, self.job_id)
-                sources = _loads_json(row.get("sources_json") if row else None, [])
-                stages = self._stages(sources if isinstance(sources, list) else [])
-            except Exception as exc:  # noqa: BLE001
-                news_store.update_refresh_job(
-                    conn,
-                    self.job_id,
-                    status="error",
-                    errors={"runner": str(exc)},
-                )
-                return
-            for stage_name, stage_fn in stages:
-                try:
-                    counts[stage_name] = stage_fn(conn)
-                except Exception as exc:  # noqa: BLE001
-                    errors[stage_name] = str(exc)
-                news_store.update_refresh_job(conn, self.job_id, counts=counts, errors=errors)
+
+def run_digest_refresh(job_id: str) -> None:
+    """Claim one refresh job, run each configured stage, and persist progress."""
+    counts: dict[str, JsonValue] = {}
+    errors: dict[str, JsonValue] = {}
+    with news_store.open_db() as conn:
+        if not news_store.claim_refresh_job(conn, job_id):
+            return
+        try:
+            row = news_store.get_refresh_job(conn, job_id)
+            sources = _loads_json(row.get("sources_json") if row else None, [])
+            stages = _refresh_stages(sources if isinstance(sources, list) else [])
+        except Exception as exc:  # noqa: BLE001
             news_store.update_refresh_job(
                 conn,
-                self.job_id,
-                status="done",
-                counts=counts,
-                errors=errors,
+                job_id,
+                status="error",
+                errors={"runner": str(exc)},
             )
-
-    def _stages(self, sources: list[str]) -> list[tuple[str, Callable[[Any], JsonValue]]]:
-        from tradingagents.dataflows import (
-            dataroma,
-            sec13f,
-            summarize,
-            transcripts,
-            wallet_crossref,
-            youtube,
+            return
+        for stage_name, stage_fn in stages:
+            try:
+                counts[stage_name] = stage_fn(conn)
+            except Exception as exc:  # noqa: BLE001
+                errors[stage_name] = str(exc)
+            news_store.update_refresh_job(conn, job_id, counts=counts, errors=errors)
+        news_store.update_refresh_job(
+            conn,
+            job_id,
+            status="done",
+            counts=counts,
+            errors=errors,
         )
 
-        available: dict[str, Callable[[Any], JsonValue]] = {
-            "youtube": youtube.ingest_channels,
-            "transcripts": transcripts.fetch_pending_transcripts,
-            "dataroma": lambda conn: {"produced": len(dataroma.refresh_dataroma(conn))},
-            "dataroma_rss": dataroma.refresh_dataroma_activity,
-            "sec13f": sec13f.refresh_sec13f,
-            "summarize": summarize.summarize_pending,
-            "cross_ref": wallet_crossref.rerun_cross_reference,
-        }
-        return [(source, available[source]) for source in sources if source in available]
+
+def enqueue_digest_refresh(
+    request: Request,
+    sources: tuple[str, ...],
+    *,
+    pipeline: str,
+) -> DigestRefreshCreatedResponse:
+    """Create and dispatch one refresh job, preserving the per-pipeline lock."""
+    with news_store.open_db() as conn:
+        reap_stale_jobs(
+            conn,
+            now=datetime.now(timezone.utc),
+            stale_after=DIGEST_REFRESH_STALE_AFTER,
+        )
+        try:
+            job_id = news_store.create_refresh_job(
+                conn,
+                list(sources),
+                pipeline=pipeline,
+            )
+        except RefreshInProgressError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    _submit_blocking(request, lambda: run_digest_refresh(job_id))
+    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
 
 
 @router.get("/digest/videos", response_model=DigestVideosResponse | LocalOnlyUnavailable)
-async def list_digest_videos(
-    request: Request,
+def list_digest_videos(
     channel_id: str | None = None,
     wallet_relevant: bool | None = None,
     limit: int = Query(50, ge=1, le=200),
@@ -426,90 +413,55 @@ async def list_digest_videos(
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
-    return await _run_blocking(
-        request,
-        lambda: _read_videos(channel_id, wallet_relevant, limit, offset),
-    )
+    return _read_videos(channel_id, wallet_relevant, limit, offset)
 
 
 @router.get("/digest/analysts", response_model=DigestAnalystsResponse | LocalOnlyUnavailable)
-async def list_digest_analysts(request: Request) -> DigestAnalystsResponse | LocalOnlyUnavailable:
+def list_digest_analysts() -> DigestAnalystsResponse | LocalOnlyUnavailable:
     """List per-channel analyst views; unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
-    return await _run_blocking(request, _read_analysts)
+    return _read_analysts()
 
 
 @router.get("/digest/dataroma", response_model=DigestDataromaResponse | LocalOnlyUnavailable)
-async def list_digest_dataroma(request: Request) -> DigestDataromaResponse | LocalOnlyUnavailable:
+def list_digest_dataroma() -> DigestDataromaResponse | LocalOnlyUnavailable:
     """List derived Dataroma snapshots; unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
-    return await _run_blocking(request, _read_dataroma)
+    return _read_dataroma()
 
 
 @router.post("/digest/refresh", response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable)
-async def create_digest_refresh(request: Request) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
+def create_digest_refresh(request: Request) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
     """Reap stale jobs, enqueue a new digest refresh, and dispatch its runner; 409 if one is already active."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
-    with news_store.open_db() as conn:
-        reap_stale_jobs(conn, now=datetime.now(timezone.utc), stale_after=DIGEST_REFRESH_STALE_AFTER)
-        try:
-            job_id = news_store.create_refresh_job(
-                conn,
-                list(DEFAULT_REFRESH_SOURCES),
-                pipeline="legacy",
-            )
-        except RefreshInProgressError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-    executor = getattr(request.app.state, "digest_executor", None)
-    if executor is None:
-        from .main import _digest_executor as default_executor
-
-        executor = default_executor
-    executor.submit(DigestRefreshRunner(job_id).run)
-    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
+    return enqueue_digest_refresh(request, DEFAULT_REFRESH_SOURCES, pipeline="legacy")
 
 
 @router.post(
     "/digest/youtube/refresh",
     response_model=DigestRefreshCreatedResponse | LocalOnlyUnavailable,
 )
-async def create_youtube_refresh(
+def create_youtube_refresh(
     request: Request,
 ) -> DigestRefreshCreatedResponse | LocalOnlyUnavailable:
     """Enqueue the YouTube/transcript/summarization pipeline independently."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
-    with news_store.open_db() as conn:
-        reap_stale_jobs(conn, now=datetime.now(timezone.utc), stale_after=DIGEST_REFRESH_STALE_AFTER)
-        try:
-            job_id = news_store.create_refresh_job(
-                conn,
-                list(YOUTUBE_REFRESH_SOURCES),
-                pipeline="youtube",
-            )
-        except RefreshInProgressError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-    executor = getattr(request.app.state, "digest_executor", None)
-    if executor is None:
-        from .main import _digest_executor as default_executor
-
-        executor = default_executor
-    executor.submit(DigestRefreshRunner(job_id).run)
-    return DigestRefreshCreatedResponse(job_id=job_id, status="queued")
+    return enqueue_digest_refresh(request, YOUTUBE_REFRESH_SOURCES, pipeline="youtube")
 
 
 @router.get(
     "/digest/refresh/{job_id}",
     response_model=DigestRefreshStatusResponse | LocalOnlyUnavailable,
 )
-async def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | LocalOnlyUnavailable:
+def get_digest_refresh(job_id: str) -> DigestRefreshStatusResponse | LocalOnlyUnavailable:
     """Return a digest-refresh job's status by id; 404 if unknown, unavailable in cloud mode."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:

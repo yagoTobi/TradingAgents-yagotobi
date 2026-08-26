@@ -1,21 +1,47 @@
 import os
 from datetime import datetime, timedelta
 
+import requests
 
-def _get_client():
-    import finnhub
+_BASE_URL = "https://finnhub.io/api/v1"
+_TIMEOUT_SECONDS = 20
+
+
+def _get_api_key() -> str:
     api_key = os.getenv("FINNHUB_API_KEY")
     if not api_key:
         raise ValueError("FINNHUB_API_KEY environment variable is not set.")
-    return finnhub.Client(api_key=api_key)
+    return api_key
+
+
+def _get_json(path: str, **params):
+    response = requests.get(
+        f"{_BASE_URL}/{path}",
+        params={**params, "token": _get_api_key()},
+        timeout=_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def _request_failure(exc: requests.RequestException) -> str:
+    """Describe a failed Finnhub request without exposing its token-bearing URL."""
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
 
 
 def get_news_finnhub(ticker: str, start_date: str, end_date: str) -> str:
     try:
-        client = _get_client()
-        news = client.company_news(ticker, _from=start_date, to=end_date)
+        news = _get_json(
+            "company-news",
+            symbol=ticker,
+            **{"from": start_date, "to": end_date},
+        )
     except ValueError:
         raise
+    except requests.RequestException as exc:
+        return f"FinnHub news unavailable for {ticker}: {_request_failure(exc)}"
     except Exception as e:
         return f"FinnHub news unavailable for {ticker}: {e}"
 
@@ -39,10 +65,11 @@ def get_news_finnhub(ticker: str, start_date: str, end_date: str) -> str:
 
 def get_global_news_finnhub(curr_date: str, look_back_days: int = 7, limit: int = 10) -> str:
     try:
-        client = _get_client()
-        news = client.general_news("general", min_id=0)
+        news = _get_json("news", category="general", minId=0)
     except ValueError:
         raise
+    except requests.RequestException as exc:
+        return f"FinnHub global news unavailable for {curr_date}: {_request_failure(exc)}"
     except Exception as e:
         return f"FinnHub global news unavailable for {curr_date}: {e}"
 
@@ -77,10 +104,14 @@ def get_global_news_finnhub(curr_date: str, look_back_days: int = 7, limit: int 
 
 def get_insider_transactions_finnhub(ticker: str) -> str:
     try:
-        client = _get_client()
-        data = client.stock_insider_transactions(ticker)
+        data = _get_json("stock/insider-transactions", symbol=ticker)
     except ValueError:
         raise
+    except requests.RequestException as exc:
+        return (
+            f"FinnHub insider transactions unavailable for {ticker}: "
+            f"{_request_failure(exc)}"
+        )
     except Exception as e:
         return f"FinnHub insider transactions unavailable for {ticker}: {e}"
 

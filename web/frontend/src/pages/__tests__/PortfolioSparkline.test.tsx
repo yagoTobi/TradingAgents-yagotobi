@@ -4,20 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  PieChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="pie-chart">{children}</div>
+vi.mock('../../components/common/EChart', () => ({
+  EChart: ({ testId }: { testId: string }) => (
+    <div data-testid={testId} data-chart-engine="echarts" />
   ),
-  Pie: () => null,
-  Cell: () => null,
-  Tooltip: () => null,
-  Legend: () => null,
-  LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Line: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  ReferenceLine: () => null,
 }))
 
 beforeEach(() => {

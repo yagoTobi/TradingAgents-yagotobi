@@ -69,7 +69,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
@@ -137,34 +137,10 @@ class ClosedPosition:
 
     def to_dict(self) -> dict:
         """Serialise the closed round-trip to a JSON-ready dict, including ``since_exit`` when enriched."""
-        d = {
-            "account_id": self.account_id,
-            "con_id": self.con_id,
-            "symbol": self.symbol,
-            "isin": self.isin,
-            "listing_exchange": self.listing_exchange,
-            "asset_class": self.asset_class,
-            "currency": self.currency,
-            "base_currency": self.base_currency,
-            "matching_rule": self.matching_rule,
-            "view": self.view,
-            "episode_index": self.episode_index,
-            "quantity": self.quantity,
-            "entry_date": self.entry_date,
-            "entry_avg_price_native": self.entry_avg_price_native,
-            "entry_avg_price_base": self.entry_avg_price_base,
-            "exit_date": self.exit_date,
-            "exit_avg_price_native": self.exit_avg_price_native,
-            "exit_avg_price_base": self.exit_avg_price_base,
-            "cost_basis_base": self.cost_basis_base,
-            "proceeds_base": self.proceeds_base,
-            "fees_base": self.fees_base,
-            "realized_pnl_base": self.realized_pnl_base,
-            "holding_period_days": self.holding_period_days,
-        }
-        if self.since_exit is not None:
-            d["since_exit"] = self.since_exit
-        return d
+        data = asdict(self)
+        if self.since_exit is None:
+            data.pop("since_exit")
+        return data
 
 
 @dataclass
@@ -193,22 +169,7 @@ class OpenEpisode:
 
     def to_dict(self) -> dict:
         """Serialise the open episode to a JSON-ready dict."""
-        return {
-            "account_id": self.account_id,
-            "con_id": self.con_id,
-            "symbol": self.symbol,
-            "isin": self.isin,
-            "listing_exchange": self.listing_exchange,
-            "asset_class": self.asset_class,
-            "currency": self.currency,
-            "base_currency": self.base_currency,
-            "matching_rule": self.matching_rule,
-            "view": self.view,
-            "episode_index": self.episode_index,
-            "quantity_open": self.quantity_open,
-            "entry_date": self.entry_date,
-            "realized_pnl_base": self.realized_pnl_base,
-        }
+        return asdict(self)
 
 
 @dataclass
@@ -232,17 +193,7 @@ class UnmatchedTrade:
 
     def to_dict(self) -> dict:
         """Serialise the unmatched-trade anomaly to a JSON-ready dict."""
-        return {
-            "account_id": self.account_id,
-            "con_id": self.con_id,
-            "symbol": self.symbol,
-            "trade_ref": self.trade_ref,
-            "trade_dt": self.trade_dt,
-            "quantity_unmatched": self.quantity_unmatched,
-            "trade_price": self.trade_price,
-            "currency": self.currency,
-            "reason": self.reason,
-        }
+        return asdict(self)
 
 
 @dataclass
@@ -267,14 +218,12 @@ class ReconstructionResult:
 
     def to_dict(self) -> dict:
         """Serialise the full reconstruction (closed, open, unmatched, count) to a JSON-ready dict."""
-        return {
-            "matching_rule": self.matching_rule,
-            "view": self.view,
-            "closed_positions": [c.to_dict() for c in self.closed_positions],
-            "open_episodes": [o.to_dict() for o in self.open_episodes],
-            "unmatched_trades": [u.to_dict() for u in self.unmatched_trades],
-            "unmatched_count": self.unmatched_count,
-        }
+        data = asdict(self)
+        for position in data["closed_positions"]:
+            if position["since_exit"] is None:
+                position.pop("since_exit")
+        data["unmatched_count"] = self.unmatched_count
+        return data
 
 
 # ─────────────────────────── internal replay state ───────────────────────────

@@ -21,3 +21,9 @@ def test_market_toolnode_can_execute_verified_snapshot():
     )
     # the other core market tools must remain too
     assert {"get_stock_data", "get_indicators"} <= market_tools
+
+
+@pytest.mark.unit
+def test_sentiment_analyst_has_no_toolnode():
+    nodes = TradingAgentsGraph._create_tool_nodes(None)
+    assert "social" not in nodes

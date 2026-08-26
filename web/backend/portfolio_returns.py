@@ -1,7 +1,7 @@
 """Trailing INSTRUMENT PRICE returns for a holding (cockpit task-21).
 
-Computes the standard trailing price-return windows (5D, 2W, 1M, 3M, 6M, 1Y,
-3Y, 5Y) for one instrument from a single daily close series. These are the
+Computes the standard trailing price-return windows (5D, 2W, 1M, 3M, 6M, YTD,
+1Y, 3Y, 5Y) for one instrument from a single daily close series. These are the
 *price performance of the instrument itself* — deliberately DISTINCT from the
 user's personal lot-adjusted P&L (``realized_pnl_ytd_base`` /
 ``unrealized_pnl_base`` on a position), which is money-weighted and untouched
@@ -17,6 +17,9 @@ Two anchoring styles, both operating on TRADING DAYS present in the series
   shifted back N months, then anchored to the nearest trading day AT OR BEFORE
   that target (standard "as of" anchoring; searches backward across
   weekend/holiday gaps).
+- ``YTD`` anchors to the final trading close at or before December 31 of the
+  previous calendar year. If that prior-year close is not available, YTD is
+  ``None`` rather than a shortened return.
 
 A window whose start date precedes the earliest available point returns
 ``None`` (JSON ``null``) — never 0, never a silently-shortened window. Every
@@ -56,9 +59,18 @@ _CALENDAR_MONTH_WINDOWS: tuple[tuple[str, int], ...] = (
     ("5y", 60),
 )
 
-# Public, ordered list of the eight window keys (5D..5Y).
-WINDOW_KEYS: tuple[str, ...] = tuple(
-    key for key, _ in (*_TRADING_DAY_WINDOWS, *_CALENDAR_MONTH_WINDOWS)
+# Public, ordered list of the nine window keys. YTD sits beside the medium-term
+# windows used by the portfolio heatmap.
+WINDOW_KEYS: tuple[str, ...] = (
+    "5d",
+    "2w",
+    "1m",
+    "3m",
+    "6m",
+    "ytd",
+    "1y",
+    "3y",
+    "5y",
 )
 
 # Longest window drives the single fetch. Ask for a hair over 5Y so the 5Y
@@ -174,6 +186,12 @@ def compute_returns(points: object, ticker: str | None = None) -> dict:
         index = bisect.bisect_right(dates, target) - 1
         windows[key] = _window_at(index) if index >= 0 else None
 
+    # Year-to-date: final available trading close from the previous calendar
+    # year. This is a price return, not the position's realized YTD P&L.
+    prior_year_end = datetime.date(latest_date.year - 1, 12, 31)
+    ytd_index = bisect.bisect_right(dates, prior_year_end) - 1
+    windows["ytd"] = _window_at(ytd_index) if ytd_index >= 0 else None
+
     return {
         "ticker": ticker,
         "as_of": latest_date.isoformat(),
@@ -190,7 +208,7 @@ def _history_from_date(today: datetime.date | None = None) -> str:
 
 
 def compute_returns_for_ticker(ticker: str, isin: str | None = None) -> dict:
-    """Fetch up-to-5Y daily history ONCE, then derive all eight windows.
+    """Fetch up-to-5Y daily history ONCE, then derive all nine windows.
 
     The single ``fetch_price_history`` call (15-min cached, ISIN fallback) backs
     every window — no per-window HTTP. Blocking; callers offload it to the

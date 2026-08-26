@@ -1,8 +1,14 @@
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
+
+vi.mock('../../components/common/EChart', () => ({
+  EChart: ({ testId }: { testId: string }) => (
+    <div data-testid={testId} data-chart-engine="echarts" />
+  ),
+}))
 
 // mock matchMedia for jsdom
 beforeEach(() => {
@@ -143,6 +149,42 @@ describe('PortfolioPage', () => {
     await waitFor(() => expect(screen.getByText(/positions shown may be unreconciled/i)).toBeInTheDocument())
     // Data must still be visible
     expect(screen.getByText('AAPL')).toBeInTheDocument()
+  })
+
+  it('revalidates a cached portfolio when the window regains focus', async () => {
+    const corrected = {
+      ...SEEDED_PORTFOLIO,
+      reconciled: false,
+      holdings_basis: 'broker',
+      as_of_date: '2026-08-24',
+      nav_eur: 10565888.8259,
+    }
+    let portfolioCalls = 0
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
+      const path = String(url)
+      if (path.endsWith('/api/portfolio/refresh')) {
+        return Promise.resolve(new Response(JSON.stringify({ available: false }), { status: 200 }))
+      }
+      if (path.endsWith('/api/portfolio/subcategories')) {
+        return Promise.resolve(new Response(JSON.stringify({ subcategories: [] }), { status: 200 }))
+      }
+      if (path.endsWith('/api/portfolio')) {
+        portfolioCalls += 1
+        const body = portfolioCalls === 1 ? SEEDED_PORTFOLIO : corrected
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+    }))
+
+    render(<PortfolioPage />, { wrapper: Wrapper })
+    await screen.findByText(/2,900/)
+
+    fireEvent.focus(window)
+
+    await waitFor(() =>
+      expect(screen.getByTestId('portfolio-nav-summary')).toHaveTextContent(/10,565,889/)
+    )
+    expect(portfolioCalls).toBe(2)
   })
 
   it('renders "Analyse →" button per position', async () => {

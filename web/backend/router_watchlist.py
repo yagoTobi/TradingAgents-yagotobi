@@ -9,21 +9,20 @@ you can watch an instrument you have never held.
 Mirrors the conventions already established in ``router_digest.py`` and
 ``router_portfolio.py``:
   - every route short-circuits to ``LocalOnlyUnavailable`` in cloud mode BEFORE
-    touching the DB or the executor,
-  - blocking DB work is offloaded to ``app.state.portfolio_executor`` and bounded
-    by ``asyncio.wait_for``,
+    touching the DB,
+  - the short SQLite handlers are synchronous FastAPI routes, so Starlette runs
+    them in its worker threadpool without hand-managed executor plumbing,
   - all user input is validated by Pydantic and bound as SQL parameters by the
     store (no string interpolation of input anywhere).
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import sqlite3
 import time
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, field_validator
 
 from tradingagents.dataflows.utils import safe_ticker_component
@@ -33,7 +32,6 @@ from tradingagents.storage.artifacts import is_cloud_mode
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-WATCHLIST_FETCH_TIMEOUT_S = 10.0
 MAX_THESIS_NOTE_LEN = ledger_store.MAX_THESIS_NOTE_LEN
 _TRIGGER_DIRECTIONS = ledger_store.WATCHLIST_TRIGGER_DIRECTIONS
 
@@ -167,8 +165,7 @@ class _WatchlistUpdate(BaseModel):
     "/portfolio/watchlist",
     response_model=WatchlistListResponse | LocalOnlyUnavailable,
 )
-async def list_watchlist(
-    request: Request,
+def list_watchlist(
     subcategory_id: int | None = Query(None),
     include_archived: bool = Query(False),
 ) -> WatchlistListResponse | LocalOnlyUnavailable:
@@ -177,20 +174,11 @@ async def list_watchlist(
     if unavailable is not None:
         return unavailable
 
-    loop = asyncio.get_event_loop()
-    executor = request.app.state.portfolio_executor
-
-    def _read() -> list[dict]:
+    try:
         with ledger_store.open_db() as conn:
-            return ledger_store.list_watchlist(
+            rows = ledger_store.list_watchlist(
                 conn, subcategory_id=subcategory_id, include_archived=include_archived
             )
-
-    try:
-        rows = await asyncio.wait_for(
-            loop.run_in_executor(executor, _read),
-            timeout=WATCHLIST_FETCH_TIMEOUT_S,
-        )
     except Exception as e:
         logger.warning("list_watchlist error: %s", e)
         rows = []
@@ -203,43 +191,34 @@ async def list_watchlist(
     "/portfolio/watchlist",
     response_model=WatchlistEntry | LocalOnlyUnavailable,
 )
-async def create_watchlist(
-    body: _WatchlistCreate, request: Request
-) -> WatchlistEntry | LocalOnlyUnavailable:
+def create_watchlist(body: _WatchlistCreate) -> WatchlistEntry | LocalOnlyUnavailable:
     """Create a watchlist entry. 404 unknown bucket, 409 duplicate in that bucket."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
 
-    loop = asyncio.get_event_loop()
-    executor = request.app.state.portfolio_executor
     instrument_key = ledger_store.make_instrument_key(body.isin, body.symbol)
 
-    def _write():
+    try:
         with ledger_store.open_db() as conn:
             if body.subcategory_id is not None and ledger_store.get_subcategory(
                 conn, body.subcategory_id
             ) is None:
-                return ("nobucket", None)
-            try:
-                return ledger_store.create_watchlist_entry(
-                    conn,
-                    instrument_key=instrument_key,
-                    symbol=body.symbol,
-                    isin=body.isin,
-                    subcategory_id=body.subcategory_id,
-                    thesis_note=body.thesis_note,
-                    trigger_price=body.trigger_price,
-                    trigger_direction=body.trigger_direction,
-                )
-            except sqlite3.IntegrityError:
-                return ("dup", None)
-
-    try:
-        result = await asyncio.wait_for(
-            loop.run_in_executor(executor, _write),
-            timeout=WATCHLIST_FETCH_TIMEOUT_S,
-        )
+                result = ("nobucket", None)
+            else:
+                try:
+                    result = ledger_store.create_watchlist_entry(
+                        conn,
+                        instrument_key=instrument_key,
+                        symbol=body.symbol,
+                        isin=body.isin,
+                        subcategory_id=body.subcategory_id,
+                        thesis_note=body.thesis_note,
+                        trigger_price=body.trigger_price,
+                        trigger_direction=body.trigger_direction,
+                    )
+                except sqlite3.IntegrityError:
+                    result = ("dup", None)
     except Exception as e:
         logger.warning("create_watchlist error: %s", e)
         raise HTTPException(status_code=500, detail="Create failed") from e
@@ -260,48 +239,47 @@ async def create_watchlist(
     "/portfolio/watchlist/{watchlist_id}",
     response_model=WatchlistEntry | LocalOnlyUnavailable,
 )
-async def update_watchlist(
-    watchlist_id: int, body: _WatchlistUpdate, request: Request
+def update_watchlist(
+    watchlist_id: int, body: _WatchlistUpdate
 ) -> WatchlistEntry | LocalOnlyUnavailable:
     """Patch a watchlist entry. 404 unknown entry/bucket, 409 duplicate on move."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
 
-    loop = asyncio.get_event_loop()
-    executor = request.app.state.portfolio_executor
     fields = body.model_dump(exclude_unset=True)
 
-    def _write():
+    try:
         with ledger_store.open_db() as conn:
             if ledger_store.get_watchlist_entry(conn, watchlist_id) is None:
-                return ("notfound", None)
-            kwargs: dict = {}
-            if "thesis_note" in fields and body.thesis_note is not None:
-                kwargs["thesis_note"] = body.thesis_note
-            if "trigger_price" in fields:
-                kwargs["trigger_price"] = body.trigger_price
-            if "trigger_direction" in fields:
-                kwargs["trigger_direction"] = body.trigger_direction
-            if "archived" in fields:
-                kwargs["archived_at"] = time.time() if body.archived else None
-            if "subcategory_id" in fields:
-                target = body.subcategory_id
-                if target is None:
-                    target = ledger_store.get_unassigned_id(conn)
-                elif ledger_store.get_subcategory(conn, target) is None:
-                    return ("nobucket", None)
-                kwargs["subcategory_id"] = target
-            try:
-                return ledger_store.update_watchlist_entry(conn, watchlist_id, **kwargs)
-            except sqlite3.IntegrityError:
-                return ("dup", None)
-
-    try:
-        result = await asyncio.wait_for(
-            loop.run_in_executor(executor, _write),
-            timeout=WATCHLIST_FETCH_TIMEOUT_S,
-        )
+                result = ("notfound", None)
+            else:
+                kwargs: dict = {}
+                invalid_bucket = False
+                if "thesis_note" in fields and body.thesis_note is not None:
+                    kwargs["thesis_note"] = body.thesis_note
+                if "trigger_price" in fields:
+                    kwargs["trigger_price"] = body.trigger_price
+                if "trigger_direction" in fields:
+                    kwargs["trigger_direction"] = body.trigger_direction
+                if "archived" in fields:
+                    kwargs["archived_at"] = time.time() if body.archived else None
+                if "subcategory_id" in fields:
+                    target = body.subcategory_id
+                    if target is None:
+                        target = ledger_store.get_unassigned_id(conn)
+                    elif ledger_store.get_subcategory(conn, target) is None:
+                        result = ("nobucket", None)
+                        invalid_bucket = True
+                    if not invalid_bucket:
+                        kwargs["subcategory_id"] = target
+                if not invalid_bucket:
+                    try:
+                        result = ledger_store.update_watchlist_entry(
+                            conn, watchlist_id, **kwargs
+                        )
+                    except sqlite3.IntegrityError:
+                        result = ("dup", None)
     except Exception as e:
         logger.warning("update_watchlist error: %s", e)
         raise HTTPException(status_code=500, detail="Update failed") from e
@@ -327,26 +305,15 @@ async def update_watchlist(
     "/portfolio/watchlist/{watchlist_id}",
     response_model=OkResponse | LocalOnlyUnavailable,
 )
-async def delete_watchlist(
-    watchlist_id: int, request: Request
-) -> OkResponse | LocalOnlyUnavailable:
+def delete_watchlist(watchlist_id: int) -> OkResponse | LocalOnlyUnavailable:
     """Hard-delete a watchlist entry. 404 if the id is unknown."""
     unavailable = _cloud_unavailable()
     if unavailable is not None:
         return unavailable
 
-    loop = asyncio.get_event_loop()
-    executor = request.app.state.portfolio_executor
-
-    def _write() -> bool:
-        with ledger_store.open_db() as conn:
-            return ledger_store.delete_watchlist_entry(conn, watchlist_id)
-
     try:
-        deleted = await asyncio.wait_for(
-            loop.run_in_executor(executor, _write),
-            timeout=WATCHLIST_FETCH_TIMEOUT_S,
-        )
+        with ledger_store.open_db() as conn:
+            deleted = ledger_store.delete_watchlist_entry(conn, watchlist_id)
     except Exception as e:
         logger.warning("delete_watchlist error: %s", e)
         raise HTTPException(status_code=500, detail="Delete failed") from e

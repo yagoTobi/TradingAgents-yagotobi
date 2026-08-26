@@ -19,6 +19,7 @@ import os
 import threading
 import time
 import uuid
+from dataclasses import dataclass
 
 from tradingagents.default_config import DEFAULT_CONFIG
 
@@ -95,15 +96,15 @@ def has_recent_successful_pull(
 # -- in-memory job store -----------------------------------------------------
 
 
+@dataclass
 class RefreshJob:
     """A single refresh job's lifecycle state. Status: queued|running|done|error|skipped."""
 
-    def __init__(self, job_id: str):
-        self.job_id = job_id
-        self.status = "queued"
-        self.error: str | None = None
-        self.created_at = time.time()
-        self.completed_at: float | None = None
+    job_id: str
+    status: str = "queued"
+    error: str | None = None
+    created_at: float = 0.0
+    completed_at: float | None = None
 
 
 class RefreshJobStore:
@@ -114,7 +115,7 @@ class RefreshJobStore:
 
     def create(self) -> RefreshJob:
         """Create, register, and return a new queued :class:`RefreshJob`."""
-        job = RefreshJob(str(uuid.uuid4()))
+        job = RefreshJob(str(uuid.uuid4()), created_at=time.time())
         self._jobs[job.job_id] = job
         return job
 
@@ -124,31 +125,35 @@ class RefreshJobStore:
 
     def set_running(self, job_id: str) -> None:
         """Transition ``job_id`` to ``running`` (no-op if unknown)."""
-        j = self._jobs.get(job_id)
-        if j:
-            j.status = "running"
+        self._transition(job_id, "running")
 
     def set_done(self, job_id: str) -> None:
         """Transition ``job_id`` to ``done`` and stamp completion (no-op if unknown)."""
-        j = self._jobs.get(job_id)
-        if j:
-            j.status = "done"
-            j.completed_at = time.time()
+        self._transition(job_id, "done", terminal=True)
 
     def set_error(self, job_id: str, msg: str) -> None:
         """Transition ``job_id`` to ``error`` with ``msg`` and stamp completion (no-op if unknown)."""
-        j = self._jobs.get(job_id)
-        if j:
-            j.status = "error"
-            j.error = msg
-            j.completed_at = time.time()
+        self._transition(job_id, "error", error=msg, terminal=True)
 
     def set_skipped(self, job_id: str) -> None:
         """Transition ``job_id`` to ``skipped`` and stamp completion (no-op if unknown)."""
-        j = self._jobs.get(job_id)
-        if j:
-            j.status = "skipped"
-            j.completed_at = time.time()
+        self._transition(job_id, "skipped", terminal=True)
+
+    def _transition(
+        self,
+        job_id: str,
+        status: str,
+        *,
+        error: str | None = None,
+        terminal: bool = False,
+    ) -> None:
+        job = self._jobs.get(job_id)
+        if job is None:
+            return
+        job.status = status
+        job.error = error
+        if terminal:
+            job.completed_at = time.time()
 
 
 # -- module-level store (singleton, accessed from router) --------------------

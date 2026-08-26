@@ -19,7 +19,6 @@ from .finnhub_data import (
 from .eodhd_data import get_news_eodhd, get_global_news_eodhd
 from .reddit_data import get_reddit_sentiment as _get_reddit_sentiment
 from .reddit_praw import get_reddit_sentiment as _get_reddit_sentiment_praw
-from .twitter_data import get_twitter_sentiment as _get_twitter_sentiment
 from .config import get_config
 from .errors import (
     NoMarketDataError,
@@ -76,7 +75,6 @@ TOOLS_CATEGORIES = {
         "description": "Social media sentiment and discussions",
         "tools": [
             "get_reddit_sentiment",
-            "get_twitter_sentiment",
         ]
     },
     "macro_data": {
@@ -102,7 +100,6 @@ VENDOR_LIST = [
     "eodhd",
     "reddit_praw",
     "reddit",
-    "twitter",
 ]
 
 # Optional enrichment categories. These add macro/event/sentiment context but are
@@ -163,9 +160,6 @@ VENDOR_METHODS = {
     "get_reddit_sentiment": {
         "reddit_praw": _get_reddit_sentiment_praw,
         "reddit": _get_reddit_sentiment,
-    },
-    "get_twitter_sentiment": {
-        "twitter": _get_twitter_sentiment,
     },
     # macro_data
     "get_macro_indicators": {

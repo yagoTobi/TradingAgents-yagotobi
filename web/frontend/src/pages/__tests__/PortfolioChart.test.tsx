@@ -4,32 +4,32 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../context/ThemeContext'
 import PortfolioPage, { __resetPortfolioPageCache } from '../PortfolioPage'
 
-type ChartChildrenProps = { readonly children?: React.ReactNode }
-type PieProps = ChartChildrenProps & { readonly stroke?: string }
-type CellProps = { readonly fill?: string }
-type LineProps = { readonly stroke?: string }
-type ReferenceLineProps = { readonly stroke?: string }
-
 const SVG_PAINT_ATTRIBUTES = ['fill', 'stroke'] as const
 
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  PieChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="pie-chart">{children}</div>
-  ),
-  Pie: ({ children, stroke }: PieProps) => (
-    <svg data-testid="allocation-svg">
-      <g data-testid="allocation-pie" stroke={stroke}>{children}</g>
-    </svg>
-  ),
-  Cell: ({ fill }: CellProps) => <path data-testid="allocation-cell" fill={fill} />,
-  Tooltip: () => null,
-  Legend: () => null,
-  LineChart: ({ children }: { children: React.ReactNode }) => <svg data-testid="sparkline-svg">{children}</svg>,
-  Line: ({ stroke }: LineProps) => <path data-testid="sparkline-line" stroke={stroke} />,
-  XAxis: () => null,
-  YAxis: () => null,
-  ReferenceLine: ({ stroke }: ReferenceLineProps) => <line data-testid="reference-line" stroke={stroke} />,
+vi.mock('../../components/common/EChart', () => ({
+  EChart: ({
+    option,
+    testId,
+  }: {
+    option: {
+      color?: string[]
+      series?: Array<{
+        lineStyle?: { color?: string }
+        itemStyle?: { color?: string }
+      }>
+    }
+    testId: string
+  }) => {
+    const paint = option.series?.[0]?.lineStyle?.color
+      ?? option.series?.[0]?.itemStyle?.color
+      ?? option.color?.[0]
+      ?? 'currentColor'
+    return (
+      <div data-testid={testId} data-chart-engine="echarts">
+        <svg><path data-testid={`${testId}-paint`} stroke={paint} /></svg>
+      </div>
+    )
+  },
 }))
 
 beforeEach(() => {

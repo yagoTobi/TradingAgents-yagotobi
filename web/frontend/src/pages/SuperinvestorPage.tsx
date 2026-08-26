@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -11,7 +11,6 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
 import { ApiError, requestJson } from '../api/client'
-import { pollUntil } from '../api/polling'
 import { PageContainer } from '../components/layout/PageContainer'
 import {
   SuperinvestorView,
@@ -23,9 +22,7 @@ import type {
   LocalOnlyUnavailable,
   SuperinvestorOverviewResponse,
 } from '../generated/digest'
-
-const POLL_INTERVAL_MS = 2000
-const POLL_TIMEOUT_MS = 10 * 60 * 1000
+import { useRefreshJob } from '../utils/useRefreshJob'
 
 function isUnavailable(value: object): value is LocalOnlyUnavailable {
   return 'available' in value && value.available === false
@@ -37,10 +34,6 @@ export default function SuperinvestorPage() {
   const [loading, setLoading] = useState(true)
   const [localOnly, setLocalOnly] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [pulling, setPulling] = useState(false)
-  const [pullResult, setPullResult] = useState<DigestRefreshStatusResponse | null>(null)
-  const [pullError, setPullError] = useState<string | null>(null)
-  const controllerRef = useRef<AbortController | null>(null)
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoadError(null)
@@ -65,54 +58,38 @@ export default function SuperinvestorPage() {
   useEffect(() => {
     const controller = new AbortController()
     load(controller.signal)
-    return () => {
-      controller.abort()
-      controllerRef.current?.abort()
-    }
+    return () => controller.abort()
   }, [load])
 
-  async function handleRefresh() {
-    if (pulling) return
-    setPulling(true)
-    setPullError(null)
-    setPullResult(null)
-    const controller = new AbortController()
-    controllerRef.current?.abort()
-    controllerRef.current = controller
-    try {
+  const {
+    isRefreshing: pulling,
+    result: pullResult,
+    error: pullError,
+    refresh: handleRefresh,
+  } = useRefreshJob<DigestRefreshStatusResponse>({
+    start: async (signal) => {
       const created = await requestJson<DigestRefreshCreatedResponse | LocalOnlyUnavailable>(
         '/api/superinvestors/refresh',
-        { method: 'POST', signal: controller.signal },
+        { method: 'POST', signal },
       )
-      if (isUnavailable(created)) {
-        setPullError('Superinvestor refresh is local-only')
-        return
-      }
-      const result = await pollUntil({
-        load: (signal) => requestJson<DigestRefreshStatusResponse>(
-          `/api/digest/refresh/${encodeURIComponent(created.job_id)}`,
-          { signal },
-        ),
-        isTerminal: (value) => value.status === 'done' || value.status === 'error',
-        intervalMs: POLL_INTERVAL_MS,
-        timeoutMs: POLL_TIMEOUT_MS,
-        signal: controller.signal,
-      })
-      setPullResult(result)
-      if (result.status === 'done') await load(controller.signal)
-      else setPullError('The Superinvestor refresh could not complete')
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      setPullError(
-        error instanceof ApiError && error.status === 409
-          ? 'A Superinvestor refresh is already running'
-          : error instanceof Error ? error.message : 'Refresh failed',
-      )
-    } finally {
-      if (controllerRef.current === controller) controllerRef.current = null
-      setPulling(false)
-    }
-  }
+      return isUnavailable(created)
+        ? { unavailableReason: 'Superinvestor refresh is local-only' }
+        : { jobId: created.job_id }
+    },
+    loadStatus: (jobId, signal) => requestJson<DigestRefreshStatusResponse>(
+      `/api/digest/refresh/${encodeURIComponent(jobId)}`,
+      { signal },
+    ),
+    isTerminal: (result) => result.status === 'done' || result.status === 'error',
+    isSuccessful: (result) => result.status === 'done',
+    onSuccess: (_result, signal) => load(signal),
+    terminalError: () => 'The Superinvestor refresh could not complete',
+    formatError: (error) => (
+      error instanceof ApiError && error.status === 409
+        ? 'A Superinvestor refresh is already running'
+        : error instanceof Error ? error.message : 'Refresh failed'
+    ),
+  })
 
   if (!loading && localOnly) {
     return <EmptyState title="Superinvestor Signals is available in local mode." />
@@ -134,7 +111,7 @@ export default function SuperinvestorPage() {
             icon={<Icon icon={RefreshCw} size="sm" />}
             isDisabled={pulling}
             isLoading={pulling}
-            onClick={handleRefresh}
+            onClick={() => void handleRefresh()}
             data-testid="superinvestor-refresh"
           >
             {pulling ? 'Refreshing' : 'Refresh'}
