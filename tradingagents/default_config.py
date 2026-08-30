@@ -189,14 +189,18 @@ DEFAULT_CONFIG = _apply_env_overrides({
         "TRADINGAGENTS_LEDGER_XML_DIR",
         os.path.join(_TRADINGAGENTS_HOME, "ledger", "flex_xml"),
     ),
-    # IBKR Flex Web Service. Token + three query IDs:
+    # IBKR Flex Web Service. Token + query IDs:
     #   - TCF: Trade Confirmation Flex (intraday-only, primary trade ledger)
     #   - Activity Daily: positions + cash + corp actions + FX (Last Business Day)
     #   - Activity YTD: one-time historical seed
+    #   - Performance History: daily NAV + ChangeInNAV decomposition
     "ibkr_flex_token": os.getenv("IBKR_FLEX_TOKEN"),
     "ibkr_flex_query_id_tcf": os.getenv("IBKR_FLEX_QUERY_ID_TCF"),
     "ibkr_flex_query_id_activity_daily": os.getenv("IBKR_FLEX_QUERY_ID_ACTIVITY_DAILY"),
     "ibkr_flex_query_id_activity_ytd": os.getenv("IBKR_FLEX_QUERY_ID_ACTIVITY_YTD"),
+    "ibkr_flex_query_id_performance_history": os.getenv(
+        "IBKR_FLEX_QUERY_ID_PERFORMANCE_HISTORY"
+    ),
     # Benchmark for alpha calculation in the reflection layer.
     # ``benchmark_ticker`` (when set) overrides the suffix map for all
     # tickers; leave it None to use ``benchmark_map`` for auto-detection

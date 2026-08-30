@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any
 
 
 class AssetClass(str, Enum):
@@ -234,6 +235,45 @@ class EquitySummary:
     total: float
     source_run_id: str
     ingested_at: float
+    bonds: float = 0.0
+    options: float = 0.0
+    other: float = 0.0
+
+
+@dataclass
+class NavChange:
+    """IBKR's official period-level account performance decomposition.
+
+    Values are expressed in ``currency`` except ``twr``, which IBKR reports in
+    percentage points (``7.89`` means 7.89%, not 0.0789). ``raw_fields`` keeps
+    every source attribute so adding a new dashboard component never requires
+    reparsing private XML from scratch.
+    """
+
+    account_id: str
+    currency: str
+    period_from: str
+    period_to: str
+    starting_value: float
+    ending_value: float
+    twr: float | None
+    deposits_withdrawals: float
+    mtm: float
+    realized: float
+    change_in_unrealized: float
+    dividends: float
+    interest: float
+    withholding_tax: float
+    commissions: float
+    transaction_tax: float
+    other_fees: float
+    fx_translation: float
+    change_in_dividend_accruals: float
+    change_in_interest_accruals: float
+    other: float
+    source_run_id: str
+    ingested_at: float
+    raw_fields: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -274,5 +314,6 @@ class FlexPullResult:
     instruments: list[InstrumentInfo] = field(default_factory=list)
     cash_reports: list[CashReportEntry] = field(default_factory=list)
     equity_summaries: list[EquitySummary] = field(default_factory=list)
+    nav_changes: list[NavChange] = field(default_factory=list)
     status: str = "ok"
     error_message: str | None = None

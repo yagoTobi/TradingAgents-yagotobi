@@ -22,6 +22,7 @@ from tradingagents.dataflows.ibkr.models import (
     FlexPullResult,
     FxRate,
     InstrumentInfo,
+    NavChange,
     OpenClose,
     Position,
     TradeRow,
@@ -76,6 +77,8 @@ def test_open_db_initialises_schema(db_path: Path):
             "ledger_trades", "ledger_corporate_actions", "ledger_cash_flows",
             "flex_pulls", "positions_snapshot", "fx_rates_daily",
             "broker_positions_snapshot", "broker_equity_summary",
+            "broker_nav_change", "portfolio_mandate",
+            "portfolio_mandate_rule", "portfolio_mandate_exception",
             "instruments", "reconciliation_log",
         ):
             assert required in tables
@@ -240,6 +243,34 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
                 ingested_at=1.0,
             ),
         ],
+        nav_changes=[
+            NavChange(
+                account_id="U1",
+                currency="EUR",
+                period_from="2026-01-01",
+                period_to="2026-04-24",
+                starting_value=1000,
+                ending_value=1707,
+                twr=10.5,
+                deposits_withdrawals=500,
+                mtm=180,
+                realized=0,
+                change_in_unrealized=0,
+                dividends=20,
+                interest=10,
+                withholding_tax=-2,
+                commissions=-1,
+                transaction_tax=0,
+                other_fees=0,
+                fx_translation=0,
+                change_in_dividend_accruals=0,
+                change_in_interest_accruals=0,
+                other=0,
+                source_run_id="run-2",
+                ingested_at=1.0,
+                raw_fields={"endingValue": "1707"},
+            ),
+        ],
         instruments=[InstrumentInfo(symbol="AAPL", asset_class=AssetClass.STK, con_id=1)],
     )
 
@@ -250,6 +281,7 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
         assert counts["new_cash_flows"] == 1
         assert counts["broker_positions_upserted"] == 1
         assert counts["equity_summaries_upserted"] == 1
+        assert counts["nav_changes_upserted"] == 1
 
         broker = ledger_store.get_broker_positions_snapshot(
             conn,
@@ -272,6 +304,13 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
         assert equity["dividend_accruals"] == 5
         assert equity["interest_accruals"] == 2
         assert equity["total"] == 1707
+        nav_changes = ledger_store.list_broker_nav_changes(
+            conn,
+            account_id="U1",
+        )
+        assert len(nav_changes) == 1
+        assert nav_changes[0]["twr_percent"] == 10.5
+        assert nav_changes[0]["raw_fields"]["endingValue"] == "1707"
 
         # Idempotency: a second write of the same pull should land zero new rows
         # for the append-only tables. ``flex_pulls`` itself is INSERT OR REPLACE
@@ -280,6 +319,56 @@ def test_write_pull_result_persists_all_sections(db_path: Path):
         assert counts2["new_trades"] == 0
         assert counts2["new_corporate_actions"] == 0
         assert counts2["new_cash_flows"] == 0
+
+
+@pytest.mark.unit
+def test_initial_mandate_is_active_and_versioned(db_path: Path):
+    with ledger_store.open_db(db_path) as conn:
+        active = ledger_store.get_mandate(conn)
+        history = ledger_store.list_mandates(conn)
+
+    assert active is not None
+    assert active["version_label"] == "M-2026-08-29-v1"
+    assert active["effective_from"] == "2026-08-29"
+    assert active["status"] == "active"
+    assert active["base_currency"] == "EUR"
+    assert len(active["rules"]) == 8
+    assert history[0]["mandate_id"] == active["mandate_id"]
+
+
+@pytest.mark.unit
+def test_mandate_draft_activation_supersedes_prior_version(db_path: Path):
+    with ledger_store.open_db(db_path) as conn:
+        original = ledger_store.get_mandate(conn)
+        assert original is not None
+        draft = ledger_store.create_mandate_draft(
+            conn,
+            mandate={
+                "version_label": "M-2026-09-01-v2",
+                "effective_from": "2026-09-01",
+                "objective": original["objective"],
+                "base_currency": "EUR",
+                "benchmark": original["benchmark"],
+                "time_horizon": original["time_horizon"],
+                "liquidity_needs": original["liquidity_needs"],
+                "drawdown_tolerance": original["drawdown_tolerance"],
+                "exclusions": original["exclusions"],
+            },
+            rules=original["rules"],
+        )
+        assert draft["status"] == "draft"
+        activated = ledger_store.activate_mandate(
+            conn,
+            mandate_id=draft["mandate_id"],
+        )
+        prior = ledger_store.get_mandate(
+            conn,
+            mandate_id=original["mandate_id"],
+        )
+
+    assert activated["status"] == "active"
+    assert prior is not None
+    assert prior["status"] == "superseded"
 
 
 @pytest.mark.unit

@@ -15,6 +15,7 @@ const ALLOCATION_COLS: readonly ColSpec[] = [
 interface Props {
   data: PieSlice[]
   heading: string
+  description?: string
 }
 
 export interface AllocationDatum extends PieSlice {
@@ -120,7 +121,11 @@ export function buildAllocationOption({
   }
 }
 
-export function PortfolioAllocation({ data, heading }: Props) {
+export function PortfolioAllocation({
+  data,
+  heading,
+  description = 'Current value including cash',
+}: Props) {
   const chartColors = useChartColors()
   const total = data.reduce((sum, datum) => sum + datum.value, 0)
   const pct = (value: number) => (total > 0 ? value / total * 100 : 0)
@@ -153,7 +158,7 @@ export function PortfolioAllocation({ data, heading }: Props) {
       <header className="mb-3 flex min-h-12 items-end">
         <span>
           <p className="text-xs text-muted uppercase tracking-wider">{heading}</p>
-          <p className="mt-1 text-xs text-muted">Current value including cash</p>
+          <p className="mt-1 text-xs text-muted">{description}</p>
         </span>
       </header>
       <div className="flex flex-col gap-4 md:flex-row md:items-center">

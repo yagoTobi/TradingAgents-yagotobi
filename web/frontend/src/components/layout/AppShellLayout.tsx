@@ -19,7 +19,9 @@ const RouterSideNavLink = forwardRef<HTMLAnchorElement, RouterSideNavLinkProps>(
 RouterSideNavLink.displayName = 'RouterSideNavLink'
 
 function isActiveRoute(pathname: string, route: '/' | '/tradingagents' | '/digest'): boolean {
-  if (route === '/') return pathname === '/' || pathname.startsWith('/portfolio')
+  if (route === '/') {
+    return pathname === '/' || pathname.startsWith('/portfolio/instrument')
+  }
   if (route === '/tradingagents') return pathname.startsWith('/tradingagents')
   return pathname.startsWith('/digest') || pathname.startsWith('/sven-carlin')
 }
@@ -72,6 +74,12 @@ export default function AppShellLayout() {
               icon={BarChart2}
               selectedIcon={BarChart2}
               isSelected={isActiveRoute(pathname, '/')}
+            />
+            <SideNavItem
+              as={RouterSideNavLink}
+              href="/portfolio/analytics/overview"
+              label="Analytics"
+              isSelected={pathname.startsWith('/portfolio/analytics')}
             />
             <SideNavItem
               as={RouterSideNavLink}

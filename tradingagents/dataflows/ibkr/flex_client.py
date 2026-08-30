@@ -72,8 +72,17 @@ def _send_request(token: str, query_id: int, version: str = DEFAULT_VERSION) -> 
     """Step 1: ask IBKR to prepare the statement. Returns ReferenceCode."""
     params = {"t": token, "q": str(query_id), "v": version}
     logger.info("Flex SendRequest token=%s query_id=%s", _redact(token), query_id)
-    resp = requests.get(SEND_REQUEST_URL, params=params, timeout=DEFAULT_TIMEOUT_SECONDS)
-    resp.raise_for_status()
+    try:
+        resp = requests.get(
+            SEND_REQUEST_URL,
+            params=params,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        # requests' exception string can include the prepared URL and therefore
+        # the Flex token. Keep the original only as a chained exception.
+        raise FlexError("Flex SendRequest network request failed") from exc
     root = ET.fromstring(resp.content)
     status = (root.findtext("Status") or "").strip()
     if status != "Success":
@@ -89,8 +98,15 @@ def _send_request(token: str, query_id: int, version: str = DEFAULT_VERSION) -> 
 def _get_statement(token: str, reference_code: str, version: str = DEFAULT_VERSION) -> bytes:
     """Step 2: fetch the prepared statement. Raises FlexStatementNotReady on retry hint."""
     params = {"t": token, "q": reference_code, "v": version}
-    resp = requests.get(GET_STATEMENT_URL, params=params, timeout=DEFAULT_TIMEOUT_SECONDS)
-    resp.raise_for_status()
+    try:
+        resp = requests.get(
+            GET_STATEMENT_URL,
+            params=params,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise FlexError("Flex GetStatement network request failed") from exc
     body = resp.content
 
     # IBKR returns a tiny FlexStatementResponse XML on warn/error, and the

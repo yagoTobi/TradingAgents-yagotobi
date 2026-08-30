@@ -341,6 +341,87 @@ def test_activity_parses_base_currency_equity_summary():
 
 
 @pytest.mark.unit
+def test_activity_parses_official_nav_change_and_unallocated_equity():
+    xml = _activity_xml().replace(
+        b"<OpenPositions>",
+        b"""<ChangeInNAV>
+        <ChangeInNAV accountId="U12345" currency="EUR"
+          fromDate="20260101" toDate="20260424"
+          startingValue="1000" endingValue="1220" twr="12.5"
+          depositsWithdrawals="100" mtm="90" realized="2"
+          changeInUnrealized="3" dividends="20" interest="4"
+          withholdingTax="-2" commissions="-1" transactionTax="-0.5"
+          otherFees="-0.25" fxTranslation="1.5"
+          changeInDividendAccruals="2"
+          changeInInterestAccruals="0.25" other="0"/>
+      </ChangeInNAV>
+      <EquitySummaryInBase>
+        <EquitySummaryByReportDateInBase
+          accountId="U12345" currency="EUR" reportDate="20260424"
+          cash="500" stock="600" funds="50" bonds="25" options="10"
+          total="1190"/>
+      </EquitySummaryInBase>
+      <OpenPositions>""",
+    )
+    result = flex_parser.parse_activity_xml(
+        xml,
+        run_id="run-performance",
+        query_id=1619916,
+        pulled_at=2.0,
+        xml_path="/tmp/performance.xml",
+        xml_sha256="ff",
+    )
+
+    assert len(result.nav_changes) == 1
+    change = result.nav_changes[0]
+    assert change.period_from == "2026-01-01"
+    assert change.period_to == "2026-04-24"
+    assert change.twr == 12.5
+    assert change.deposits_withdrawals == 100
+    assert change.dividends == 20
+    assert change.raw_fields["endingValue"] == "1220"
+
+    summary = result.equity_summaries[0]
+    assert summary.bonds == 25
+    assert summary.options == 10
+    assert summary.other == 5
+
+
+@pytest.mark.unit
+def test_activity_keeps_corporate_action_without_conid():
+    xml = _activity_xml().replace(
+        b'''<CorporateAction
+            accountId="U12345"
+            conid="265598"
+            symbol="AAPL"
+            type="Forward Split"
+            description="AAPL 4:1 FORWARD SPLIT"
+            dateTime="2026-02-01"/>''',
+        b'''<CorporateAction
+            accountId="U12345"
+            symbol="AAPL"
+            type="RS"
+            actionDescription="AAPL SPLIT 1 FOR 4"
+            dateTime="2026-02-01"/>''',
+    )
+    result = flex_parser.parse_activity_xml(
+        xml,
+        run_id="run-ca",
+        query_id=1619916,
+        pulled_at=2.0,
+        xml_path="/tmp/performance.xml",
+        xml_sha256="ff",
+    )
+
+    assert len(result.corporate_actions) == 1
+    action = result.corporate_actions[0]
+    # The action omits conid, but SecuritiesInfo supplies it.
+    assert action.con_id == 265598
+    assert action.description == "AAPL SPLIT 1 FOR 4"
+    assert action.isin == "US0378331005"
+
+
+@pytest.mark.unit
 def test_activity_preserves_zero_unrealized_pnl():
     xml = _activity_xml().replace(
         b'fifoPnlUnrealized="58.5"',

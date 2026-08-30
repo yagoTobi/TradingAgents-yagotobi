@@ -32,6 +32,15 @@ export interface HeatmapTile {
     color: string
     opacity: number
   }
+  label?: {
+    color: string
+    textBorderColor: string
+    textBorderWidth: number
+    rich: {
+      symbol: { color: string }
+      return: { color: string }
+    }
+  }
 }
 
 interface EChartsFormatterParams {
@@ -119,15 +128,31 @@ export function buildHeatmapTiles(
         : tile.pct >= 0
           ? chartColors.positive
           : chartColors.negative
+      // Performance tiles are deliberately translucent, which visually
+      // produces pale green/red panels in both themes. Use dark ink on those
+      // panels; deriving contrast from the opaque semantic source color can
+      // incorrectly select white before ECharts applies opacity.
+      const labelColor = tile.pct == null
+        ? chartColors.tooltipText
+        : chartColors.labelDark
       const opacity = tile.pct == null
-        ? 0.1
-        : 0.22 + Math.min(Math.abs(tile.pct) / largestMove, 1) * 0.7
+        ? 0.22
+        : 0.58 + Math.min(Math.abs(tile.pct) / largestMove, 1) * 0.42
 
       return {
         ...tile,
         itemStyle: {
           color: tone,
           opacity,
+        },
+        label: {
+          color: labelColor,
+          textBorderColor: tone,
+          textBorderWidth: 0,
+          rich: {
+            symbol: { color: labelColor },
+            return: { color: labelColor },
+          },
         },
       }
     })
@@ -195,13 +220,11 @@ export function buildHeatmapOption({
         overflow: 'truncate',
         rich: {
           symbol: {
-            color: chartColors.tooltipText,
             fontSize: 13,
             fontWeight: 700,
             lineHeight: 18,
           },
           return: {
-            color: chartColors.tooltipText,
             fontSize: 11,
             fontWeight: 500,
             lineHeight: 16,

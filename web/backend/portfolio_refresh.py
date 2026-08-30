@@ -231,6 +231,21 @@ def _run_refresh_chain(
         if activity_rc != 0:
             raise RuntimeError(f"ledger_pull activity-daily failed (rc={activity_rc})")
 
+        # Optional analytics refresh. This query is deliberately not required
+        # for holdings refresh so a configuration issue cannot make the current
+        # portfolio unavailable.
+        performance_qid = DEFAULT_CONFIG.get(
+            "ibkr_flex_query_id_performance_history"
+        ) or os.environ.get("IBKR_FLEX_QUERY_ID_PERFORMANCE_HISTORY")
+        if performance_qid:
+            time.sleep(5)
+            performance_rc = _pull_mod.main(["--kind", "performance-history"])
+            if performance_rc != 0:
+                logger.warning(
+                    "performance-history pull failed (rc=%s); continuing holdings refresh",
+                    performance_rc,
+                )
+
         # 3. Resolve account_id if not passed
         if not account_id:
             try:

@@ -39,6 +39,7 @@ registerECharts([
 interface Props {
   option: EChartsCoreOption
   ariaLabel: string
+  ariaDescribedBy?: string
   testId: string
   className?: string
   onChartClick?: (event: ECElementEvent) => void
@@ -47,6 +48,7 @@ interface Props {
 export function EChart({
   option,
   ariaLabel,
+  ariaDescribedBy,
   testId,
   className = 'h-80 w-full',
   onChartClick,
@@ -102,6 +104,7 @@ export function EChart({
       ref={containerRef}
       role="img"
       aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
       data-testid={testId}
       data-chart-engine="echarts"
       className={className}

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 import time
+import zlib
 from xml.etree import ElementTree as ET
 
 from tradingagents.dataflows.ibkr.models import (
@@ -38,6 +39,7 @@ from tradingagents.dataflows.ibkr.models import (
     FlexPullResult,
     FxRate,
     InstrumentInfo,
+    NavChange,
     OpenClose,
     Position,
     TradeRow,
@@ -372,18 +374,37 @@ def _equity_summary_to_model(
         total = _get_float(elem, "total")
         if not account_id or not currency or not report_date or total is None:
             return None
+        cash = _get_float(elem, "cash") or 0.0
+        stock = _get_float(elem, "stock") or 0.0
+        funds = _get_float(elem, "funds") or 0.0
+        bonds = _get_float(elem, "bonds") or 0.0
+        options = _get_float(elem, "options") or 0.0
+        dividend_accruals = _get_float(elem, "dividendAccruals") or 0.0
+        interest_accruals = _get_float(elem, "interestAccruals") or 0.0
+        explicit = (
+            cash
+            + stock
+            + funds
+            + bonds
+            + options
+            + dividend_accruals
+            + interest_accruals
+        )
         return EquitySummary(
             account_id=account_id,
             currency=currency,
             report_date=report_date.split(" ")[0],
-            cash=_get_float(elem, "cash") or 0.0,
-            stock=_get_float(elem, "stock") or 0.0,
-            funds=_get_float(elem, "funds") or 0.0,
-            dividend_accruals=_get_float(elem, "dividendAccruals") or 0.0,
-            interest_accruals=_get_float(elem, "interestAccruals") or 0.0,
+            cash=cash,
+            stock=stock,
+            funds=funds,
+            dividend_accruals=dividend_accruals,
+            interest_accruals=interest_accruals,
             total=total,
             source_run_id=source_run_id,
             ingested_at=ingested_at,
+            bonds=bonds,
+            options=options,
+            other=total - explicit,
         )
     except Exception as e:  # noqa: BLE001
         logger.warning("Failed to parse EquitySummaryByReportDateInBase: %s", e)
@@ -416,11 +437,20 @@ def _corp_action_to_model(
     source: str,
     source_run_id: str,
     ingested_at: float,
+    instruments_by_symbol: dict[str, InstrumentInfo] | None = None,
 ) -> CorporateAction | None:
     try:
         account_id = _get(elem, "accountId") or ""
-        con_id = _get_int(elem, "conid")
         symbol = _get(elem, "symbol") or ""
+        instrument = (instruments_by_symbol or {}).get(symbol)
+        con_id = _get_int(elem, "conid")
+        if con_id is None and instrument is not None:
+            con_id = instrument.con_id
+        if con_id is None and symbol:
+            # Performance-history Flex reports omit conid for corporate
+            # actions. A deterministic negative surrogate preserves the row
+            # without pretending it is an IBKR contract id.
+            con_id = -(zlib.crc32(symbol.encode("utf-8")) or 1)
         if not (account_id and con_id is not None and symbol):
             return None
         ex_date = _parse_dt(elem, "dateTime", "reportDate") or ""
@@ -430,8 +460,11 @@ def _corp_action_to_model(
             account_id=account_id,
             con_id=con_id,
             symbol=symbol,
-            isin=_get(elem, "isin"),
-            action_type=_classify_corp_action(_get(elem, "type"), _get(elem, "description")),
+            isin=_get(elem, "isin") or (instrument.isin if instrument else None),
+            action_type=_classify_corp_action(
+                _get(elem, "type"),
+                _get(elem, "description") or _get(elem, "actionDescription"),
+            ),
             ex_date=ex_date_only,
             pay_date=_parse_dt(elem, "settleDate"),
             ratio=None,
@@ -440,13 +473,71 @@ def _corp_action_to_model(
             quantity_delta=_get_float(elem, "quantity"),
             cash_delta=_get_float(elem, "proceeds"),
             fx_rate_to_base=_get_float(elem, "fxRateToBase"),
-            description=_get(elem, "description"),
+            description=_get(elem, "description") or _get(elem, "actionDescription") or "",
             source=source,
             source_run_id=source_run_id,
             ingested_at=ingested_at,
         )
     except Exception as e:  # noqa: BLE001
         logger.warning("Failed to parse CorporateAction: %s", e)
+        return None
+
+
+def _nav_change_to_model(
+    elem: ET.Element,
+    *,
+    source_run_id: str,
+    ingested_at: float,
+) -> NavChange | None:
+    """Parse one official ``ChangeInNAV`` period decomposition."""
+    try:
+        account_id = _get(elem, "accountId") or ""
+        currency = _get(elem, "currency") or ""
+        period_from = _parse_dt(elem, "fromDate") or ""
+        period_to = _parse_dt(elem, "toDate") or ""
+        starting_value = _get_float(elem, "startingValue")
+        ending_value = _get_float(elem, "endingValue")
+        if not (
+            account_id
+            and currency
+            and period_from
+            and period_to
+            and starting_value is not None
+            and ending_value is not None
+        ):
+            return None
+
+        def n(attr: str) -> float:
+            return _get_float(elem, attr) or 0.0
+
+        return NavChange(
+            account_id=account_id,
+            currency=currency,
+            period_from=period_from.split(" ")[0],
+            period_to=period_to.split(" ")[0],
+            starting_value=starting_value,
+            ending_value=ending_value,
+            twr=_get_float(elem, "twr"),
+            deposits_withdrawals=n("depositsWithdrawals"),
+            mtm=n("mtm"),
+            realized=n("realized"),
+            change_in_unrealized=n("changeInUnrealized"),
+            dividends=n("dividends"),
+            interest=n("interest"),
+            withholding_tax=n("withholdingTax"),
+            commissions=n("commissions"),
+            transaction_tax=n("transactionTax"),
+            other_fees=n("otherFees") + n("brokerFees") + n("advisorFees") + n("clientFees"),
+            fx_translation=n("fxTranslation"),
+            change_in_dividend_accruals=n("changeInDividendAccruals"),
+            change_in_interest_accruals=n("changeInInterestAccruals"),
+            other=n("other") + n("otherIncome"),
+            source_run_id=source_run_id,
+            ingested_at=ingested_at,
+            raw_fields=dict(elem.attrib),
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Failed to parse ChangeInNAV: %s", e)
         return None
 
 
@@ -574,6 +665,13 @@ def parse_activity_xml(
             result.period_from = stmt.get("fromDate") or stmt.get("period")
             result.period_to = stmt.get("toDate")
 
+        instruments_by_symbol: dict[str, InstrumentInfo] = {}
+        for elem in stmt.iter("SecurityInfo"):
+            info = _sec_info_to_model(elem)
+            if info is not None:
+                result.instruments.append(info)
+                instruments_by_symbol[info.symbol] = info
+
         for elem in stmt.iter("Trade"):
             row = _trade_element_to_row(
                 elem,
@@ -616,7 +714,11 @@ def parse_activity_xml(
 
         for elem in stmt.iter("CorporateAction"):
             ca = _corp_action_to_model(
-                elem, source=source, source_run_id=run_id, ingested_at=ingested_at,
+                elem,
+                source=source,
+                source_run_id=run_id,
+                ingested_at=ingested_at,
+                instruments_by_symbol=instruments_by_symbol,
             )
             if ca is not None:
                 result.corporate_actions.append(ca)
@@ -626,9 +728,13 @@ def parse_activity_xml(
             if rate is not None:
                 result.fx_rates.append(rate)
 
-        for elem in stmt.iter("SecurityInfo"):
-            info = _sec_info_to_model(elem)
-            if info is not None:
-                result.instruments.append(info)
+        for elem in stmt.iter("ChangeInNAV"):
+            change = _nav_change_to_model(
+                elem,
+                source_run_id=run_id,
+                ingested_at=ingested_at,
+            )
+            if change is not None:
+                result.nav_changes.append(change)
 
     return result

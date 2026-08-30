@@ -76,6 +76,9 @@ Required only if you want to track real positions. Read [`docs/setup/IBKR-SETUP.
 2. Generating the Flex Web Service token.
 3. Capturing the three query IDs.
 4. Populating `.env` (`IBKR_FLEX_TOKEN`, `IBKR_FLEX_QUERY_ID_*`).
+
+For the route-backed performance, risk, mandate, and backcast dashboard, also
+see [`docs/subsystems/PORTFOLIO-ANALYTICS.md`](subsystems/PORTFOLIO-ANALYTICS.md).
 5. Smoke-testing with a `--dry-run` pull.
 6. First real pulls (CSV bootstrap → YTD seed → daily reconcile).
 

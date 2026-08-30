@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import logging
 import os
+import json
 import sqlite3
 import time
+import uuid
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -32,6 +34,7 @@ from tradingagents.dataflows.ibkr.models import (
     EquitySummary,
     FlexPullResult,
     FxRate,
+    NavChange,
     Position,
     TradeRow,
 )
@@ -50,7 +53,7 @@ def make_instrument_key(isin: str | None, symbol: str) -> str:
     return f"SYM:{symbol}"
 
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 9
 
 # Watchlist column bounds — kept in Python so the API layer and the DB CHECK
 # constraints agree on the same values (mirrors news_store's closed-value-set
@@ -221,6 +224,38 @@ CREATE TABLE IF NOT EXISTS broker_equity_summary (
 CREATE INDEX IF NOT EXISTS idx_broker_equity_account
     ON broker_equity_summary(account_id, report_date);
 
+-- IBKR's official, period-level performance decomposition from ChangeInNAV.
+-- Re-pulling an identical period replaces the prior source/provenance row.
+CREATE TABLE IF NOT EXISTS broker_nav_change (
+    account_id                       TEXT NOT NULL,
+    currency                         TEXT NOT NULL,
+    period_from                      TEXT NOT NULL,
+    period_to                        TEXT NOT NULL,
+    starting_value                   REAL NOT NULL,
+    ending_value                     REAL NOT NULL,
+    twr_percent                      REAL,
+    deposits_withdrawals             REAL NOT NULL,
+    mtm                              REAL NOT NULL,
+    realized                         REAL NOT NULL,
+    change_in_unrealized             REAL NOT NULL,
+    dividends                        REAL NOT NULL,
+    interest                         REAL NOT NULL,
+    withholding_tax                  REAL NOT NULL,
+    commissions                      REAL NOT NULL,
+    transaction_tax                  REAL NOT NULL,
+    other_fees                       REAL NOT NULL,
+    fx_translation                   REAL NOT NULL,
+    change_in_dividend_accruals      REAL NOT NULL,
+    change_in_interest_accruals      REAL NOT NULL,
+    other                            REAL NOT NULL,
+    raw_fields_json                  TEXT NOT NULL,
+    source_run_id                    TEXT NOT NULL,
+    ingested_at                      REAL NOT NULL,
+    PRIMARY KEY (account_id, period_from, period_to)
+);
+CREATE INDEX IF NOT EXISTS idx_nav_change_account_period
+    ON broker_nav_change(account_id, period_from, period_to);
+
 -- IBKR's OWN authoritative point-in-time cash balance from the Activity Flex
 -- <CashReport> section. One row per currency per pull; the currency='BASE_SUMMARY'
 -- row carries the base-currency account total, the levelOfDetail='Currency' rows
@@ -307,6 +342,111 @@ CREATE TABLE IF NOT EXISTS watchlist (
 );
 CREATE INDEX IF NOT EXISTS idx_watchlist_subcat     ON watchlist(subcategory_id);
 CREATE INDEX IF NOT EXISTS idx_watchlist_instrument ON watchlist(instrument_key);
+
+CREATE TABLE IF NOT EXISTS portfolio_mandate (
+    mandate_id             TEXT PRIMARY KEY,
+    version_label          TEXT NOT NULL UNIQUE,
+    status                 TEXT NOT NULL CHECK(status IN ('draft','active','superseded')),
+    effective_from         TEXT NOT NULL,
+    objective              TEXT NOT NULL,
+    base_currency          TEXT NOT NULL,
+    benchmark              TEXT NOT NULL,
+    time_horizon           TEXT NOT NULL,
+    liquidity_needs        TEXT NOT NULL,
+    drawdown_tolerance     TEXT NOT NULL,
+    exclusions_json        TEXT NOT NULL DEFAULT '[]',
+    notes                  TEXT NOT NULL DEFAULT '',
+    created_at             REAL NOT NULL,
+    updated_at             REAL NOT NULL,
+    activated_at           REAL
+);
+CREATE INDEX IF NOT EXISTS idx_mandate_status_effective
+    ON portfolio_mandate(status, effective_from);
+
+CREATE TABLE IF NOT EXISTS portfolio_mandate_rule (
+    rule_id                         TEXT PRIMARY KEY,
+    mandate_id                      TEXT NOT NULL REFERENCES portfolio_mandate(mandate_id) ON DELETE CASCADE,
+    rule_key                        TEXT NOT NULL,
+    label                           TEXT NOT NULL,
+    rule_type                       TEXT NOT NULL CHECK(rule_type IN ('allocation','position','portfolio')),
+    minimum_percent                 REAL,
+    target_percent                  REAL,
+    maximum_percent                 REAL,
+    review_above_percent            REAL,
+    approval_above_percent          REAL,
+    mapped_subcategory_ids_json     TEXT NOT NULL DEFAULT '[]',
+    notes                           TEXT NOT NULL DEFAULT '',
+    sort_order                      INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(mandate_id, rule_key)
+);
+CREATE INDEX IF NOT EXISTS idx_mandate_rule_mandate
+    ON portfolio_mandate_rule(mandate_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS portfolio_mandate_exception (
+    exception_id            TEXT PRIMARY KEY,
+    mandate_id              TEXT NOT NULL REFERENCES portfolio_mandate(mandate_id) ON DELETE CASCADE,
+    rule_key                TEXT,
+    title                   TEXT NOT NULL,
+    rationale               TEXT NOT NULL,
+    approved_at             REAL NOT NULL,
+    expires_on              TEXT,
+    status                  TEXT NOT NULL CHECK(status IN ('open','expired','closed'))
+);
+
+CREATE TABLE IF NOT EXISTS market_data_mapping (
+    mapping_key          TEXT PRIMARY KEY,
+    mapping_type         TEXT NOT NULL CHECK(mapping_type IN ('holding','benchmark','fx')),
+    display_name         TEXT NOT NULL,
+    symbol               TEXT,
+    isin                 TEXT,
+    listing_exchange     TEXT,
+    price_currency       TEXT NOT NULL,
+    ticker               TEXT NOT NULL,
+    source               TEXT NOT NULL,
+    source_url           TEXT,
+    is_currency_hedged   INTEGER NOT NULL DEFAULT 0,
+    hedged_currency      TEXT,
+    mapping_version      INTEGER NOT NULL,
+    effective_from       TEXT NOT NULL,
+    verified_at          REAL NOT NULL,
+    notes                TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_market_mapping_isin
+    ON market_data_mapping(isin);
+CREATE INDEX IF NOT EXISTS idx_market_mapping_symbol
+    ON market_data_mapping(symbol, listing_exchange);
+
+CREATE TABLE IF NOT EXISTS market_data_snapshot (
+    mapping_key          TEXT NOT NULL REFERENCES market_data_mapping(mapping_key) ON DELETE CASCADE,
+    snapshot_version     TEXT NOT NULL,
+    ticker               TEXT NOT NULL,
+    source               TEXT NOT NULL,
+    price_currency       TEXT NOT NULL,
+    adjusted             INTEGER NOT NULL,
+    fetched_at           REAL NOT NULL,
+    from_date            TEXT,
+    to_date              TEXT,
+    row_count            INTEGER NOT NULL,
+    content_sha256       TEXT NOT NULL,
+    status               TEXT NOT NULL CHECK(status IN ('ok','error')),
+    error_message        TEXT,
+    PRIMARY KEY (mapping_key, snapshot_version)
+);
+CREATE INDEX IF NOT EXISTS idx_market_snapshot_latest
+    ON market_data_snapshot(mapping_key, fetched_at DESC);
+
+CREATE TABLE IF NOT EXISTS market_data_observation (
+    mapping_key          TEXT NOT NULL,
+    snapshot_version     TEXT NOT NULL,
+    observation_date     TEXT NOT NULL,
+    adjusted_close       REAL NOT NULL,
+    PRIMARY KEY (mapping_key, snapshot_version, observation_date),
+    FOREIGN KEY (mapping_key, snapshot_version)
+        REFERENCES market_data_snapshot(mapping_key, snapshot_version)
+        ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_market_observation_date
+    ON market_data_observation(mapping_key, observation_date);
 """
 
 
@@ -342,11 +482,14 @@ def open_db(path: Path | None = None) -> Iterator[sqlite3.Connection]:
         yield conn
 
 
+_LEGACY_SATELLITES_COLOR = "#f59e0b"
+_SATELLITES_COLOR = "#0891b2"
+
 _SEED_SUBCATEGORIES = [
     (1,  "Global Core Equity",       "#3b82f6", 1,  1, 1),
     (2,  "European Equity",          "#1e293b", 2,  1, 1),
     (3,  "Low Volatility / Quality", "#14b8a6", 3,  1, 1),
-    (4,  "Satellites",               "#f59e0b", 4,  1, 1),
+    (4,  "Satellites",               _SATELLITES_COLOR, 4,  1, 1),
     (5,  "REITs",                    "#8b5cf6", 5,  1, 1),
     (6,  "Gold",                     "#ca8a04", 6,  1, 1),
     (7,  "Fixed Income",             "#64748b", 7,  1, 1),
@@ -375,7 +518,161 @@ def _init_schema(conn: sqlite3.Connection) -> None:
         _backfill_latest_broker_position_snapshot(conn)
     if current < 6:
         _backfill_latest_broker_equity_summary(conn)
+    if current < 7:
+        _migrate_v7(conn)
+    if current < 8:
+        _migrate_v8(conn)
+    if current < 9:
+        _migrate_v9(conn)
+    seed_initial_mandate(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _migrate_v7(conn: sqlite3.Connection) -> None:
+    """Add analytics columns to pre-v7 databases without rebuilding tables."""
+    flex_columns = _column_names(conn, "flex_pulls")
+    if "nav_change_count" not in flex_columns:
+        conn.execute(
+            "ALTER TABLE flex_pulls ADD COLUMN nav_change_count INTEGER NOT NULL DEFAULT 0"
+        )
+
+    equity_columns = _column_names(conn, "broker_equity_summary")
+    for name in ("bonds", "options", "other"):
+        if name not in equity_columns:
+            conn.execute(
+                f"ALTER TABLE broker_equity_summary ADD COLUMN {name} REAL NOT NULL DEFAULT 0"
+            )
+
+
+def _migrate_v8(conn: sqlite3.Connection) -> None:
+    """Install deterministic portfolio market-data mappings and snapshots."""
+    # The CREATE TABLE statements are part of _SCHEMA_SQL. This explicit
+    # migration hook documents the version boundary and leaves room for future
+    # v8 backfills without coupling them to normal connection startup.
+
+
+def _migrate_v9(conn: sqlite3.Connection) -> None:
+    """Separate the seed Satellites colour from Gold without clobbering overrides."""
+    conn.execute(
+        """
+        UPDATE portfolio_subcategory
+        SET color_hex = ?
+        WHERE id = 4
+          AND label = 'Satellites'
+          AND is_seed = 1
+          AND color_hex = ?
+        """,
+        (_SATELLITES_COLOR, _LEGACY_SATELLITES_COLOR),
+    )
+
+
+_INITIAL_MANDATE = {
+    "mandate_id": "mandate-2026-08-29-v1",
+    "version_label": "M-2026-08-29-v1",
+    "effective_from": "2026-08-29",
+    "objective": "Long-term real capital growth using a EUR-based core-satellite portfolio.",
+    "base_currency": "EUR",
+    "benchmark": "Custom policy benchmark; configure constituent weights before relative-performance use.",
+    "time_horizon": "Multi-year",
+    "liquidity_needs": "No current distributions; retain the policy cash floor and adequate execution liquidity.",
+    "drawdown_tolerance": "Drawdowns are tolerated within approved concentration and sleeve limits; review material breaches.",
+    "exclusions": [
+        "Structural leverage",
+        "Short selling",
+        "Trade execution without explicit approval",
+    ],
+    "notes": "Mandate begins 2026-08-29 and is not applied retroactively.",
+}
+
+_INITIAL_MANDATE_RULES = [
+    ("cash", "Cash / liquidity", "allocation", 10.0, 11.0, 12.0, None, None, [9], "", 10),
+    ("fixed-income", "Fixed income", "allocation", 10.0, 12.0, 15.0, None, None, [7], "", 20),
+    ("equity-core", "Equity core", "allocation", 25.0, None, 40.0, None, None, [1, 2, 3], "", 30),
+    ("sector-theme", "Sector / theme", "allocation", 5.0, None, 9.0, None, None, [4], "", 40),
+    ("real-diversifiers", "Real diversifiers", "allocation", 6.0, None, 10.0, None, None, [5, 6], "", 50),
+    ("crypto", "Crypto", "allocation", 2.0, None, 5.0, None, 5.0, [8], "Approval required above 5%.", 60),
+    ("single-position", "Individual position", "position", 1.0, 1.25, 2.5, 1.5, 2.5, [], "Entry range 1-1.5%; review above 1.5%; approval above 2.5%.", 70),
+    ("speculative", "Speculative position", "position", None, None, 1.0, None, 1.0, [], "Maximum 1% per speculative position.", 80),
+]
+
+
+def seed_initial_mandate(conn: sqlite3.Connection) -> None:
+    """Install the first approved mandate once, without overwriting edits."""
+    existing = conn.execute("SELECT 1 FROM portfolio_mandate LIMIT 1").fetchone()
+    if existing is not None:
+        return
+    now = time.time()
+    mandate = _INITIAL_MANDATE
+    conn.execute(
+        """
+        INSERT INTO portfolio_mandate (
+            mandate_id, version_label, status, effective_from, objective,
+            base_currency, benchmark, time_horizon, liquidity_needs,
+            drawdown_tolerance, exclusions_json, notes,
+            created_at, updated_at, activated_at
+        ) VALUES (?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            mandate["mandate_id"],
+            mandate["version_label"],
+            mandate["effective_from"],
+            mandate["objective"],
+            mandate["base_currency"],
+            mandate["benchmark"],
+            mandate["time_horizon"],
+            mandate["liquidity_needs"],
+            mandate["drawdown_tolerance"],
+            json.dumps(mandate["exclusions"]),
+            mandate["notes"],
+            now,
+            now,
+            now,
+        ),
+    )
+    conn.executemany(
+        """
+        INSERT INTO portfolio_mandate_rule (
+            rule_id, mandate_id, rule_key, label, rule_type,
+            minimum_percent, target_percent, maximum_percent,
+            review_above_percent, approval_above_percent,
+            mapped_subcategory_ids_json, notes, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                f"{mandate['mandate_id']}:{rule_key}",
+                mandate["mandate_id"],
+                rule_key,
+                label,
+                rule_type,
+                minimum,
+                target,
+                maximum,
+                review,
+                approval,
+                json.dumps(mapped_ids),
+                notes,
+                sort_order,
+            )
+            for (
+                rule_key,
+                label,
+                rule_type,
+                minimum,
+                target,
+                maximum,
+                review,
+                approval,
+                mapped_ids,
+                notes,
+                sort_order,
+            ) in _INITIAL_MANDATE_RULES
+        ],
+    )
 
 
 # ---------- writers ----------
@@ -658,6 +955,9 @@ def upsert_broker_equity_summaries(
             summary.total,
             summary.source_run_id,
             summary.ingested_at,
+            summary.bonds,
+            summary.options,
+            summary.other,
         )
         for summary in summaries
         if summary.report_date and summary.account_id and summary.currency
@@ -669,8 +969,8 @@ def upsert_broker_equity_summaries(
         INSERT INTO broker_equity_summary (
             report_date, account_id, currency, cash, stock, funds,
             dividend_accruals, interest_accruals, total,
-            source_run_id, ingested_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source_run_id, ingested_at, bonds, options, other
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(report_date, account_id) DO UPDATE SET
             currency = excluded.currency,
             cash = excluded.cash,
@@ -679,6 +979,85 @@ def upsert_broker_equity_summaries(
             dividend_accruals = excluded.dividend_accruals,
             interest_accruals = excluded.interest_accruals,
             total = excluded.total,
+            source_run_id = excluded.source_run_id,
+            ingested_at = excluded.ingested_at,
+            bonds = excluded.bonds,
+            options = excluded.options,
+            other = excluded.other
+        """,
+        rows,
+    )
+    return cur.rowcount
+
+
+def upsert_broker_nav_changes(
+    conn: sqlite3.Connection,
+    changes: Iterable[NavChange],
+) -> int:
+    """Persist official ChangeInNAV rows keyed by account and exact period."""
+    rows = [
+        (
+            change.account_id,
+            change.currency,
+            change.period_from,
+            change.period_to,
+            change.starting_value,
+            change.ending_value,
+            change.twr,
+            change.deposits_withdrawals,
+            change.mtm,
+            change.realized,
+            change.change_in_unrealized,
+            change.dividends,
+            change.interest,
+            change.withholding_tax,
+            change.commissions,
+            change.transaction_tax,
+            change.other_fees,
+            change.fx_translation,
+            change.change_in_dividend_accruals,
+            change.change_in_interest_accruals,
+            change.other,
+            json.dumps(change.raw_fields, sort_keys=True),
+            change.source_run_id,
+            change.ingested_at,
+        )
+        for change in changes
+        if change.account_id and change.period_from and change.period_to
+    ]
+    if not rows:
+        return 0
+    cur = conn.executemany(
+        """
+        INSERT INTO broker_nav_change (
+            account_id, currency, period_from, period_to,
+            starting_value, ending_value, twr_percent, deposits_withdrawals,
+            mtm, realized, change_in_unrealized, dividends, interest,
+            withholding_tax, commissions, transaction_tax, other_fees,
+            fx_translation, change_in_dividend_accruals,
+            change_in_interest_accruals, other, raw_fields_json,
+            source_run_id, ingested_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(account_id, period_from, period_to) DO UPDATE SET
+            currency = excluded.currency,
+            starting_value = excluded.starting_value,
+            ending_value = excluded.ending_value,
+            twr_percent = excluded.twr_percent,
+            deposits_withdrawals = excluded.deposits_withdrawals,
+            mtm = excluded.mtm,
+            realized = excluded.realized,
+            change_in_unrealized = excluded.change_in_unrealized,
+            dividends = excluded.dividends,
+            interest = excluded.interest,
+            withholding_tax = excluded.withholding_tax,
+            commissions = excluded.commissions,
+            transaction_tax = excluded.transaction_tax,
+            other_fees = excluded.other_fees,
+            fx_translation = excluded.fx_translation,
+            change_in_dividend_accruals = excluded.change_in_dividend_accruals,
+            change_in_interest_accruals = excluded.change_in_interest_accruals,
+            other = excluded.other,
+            raw_fields_json = excluded.raw_fields_json,
             source_run_id = excluded.source_run_id,
             ingested_at = excluded.ingested_at
         """,
@@ -789,9 +1168,10 @@ def record_flex_pull(conn: sqlite3.Connection, result: FlexPullResult) -> None:
         INSERT OR REPLACE INTO flex_pulls (
             run_id, query_id, pulled_at, period_from, period_to,
             xml_path, xml_sha256,
-            trade_count, ca_count, flow_count, position_count, fx_rate_count, instrument_count,
+            trade_count, ca_count, flow_count, position_count, fx_rate_count,
+            instrument_count, nav_change_count,
             status, error_message
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             result.run_id, result.query_id, result.pulled_at,
@@ -799,6 +1179,7 @@ def record_flex_pull(conn: sqlite3.Connection, result: FlexPullResult) -> None:
             result.xml_path, result.xml_sha256,
             len(result.trades), len(result.corporate_actions), len(result.cash_flows),
             len(result.positions), len(result.fx_rates), len(result.instruments),
+            len(result.nav_changes),
             result.status, result.error_message,
         ),
     )
@@ -819,6 +1200,7 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
             conn,
             result.equity_summaries,
         )
+        nav_changes = upsert_broker_nav_changes(conn, result.nav_changes)
         broker_positions = upsert_broker_position_snapshots(
             conn,
             result.positions,
@@ -836,6 +1218,7 @@ def write_pull_result(conn: sqlite3.Connection, result: FlexPullResult) -> dict:
         "fx_rates_upserted": new_fx,
         "cash_reports_upserted": new_cash_reports,
         "equity_summaries_upserted": equity_summaries,
+        "nav_changes_upserted": nav_changes,
         "broker_positions_upserted": broker_positions,
         "instruments_upserted": len(result.instruments),
         "positions_seen": len(result.positions),
@@ -1028,6 +1411,248 @@ def get_broker_equity_summary(
     return dict(row) if row else None
 
 
+def list_broker_equity_summaries(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    from_date: str | None = None,
+    to_date: str | None = None,
+) -> list[dict]:
+    """Return the canonical daily broker NAV series in ascending date order."""
+    where = ["account_id = ?"]
+    params: list[object] = [account_id]
+    if from_date:
+        where.append("report_date >= ?")
+        params.append(from_date)
+    if to_date:
+        where.append("report_date <= ?")
+        params.append(to_date)
+    rows = conn.execute(
+        f"""
+        SELECT *
+        FROM broker_equity_summary
+        WHERE {' AND '.join(where)}
+        ORDER BY report_date ASC
+        """,
+        params,
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def list_broker_nav_changes(
+    conn: sqlite3.Connection,
+    *,
+    account_id: str,
+    from_date: str | None = None,
+    to_date: str | None = None,
+) -> list[dict]:
+    """Return official period decomposition rows ordered by period start."""
+    where = ["account_id = ?"]
+    params: list[object] = [account_id]
+    if from_date:
+        where.append("period_to >= ?")
+        params.append(from_date)
+    if to_date:
+        where.append("period_from <= ?")
+        params.append(to_date)
+    rows = conn.execute(
+        f"""
+        SELECT *
+        FROM broker_nav_change
+        WHERE {' AND '.join(where)}
+        ORDER BY period_from ASC, period_to ASC
+        """,
+        params,
+    ).fetchall()
+    result: list[dict] = []
+    for row in rows:
+        item = dict(row)
+        item["raw_fields"] = json.loads(item.pop("raw_fields_json") or "{}")
+        result.append(item)
+    return result
+
+
+def _hydrate_mandate(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    mandate = dict(row)
+    mandate["exclusions"] = json.loads(mandate.pop("exclusions_json") or "[]")
+    rules = conn.execute(
+        """
+        SELECT *
+        FROM portfolio_mandate_rule
+        WHERE mandate_id = ?
+        ORDER BY sort_order ASC, label ASC
+        """,
+        (mandate["mandate_id"],),
+    ).fetchall()
+    mandate["rules"] = []
+    for rule_row in rules:
+        rule = dict(rule_row)
+        rule["mapped_subcategory_ids"] = json.loads(
+            rule.pop("mapped_subcategory_ids_json") or "[]"
+        )
+        mandate["rules"].append(rule)
+    mandate["exceptions"] = [
+        dict(exception)
+        for exception in conn.execute(
+            """
+            SELECT *
+            FROM portfolio_mandate_exception
+            WHERE mandate_id = ?
+            ORDER BY approved_at DESC
+            """,
+            (mandate["mandate_id"],),
+        ).fetchall()
+    ]
+    return mandate
+
+
+def list_mandates(conn: sqlite3.Connection) -> list[dict]:
+    """Return every mandate version, newest effective date first."""
+    rows = conn.execute(
+        """
+        SELECT *
+        FROM portfolio_mandate
+        ORDER BY effective_from DESC, created_at DESC
+        """
+    ).fetchall()
+    return [_hydrate_mandate(conn, row) for row in rows]
+
+
+def get_mandate(
+    conn: sqlite3.Connection,
+    *,
+    mandate_id: str | None = None,
+    active_on: str | None = None,
+) -> dict | None:
+    """Read an exact mandate or the active version applicable on a date."""
+    if mandate_id:
+        row = conn.execute(
+            "SELECT * FROM portfolio_mandate WHERE mandate_id = ?",
+            (mandate_id,),
+        ).fetchone()
+    elif active_on:
+        row = conn.execute(
+            """
+            SELECT *
+            FROM portfolio_mandate
+            WHERE status IN ('active','superseded') AND effective_from <= ?
+            ORDER BY effective_from DESC, created_at DESC
+            LIMIT 1
+            """,
+            (active_on,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            """
+            SELECT *
+            FROM portfolio_mandate
+            WHERE status = 'active'
+            ORDER BY effective_from DESC, created_at DESC
+            LIMIT 1
+            """
+        ).fetchone()
+    return _hydrate_mandate(conn, row) if row else None
+
+
+def create_mandate_draft(
+    conn: sqlite3.Connection,
+    *,
+    mandate: dict,
+    rules: list[dict],
+) -> dict:
+    """Create an immutable new draft version and its complete rule set."""
+    now = time.time()
+    mandate_id = str(mandate.get("mandate_id") or f"mandate-{uuid.uuid4()}")
+    conn.execute(
+        """
+        INSERT INTO portfolio_mandate (
+            mandate_id, version_label, status, effective_from, objective,
+            base_currency, benchmark, time_horizon, liquidity_needs,
+            drawdown_tolerance, exclusions_json, notes,
+            created_at, updated_at, activated_at
+        ) VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+        """,
+        (
+            mandate_id,
+            mandate["version_label"],
+            mandate["effective_from"],
+            mandate["objective"],
+            mandate["base_currency"],
+            mandate["benchmark"],
+            mandate["time_horizon"],
+            mandate["liquidity_needs"],
+            mandate["drawdown_tolerance"],
+            json.dumps(mandate.get("exclusions", [])),
+            mandate.get("notes", ""),
+            now,
+            now,
+        ),
+    )
+    conn.executemany(
+        """
+        INSERT INTO portfolio_mandate_rule (
+            rule_id, mandate_id, rule_key, label, rule_type,
+            minimum_percent, target_percent, maximum_percent,
+            review_above_percent, approval_above_percent,
+            mapped_subcategory_ids_json, notes, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                f"{mandate_id}:{rule['rule_key']}",
+                mandate_id,
+                rule["rule_key"],
+                rule["label"],
+                rule["rule_type"],
+                rule.get("minimum_percent"),
+                rule.get("target_percent"),
+                rule.get("maximum_percent"),
+                rule.get("review_above_percent"),
+                rule.get("approval_above_percent"),
+                json.dumps(rule.get("mapped_subcategory_ids", [])),
+                rule.get("notes", ""),
+                int(rule.get("sort_order", index * 10)),
+            )
+            for index, rule in enumerate(rules, start=1)
+        ],
+    )
+    created = get_mandate(conn, mandate_id=mandate_id)
+    assert created is not None
+    return created
+
+
+def activate_mandate(conn: sqlite3.Connection, *, mandate_id: str) -> dict:
+    """Activate one draft and supersede the prior active version atomically."""
+    row = conn.execute(
+        "SELECT status FROM portfolio_mandate WHERE mandate_id = ?",
+        (mandate_id,),
+    ).fetchone()
+    if row is None:
+        raise KeyError(mandate_id)
+    if row["status"] != "draft":
+        raise ValueError("Only draft mandates can be activated")
+    now = time.time()
+    conn.execute(
+        """
+        UPDATE portfolio_mandate
+        SET status = 'superseded', updated_at = ?
+        WHERE status = 'active'
+        """,
+        (now,),
+    )
+    conn.execute(
+        """
+        UPDATE portfolio_mandate
+        SET status = 'active', activated_at = ?, updated_at = ?
+        WHERE mandate_id = ?
+        """,
+        (now, now, mandate_id),
+    )
+    activated = get_mandate(conn, mandate_id=mandate_id)
+    assert activated is not None
+    return activated
+
+
 def get_latest_reconciliation(
     conn: sqlite3.Connection,
     *,
@@ -1097,7 +1722,7 @@ def get_cash_flows(
     """
     sql = (
         "SELECT flow_id, account_id, currency, amount, flow_type, flow_dt, "
-        "description, fx_rate_to_base "
+        "description, fx_rate_to_base, source, source_run_id "
         "FROM ledger_cash_flows WHERE account_id = ?"
     )
     params: list = [account_id]
@@ -1172,6 +1797,209 @@ def get_base_currency(conn: sqlite3.Connection, *, account_id: str) -> str | Non
     if row and row["base_currency"]:
         return row["base_currency"]
     return None
+
+
+# ---------- deterministic market-data identifiers and versioned snapshots ----------
+
+
+def upsert_market_data_mappings(
+    conn: sqlite3.Connection,
+    mappings: Iterable[dict],
+) -> int:
+    """Persist reviewed ticker/share-class mappings used by portfolio analytics."""
+    rows = [
+        (
+            row["mapping_key"],
+            row["mapping_type"],
+            row["display_name"],
+            row.get("symbol"),
+            row.get("isin"),
+            row.get("listing_exchange"),
+            row["price_currency"],
+            row["ticker"],
+            row["source"],
+            row.get("source_url"),
+            int(bool(row.get("is_currency_hedged"))),
+            row.get("hedged_currency"),
+            int(row.get("mapping_version", 1)),
+            row["effective_from"],
+            float(row["verified_at"]),
+            row.get("notes", ""),
+        )
+        for row in mappings
+    ]
+    cur = conn.executemany(
+        """
+        INSERT INTO market_data_mapping (
+            mapping_key, mapping_type, display_name, symbol, isin,
+            listing_exchange, price_currency, ticker, source, source_url,
+            is_currency_hedged, hedged_currency, mapping_version,
+            effective_from, verified_at, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(mapping_key) DO UPDATE SET
+            mapping_type = excluded.mapping_type,
+            display_name = excluded.display_name,
+            symbol = excluded.symbol,
+            isin = excluded.isin,
+            listing_exchange = excluded.listing_exchange,
+            price_currency = excluded.price_currency,
+            ticker = excluded.ticker,
+            source = excluded.source,
+            source_url = excluded.source_url,
+            is_currency_hedged = excluded.is_currency_hedged,
+            hedged_currency = excluded.hedged_currency,
+            mapping_version = excluded.mapping_version,
+            effective_from = excluded.effective_from,
+            verified_at = excluded.verified_at,
+            notes = excluded.notes
+        """,
+        rows,
+    )
+    return cur.rowcount
+
+
+def get_market_data_mapping(
+    conn: sqlite3.Connection,
+    *,
+    mapping_key: str,
+) -> dict | None:
+    row = conn.execute(
+        "SELECT * FROM market_data_mapping WHERE mapping_key = ?",
+        (mapping_key,),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def list_market_data_mappings(
+    conn: sqlite3.Connection,
+    *,
+    mapping_type: str | None = None,
+) -> list[dict]:
+    if mapping_type is None:
+        rows = conn.execute(
+            "SELECT * FROM market_data_mapping ORDER BY mapping_type, mapping_key"
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM market_data_mapping WHERE mapping_type = ? "
+            "ORDER BY mapping_key",
+            (mapping_type,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def write_market_data_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    mapping_key: str,
+    snapshot_version: str,
+    ticker: str,
+    source: str,
+    price_currency: str,
+    adjusted: bool,
+    fetched_at: float,
+    observations: Iterable[dict],
+    content_sha256: str,
+    status: str = "ok",
+    error_message: str | None = None,
+) -> int:
+    """Store one immutable, content-addressed adjusted-price snapshot."""
+    rows = sorted(
+        (
+            str(row["date"]),
+            float(row["adjusted_close"]),
+        )
+        for row in observations
+    )
+    from_date = rows[0][0] if rows else None
+    to_date = rows[-1][0] if rows else None
+    conn.execute(
+        """
+        INSERT OR REPLACE INTO market_data_snapshot (
+            mapping_key, snapshot_version, ticker, source, price_currency,
+            adjusted, fetched_at, from_date, to_date, row_count,
+            content_sha256, status, error_message
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            mapping_key,
+            snapshot_version,
+            ticker,
+            source,
+            price_currency,
+            int(adjusted),
+            fetched_at,
+            from_date,
+            to_date,
+            len(rows),
+            content_sha256,
+            status,
+            error_message,
+        ),
+    )
+    conn.execute(
+        "DELETE FROM market_data_observation "
+        "WHERE mapping_key = ? AND snapshot_version = ?",
+        (mapping_key, snapshot_version),
+    )
+    conn.executemany(
+        """
+        INSERT INTO market_data_observation (
+            mapping_key, snapshot_version, observation_date, adjusted_close
+        ) VALUES (?, ?, ?, ?)
+        """,
+        (
+            (mapping_key, snapshot_version, observation_date, adjusted_close)
+            for observation_date, adjusted_close in rows
+        ),
+    )
+    return len(rows)
+
+
+def get_latest_market_data_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    mapping_key: str,
+    status: str | None = None,
+) -> dict | None:
+    where = "mapping_key = ?"
+    parameters: list[object] = [mapping_key]
+    if status is not None:
+        where += " AND status = ?"
+        parameters.append(status)
+    row = conn.execute(
+        f"""
+        SELECT * FROM market_data_snapshot
+        WHERE {where}
+        ORDER BY fetched_at DESC, snapshot_version DESC
+        LIMIT 1
+        """,
+        parameters,
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_market_data_observations(
+    conn: sqlite3.Connection,
+    *,
+    mapping_key: str,
+    snapshot_version: str | None = None,
+) -> list[dict]:
+    if snapshot_version is None:
+        snapshot = get_latest_market_data_snapshot(conn, mapping_key=mapping_key)
+        if snapshot is None or snapshot["status"] != "ok":
+            return []
+        snapshot_version = str(snapshot["snapshot_version"])
+    rows = conn.execute(
+        """
+        SELECT observation_date AS date, adjusted_close
+        FROM market_data_observation
+        WHERE mapping_key = ? AND snapshot_version = ?
+        ORDER BY observation_date
+        """,
+        (mapping_key, snapshot_version),
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 # ---------- subcategory taxonomy ----------

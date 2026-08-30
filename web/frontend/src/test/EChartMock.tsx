@@ -3,8 +3,10 @@ import type { EChartsCoreOption } from 'echarts/core'
 interface MockChartProps {
   option: EChartsCoreOption
   ariaLabel: string
+  ariaDescribedBy?: string
   testId: string
   className?: string
+  onChartClick?: (event: { data: unknown }) => void
 }
 
 interface MarkLineDatum {
@@ -16,7 +18,13 @@ interface MarkLineDatum {
 interface SeriesWithMarkLine {
   id?: string
   name?: string
-  data?: unknown[]
+  data?: Array<{
+    name?: string
+    symbol?: string
+    currency?: string
+    instrumentKey?: string
+    value?: unknown
+  }>
   markLine?: {
     data?: MarkLineDatum[]
   }
@@ -25,8 +33,10 @@ interface SeriesWithMarkLine {
 export function EChart({
   option,
   ariaLabel,
+  ariaDescribedBy,
   testId,
   className,
+  onChartClick,
 }: MockChartProps) {
   const rawSeries = (option as { series?: SeriesWithMarkLine | SeriesWithMarkLine[] }).series
   const series = Array.isArray(rawSeries) ? rawSeries : rawSeries ? [rawSeries] : []
@@ -36,6 +46,7 @@ export function EChart({
     <div
       role="img"
       aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
       data-testid={testId}
       data-chart-engine="echarts"
       data-series-count={series.length}
@@ -56,6 +67,16 @@ export function EChart({
           data-label={line.name ?? ''}
           data-value={line.yAxis ?? line.xAxis ?? ''}
         />
+      ))}
+      {onChartClick && series.flatMap((item) => item.data ?? []).map((datum, index) => (
+        <button
+          key={datum.instrumentKey ?? datum.symbol ?? datum.name ?? index}
+          type="button"
+          aria-label={`Open chart item ${datum.symbol ?? datum.name ?? index + 1}`}
+          onClick={() => onChartClick({ data: datum })}
+        >
+          {datum.symbol ?? datum.name ?? datum.currency ?? String(datum.value ?? '')}
+        </button>
       ))}
     </div>
   )

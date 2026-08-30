@@ -11,6 +11,7 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import AppShellLayout from './components/layout/AppShellLayout'
 
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'))
+const PortfolioAnalyticsPage = lazy(() => import('./pages/PortfolioAnalyticsPage'))
 const InstrumentPage = lazy(() => import('./pages/InstrumentPage'))
 const DigestPage = lazy(() => import('./pages/DigestPage'))
 const SvenCarlinPage = lazy(() => import('./pages/SvenCarlinPage'))
@@ -70,6 +71,7 @@ export default function App() {
           {/* Portfolio — default landing + instrument detail */}
           <Route path="/" element={lazyRoute(<PortfolioPage />)} />
           <Route path="/portfolio/instrument/:key" element={lazyRoute(<InstrumentPage />)} />
+          <Route path="/portfolio/analytics/*" element={lazyRoute(<PortfolioAnalyticsPage />)} />
 
           {/* Analyst app — nested under /tradingagents */}
           <Route path="/tradingagents" element={lazyRoute(<SetupPage />)} />

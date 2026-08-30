@@ -38,6 +38,11 @@ def test_schema_creates_tables_and_seeds_fresh_db(tmp_path):
         assert "portfolio_subcategory" in tables
         assert "instrument_subcategory" in tables
         assert conn.execute("SELECT COUNT(*) FROM portfolio_subcategory").fetchone()[0] == 10
+        satellites = get_subcategory_by_label(conn, "Satellites")
+        gold = get_subcategory_by_label(conn, "Gold")
+        assert satellites["color_hex"] == "#0891b2"
+        assert gold["color_hex"] == "#ca8a04"
+        assert satellites["color_hex"] != gold["color_hex"]
 
 
 def test_schema_upgrade_existing_v1_db(tmp_path):
@@ -75,6 +80,28 @@ def test_schema_is_idempotent(tmp_path):
         assert conn.execute("SELECT COUNT(*) FROM portfolio_subcategory").fetchone()[0] == 10
     with open_db(db) as conn:
         assert conn.execute("SELECT COUNT(*) FROM portfolio_subcategory").fetchone()[0] == 10
+
+
+def test_v9_migration_updates_only_legacy_satellites_color(tmp_path):
+    legacy_db = tmp_path / "legacy.db"
+    with open_db(legacy_db) as conn:
+        conn.execute(
+            "UPDATE portfolio_subcategory SET color_hex = '#f59e0b' WHERE label = 'Satellites'"
+        )
+        conn.execute("PRAGMA user_version = 8")
+
+    with open_db(legacy_db) as conn:
+        assert get_subcategory_by_label(conn, "Satellites")["color_hex"] == "#0891b2"
+
+    customized_db = tmp_path / "customized.db"
+    with open_db(customized_db) as conn:
+        conn.execute(
+            "UPDATE portfolio_subcategory SET color_hex = '#123456' WHERE label = 'Satellites'"
+        )
+        conn.execute("PRAGMA user_version = 8")
+
+    with open_db(customized_db) as conn:
+        assert get_subcategory_by_label(conn, "Satellites")["color_hex"] == "#123456"
 
 
 def test_make_instrument_key_with_isin():

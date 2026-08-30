@@ -10,6 +10,7 @@ Usage::
     python -m tradingagents.storage.ledger_pull --kind tcf
     python -m tradingagents.storage.ledger_pull --kind activity-daily
     python -m tradingagents.storage.ledger_pull --kind activity-ytd
+    python -m tradingagents.storage.ledger_pull --kind performance-history
 
 The pull is idempotent: re-running over the same period inserts zero new
 rows because all natural keys (``ib_exec_id``, corp action key, cash flow
@@ -41,6 +42,10 @@ _KIND_TO_CONFIG_KEY = {
     "tcf": ("ibkr_flex_query_id_tcf", "tcf"),
     "activity-daily": ("ibkr_flex_query_id_activity_daily", "activity"),
     "activity-ytd": ("ibkr_flex_query_id_activity_ytd", "activity"),
+    "performance-history": (
+        "ibkr_flex_query_id_performance_history",
+        "activity",
+    ),
 }
 
 
@@ -116,7 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"parsed: trades={len(result.trades)} corp_actions={len(result.corporate_actions)} "
         f"cash_flows={len(result.cash_flows)} positions={len(result.positions)} "
-        f"fx_rates={len(result.fx_rates)} instruments={len(result.instruments)}"
+        f"fx_rates={len(result.fx_rates)} instruments={len(result.instruments)} "
+        f"nav_changes={len(result.nav_changes)}"
     )
 
     if args.dry_run:
