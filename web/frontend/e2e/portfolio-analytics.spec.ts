@@ -429,7 +429,14 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(treemap).toHaveAttribute('data-chart-engine', 'echarts')
     await expect(allocation).toHaveAttribute('data-chart-engine', 'echarts')
     await expect(currency).toHaveAttribute('data-chart-engine', 'echarts')
-    await expect(page.getByText('Listing currency is not economic exposure')).toBeVisible()
+    const currencyMethodology = page.getByRole('button', {
+      name: 'About trading-currency exposure',
+    })
+    await expect(currencyMethodology).toBeVisible()
+    await currencyMethodology.hover()
+    await expect(page.getByRole('tooltip')).toContainText(
+      'Listing currency is only a proxy',
+    )
     await expect(page.getByRole('button', { name: /Exact position table/ }))
       .toHaveAttribute('aria-expanded', 'false')
     await expect(treemap).toHaveAttribute(

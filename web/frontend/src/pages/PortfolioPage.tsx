@@ -91,8 +91,20 @@ export default function PortfolioPage() {
     return [...map.values()].sort((a, b) => (subcatOrder.get(a.subcat.id) ?? 999) - (subcatOrder.get(b.subcat.id) ?? 999))
   }, [sortedPositions, subcatOrder])
 
-  const subcatPieData: PieSlice[] | null = (portfolio?.allocation_by_subcategory?.length ?? 0) > 0
-    ? portfolio!.allocation_by_subcategory!.map((s) => ({ name: s.label, value: s.value, color_hex: s.color_hex })) : null
+  const subcatPieData = useMemo<PieSlice[] | null>(() => {
+    if ((portfolio?.allocation_by_subcategory?.length ?? 0) === 0) return null
+    return portfolio!.allocation_by_subcategory!.map((slice) => ({
+      name: slice.label,
+      value: slice.value,
+      color_hex: slice.color_hex,
+      children: positions
+        .filter((position) => position.subcategory?.label === slice.label)
+        .map((position) => ({
+          name: position.analyst_ticker || position.symbol || position.name,
+          value: position.value,
+        })),
+    }))
+  }, [portfolio?.allocation_by_subcategory, positions])
   const sectorFallback: PieSlice[] = (portfolio?.allocation_by_sector?.length ?? 0) > 0
     ? (portfolio?.allocation_by_sector ?? []).map((s) => ({ name: s.sector, value: s.value }))
     : (portfolio?.allocation_by_asset_class ?? []).map((s) => ({ name: s.asset_class, value: s.value }))

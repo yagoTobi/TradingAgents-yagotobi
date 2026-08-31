@@ -143,21 +143,29 @@ describe('DigestPage', () => {
       expect(screen.getByText('AI tailwinds strong')).toBeInTheDocument()
     })
 
-    it('renders analyst rolling view card', async () => {
+    it('renders a structured creator research report instead of the raw rolling Markdown', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
+      await screen.findByTestId('digest-tab-creators')
+      fireEvent.click(screen.getByTestId('digest-tab-creators'))
       await waitFor(() => expect(screen.getByTestId('analyst-card')).toBeInTheDocument())
-      expect(
-        screen.getByText('Consistently bullish on AI semiconductor names.'),
-      ).toBeInTheDocument()
+      expect(screen.getByTestId('creator-report-hero')).toBeInTheDocument()
+      expect(screen.getByText('Creator research')).toBeInTheDocument()
+      expect(screen.getByText('Latest video reports')).toBeInTheDocument()
+      expect(screen.getByTestId('creator-stance-summary')).toHaveTextContent('1 bullish')
+      expect(screen.getByTestId('creator-ticker-coverage')).toHaveTextContent('NVDA · 1')
+      expect(screen.getByTestId('creator-video-report-vid1')).toBeInTheDocument()
+      expect(screen.queryByText('Consistently bullish on AI semiconductor names.')).not.toBeInTheDocument()
     })
 
     it('shows the resolved channel_name (with channel_id as a secondary label) when present', async () => {
       vi.stubGlobal('fetch', makeDefaultFetch())
       render(<DigestPage />, { wrapper: Wrapper })
+      await screen.findByTestId('digest-tab-creators')
+      fireEvent.click(screen.getByTestId('digest-tab-creators'))
       const name = await screen.findByTestId('analyst-name')
       expect(name).toHaveTextContent('Tech Channel Research')
-      expect(name).toHaveTextContent('TechChannel')
+      expect(screen.getByText('TechChannel')).toBeInTheDocument()
     })
 
     it('falls back to the raw channel_id when channel_name is null', async () => {
@@ -179,8 +187,54 @@ describe('DigestPage', () => {
         }),
       )
       render(<DigestPage />, { wrapper: Wrapper })
+      await screen.findByTestId('digest-tab-creators')
+      fireEvent.click(screen.getByTestId('digest-tab-creators'))
       const name = await screen.findByTestId('analyst-name')
       expect(name).toHaveTextContent('TechChannel')
+    })
+
+    it('separates creator reports from per-video summaries and shows one creator at a time', async () => {
+      const analystsWithTwoCreators = {
+        ...ANALYSTS_RESPONSE,
+        items: [
+          ANALYSTS_RESPONSE.items[0],
+          {
+            channel_id: 'ValueChannel',
+            channel_name: 'Value Channel Research',
+            rolling_summary: 'Patiently focused on cash-generative businesses.',
+            window_n: 10,
+            updated_at: '2026-07-16T09:00:00Z',
+          },
+        ],
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          const u = String(url)
+          if (u.includes('/api/digest/videos')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => VIDEOS_RESPONSE })
+          }
+          if (u.includes('/api/digest/analysts')) {
+            return Promise.resolve({ ok: true, status: 200, json: async () => analystsWithTwoCreators })
+          }
+          return Promise.reject(new Error(`Unhandled fetch: ${url}`))
+        }),
+      )
+      render(<DigestPage />, { wrapper: Wrapper })
+
+      await screen.findByText('NVDA AI Bull Case')
+      expect(screen.queryByTestId('analyst-card')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByTestId('digest-tab-creators'))
+      expect(await screen.findByTestId('analyst-card')).toBeInTheDocument()
+      expect(screen.getByTestId('creator-tab-ValueChannel')).toBeInTheDocument()
+      expect(screen.getByText('NVDA AI Bull Case')).toBeInTheDocument()
+      expect(screen.queryByText('Patiently focused on cash-generative businesses.')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByTestId('creator-tab-ValueChannel'))
+      expect(await screen.findByText('Patiently focused on cash-generative businesses.')).toBeInTheDocument()
+      expect(screen.getByTestId('creator-report-fallback')).toBeInTheDocument()
+      expect(screen.queryByText('NVDA AI Bull Case')).not.toBeInTheDocument()
     })
 
     it('does not request or render Dataroma on the YouTube digest page', async () => {
@@ -399,7 +453,7 @@ describe('DigestPage', () => {
 
   // ── (e) Empty state ───────────────────────────────────────────────────────
   describe('empty state', () => {
-    it('renders EmptyState for each section when all digest data is empty', async () => {
+    it('renders the empty state for the active digest view', async () => {
       vi.stubGlobal(
         'fetch',
         vi.fn().mockImplementation((url: string) => {
@@ -413,7 +467,10 @@ describe('DigestPage', () => {
       await waitFor(() =>
         expect(screen.getByText('No video reports yet.')).toBeInTheDocument(),
       )
-      expect(screen.getByText('No analyst summaries yet.')).toBeInTheDocument()
+      expect(screen.queryByText('No creator reports yet.')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByTestId('digest-tab-creators'))
+      expect(await screen.findByText('No creator reports yet.')).toBeInTheDocument()
     })
 
     it('shows a load error instead of treating a failed request as empty data', async () => {

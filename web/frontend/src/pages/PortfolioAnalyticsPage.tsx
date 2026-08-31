@@ -7,10 +7,13 @@ import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Heading } from '@astryxdesign/core/Heading'
+import { IconButton } from '@astryxdesign/core/IconButton'
 import { Section } from '@astryxdesign/core/Section'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
+import { Tooltip } from '@astryxdesign/core/Tooltip'
+import { Info } from 'lucide-react'
 import { EChart } from '../components/common/EChart'
 import { buildTimeSeriesLineOption } from '../components/common/echartOptions'
 import { PortfolioRiskPositionTable } from '../components/portfolio-analytics/PortfolioRiskPositionTable'
@@ -433,13 +436,26 @@ function RiskView({ data }: { data: PortfolioAnalytics }) {
           </>
         )}
       </Card>
-      <Card padding={4} data-testid="trading-currency-card">
+      <Card
+        padding={4}
+        className="relative pb-12"
+        data-testid="trading-currency-card"
+      >
         <Heading level={4}>Trading-currency proxy</Heading>
-        <Banner title="Listing currency is not economic exposure" status="warning">
-          Trading currency does not reveal the currencies of underlying revenues,
-          costs, assets or liabilities. {data.risk.currency_methodology}
-        </Banner>
         <TradingCurrencyProxyChart rows={tradingCurrencyRows} />
+        <Tooltip
+          content="Listing currency is only a proxy; IBKR Flex cannot show underlying revenue, cost, asset or liability currency exposure."
+          placement="above"
+          alignment="end"
+        >
+          <IconButton
+            label="About trading-currency exposure"
+            icon={<Info size={15} />}
+            variant="ghost"
+            size="sm"
+            className="absolute bottom-3 right-3"
+          />
+        </Tooltip>
       </Card>
     </div>
   )

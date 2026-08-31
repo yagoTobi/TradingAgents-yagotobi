@@ -1,7 +1,10 @@
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, within } from '@testing-library/react'
+import { fireEvent } from '@testing-library/react'
 import { ThemeProvider } from '../../../context/ThemeContext'
+import type { ChartColors } from '../../../hooks/useChartColors'
 import {
+  buildAllocationOption,
   formatAllocationTooltip,
   PortfolioAllocation,
   type AllocationDatum,
@@ -11,9 +14,11 @@ import type { PieSlice } from '../portfolioTypes'
 vi.mock('../../common/EChart', () => ({
   EChart: ({
     option,
+    onChartClick,
     testId,
   }: {
     option: { series?: Array<{ data?: AllocationDatum[] }> }
+    onChartClick?: (event: { data: AllocationDatum }) => void
     testId: string
   }) => (
     <div
@@ -21,8 +26,19 @@ vi.mock('../../common/EChart', () => ({
       data-chart-engine="echarts"
       data-series-count={String(option.series?.length ?? 0)}
     >
-      {(option.series?.[0]?.data ?? []).map((datum) => (
-        <span key={datum.name}>{datum.name}</span>
+      {(option.series ?? []).map((series, seriesIndex) => (
+        <div key={seriesIndex} data-testid={`${testId}-series-${seriesIndex}`}>
+          {(series.data ?? []).map((datum) => (
+            <button
+              type="button"
+              key={datum.name}
+              data-testid={`${testId}-series-${seriesIndex}-${datum.name}`}
+              onClick={() => onChartClick?.({ data: datum })}
+            >
+              {datum.name}
+            </button>
+          ))}
+        </div>
       ))}
     </div>
   ),
@@ -45,10 +61,39 @@ beforeEach(() => {
 })
 
 const ALLOCATION: PieSlice[] = [
-  { name: 'Global Core Equity', value: 7000, color_hex: '#3366cc' },
+  {
+    name: 'Global Core Equity',
+    value: 7000,
+    color_hex: '#3366cc',
+    children: [
+      { name: 'MSFT', value: 5000 },
+      { name: 'AAPL', value: 2000 },
+    ],
+  },
   { name: 'Satellites', value: 2000, color_hex: '#cc9933' },
   { name: 'Cash', value: 1000, color_hex: '#999999' },
 ]
+
+const COLORS: ChartColors = {
+  positive: '#15803d',
+  positiveMuted: '#dcfce7',
+  positiveText: '#ffffff',
+  negative: '#dc2626',
+  negativeMuted: '#fee2e2',
+  negativeText: '#ffffff',
+  warning: '#a16207',
+  info: '#2563eb',
+  allocationStroke: '#ffffff',
+  tooltipBackground: '#ffffff',
+  tooltipBorder: '#d1d5db',
+  tooltipText: '#111827',
+  labelDark: '#111827',
+  labelLight: '#ffffff',
+  axisTick: '#4b5563',
+  referenceLine: '#a16207',
+  unassignedCategory: '#6b7280',
+  categoricalPalette: ['#3366cc', '#cc9933', '#7c3aed'],
+}
 
 function renderAllocation(data = ALLOCATION) {
   return render(
@@ -76,14 +121,116 @@ describe('PortfolioAllocation', () => {
     expect(tooltip).not.toContain('<Core & Growth>')
   })
 
-  it('renders one native ECharts donut with no drilldown controls', () => {
+  it('renders one native ECharts donut until a subcategory is selected', () => {
     renderAllocation()
 
     const chart = screen.getByTestId('portfolio-allocation-echart')
     expect(chart).toHaveAttribute('data-chart-engine', 'echarts')
     expect(chart).toHaveAttribute('data-series-count', '1')
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByText(/select a sleeve/i)).not.toBeInTheDocument()
+    expect(screen.getByTestId('portfolio-allocation-echart-series-0')).toBeInTheDocument()
+    expect(screen.queryByTestId('portfolio-allocation-echart-series-1')).not.toBeInTheDocument()
+  })
+
+  it('shows a selected subcategory’s constituent instruments in the inner pie', () => {
+    renderAllocation()
+
+    fireEvent.click(
+      screen.getByTestId('portfolio-allocation-echart-series-0-Global Core Equity'),
+    )
+
+    expect(screen.getByTestId('portfolio-allocation-chart')).toHaveAttribute(
+      'data-selected-slice',
+      'Global Core Equity',
+    )
+    const inner = screen.getByTestId('portfolio-allocation-echart-series-1')
+    expect(inner).toHaveTextContent('MSFT')
+    expect(inner).toHaveTextContent('AAPL')
+    expect(screen.queryByText('€10k')).not.toBeInTheDocument()
+  })
+
+  it('visually selects and names the outer subcategory while labeling inner tickers', () => {
+    const option = buildAllocationOption({
+      slices: [{
+        ...ALLOCATION[0],
+        itemStyle: { color: '#3366cc' },
+      }],
+      constituentSlices: [
+        {
+          ...ALLOCATION[0].children![0],
+          itemStyle: { color: '#3366cc' },
+          label: {
+            color: '#ffffff',
+            textBorderColor: '#111827',
+            textBorderWidth: 2,
+          },
+        },
+        {
+          ...ALLOCATION[0].children![1],
+          itemStyle: { color: '#cc9933' },
+          label: {
+            color: '#111827',
+            textBorderColor: '#ffffff',
+            textBorderWidth: 2,
+          },
+        },
+      ],
+      chartColors: COLORS,
+      total: 10_000,
+      selectedSliceName: 'Global Core Equity',
+    }) as {
+      series: Array<{
+        selectedMode?: string
+        selectedOffset?: number
+        select?: {
+          label?: {
+            show?: boolean
+            formatter?: (params: { data?: AllocationDatum }) => string
+          }
+          itemStyle?: { borderWidth?: number }
+        }
+        label?: { show?: boolean; formatter?: string }
+        data: AllocationDatum[]
+      }>
+    }
+
+    const [outer, inner] = option.series
+    expect(outer.selectedMode).toBe('single')
+    expect(outer.selectedOffset).toBe(12)
+    expect(outer.select?.itemStyle?.borderWidth).toBe(3)
+    expect(outer.select?.label).toMatchObject({
+      show: true,
+    })
+    expect(outer.select?.label?.formatter?.({
+      data: outer.data[0],
+    })).toBe('GCE')
+    expect(outer.data).toEqual([
+      expect.objectContaining({
+        name: 'Global Core Equity',
+        selected: true,
+      }),
+    ])
+    expect(inner.label).toMatchObject({
+      show: true,
+      formatter: '{b}',
+    })
+    expect(inner.data.map((slice) => slice.name)).toEqual(['MSFT', 'AAPL'])
+  })
+
+  it('returns to the total when the selected subcategory is clicked again', () => {
+    renderAllocation()
+    const outerSlice = screen.getByTestId(
+      'portfolio-allocation-echart-series-0-Global Core Equity',
+    )
+
+    fireEvent.click(outerSlice)
+    fireEvent.click(outerSlice)
+
+    expect(screen.getByTestId('portfolio-allocation-chart')).toHaveAttribute(
+      'data-selected-slice',
+      '',
+    )
+    expect(screen.queryByTestId('portfolio-allocation-echart-series-1')).not.toBeInTheDocument()
+    expect(screen.getByText('€10k')).toBeInTheDocument()
   })
 
   it('keeps a sorted legend with percentages and the portfolio total', () => {

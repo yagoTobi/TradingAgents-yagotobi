@@ -134,8 +134,12 @@ test('renders seeded digest data from mocked API', async ({ page }) => {
   await expect(page.getByTestId('bullets-list').first()).toBeVisible()
   await expect(page.getByText('Data-center demand accelerating')).toBeVisible()
 
+  await expect(page.getByTestId('analyst-card')).toHaveCount(0)
+  await page.getByTestId('digest-tab-creators').click()
   await expect(page.getByTestId('analyst-card')).toBeVisible()
-  await expect(page.getByText('Persistent bull on AI infrastructure names.')).toBeVisible()
+  await expect(page.getByTestId('creator-report-hero')).toBeVisible()
+  await expect(page.getByText('Creator research')).toBeVisible()
+  await expect(page.getByTestId('creator-video-report-vid-nvda')).toBeVisible()
   await expect(page.getByTestId('dataroma-card')).toHaveCount(0)
   await expect(page.getByTestId('lag-note')).toHaveCount(0)
   await expect(page.getByTestId('dataroma-citation')).toHaveCount(0)

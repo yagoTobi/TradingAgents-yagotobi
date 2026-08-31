@@ -38,6 +38,7 @@ export interface PieSlice {
   name: string
   value: number
   color_hex?: string
+  children?: PieSlice[]
 }
 
 export interface RefreshStatus {

@@ -186,9 +186,21 @@ test('portfolio overview charts use ECharts, preserve sizing and support holding
     page.getByLabel('Allocation by subcategory')
       .getByText('Global Core Equity', { exact: true }),
   ).toBeVisible()
+  const allocationLegend = page.getByLabel('Allocation by subcategory')
+  await allocationLegend.getByRole('button', { name: 'Global Core Equity' }).click()
+  await expect(page.getByTestId('portfolio-allocation-chart')).toHaveAttribute(
+    'data-selected-slice',
+    'Global Core Equity',
+  )
   await expect(
-    page.getByTestId('portfolio-allocation-chart').getByRole('button'),
-  ).toHaveCount(0)
+    allocationSurface.locator('svg text').filter({ hasText: /^GCE$/ }).last(),
+  ).toBeVisible()
+  await expect(
+    allocationSurface.locator('svg text').filter({ hasText: /^MSFT$/ }).last(),
+  ).toBeVisible()
+  await expect(
+    allocationSurface.locator('svg text').filter({ hasText: /^AAPL$/ }).last(),
+  ).toBeVisible()
 
   await holdingControl.click()
   await expect(heatmapSurface).toHaveAttribute(

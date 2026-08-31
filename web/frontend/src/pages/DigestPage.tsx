@@ -5,6 +5,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Section } from '@astryxdesign/core/Section'
 import { Spinner } from '@astryxdesign/core/Spinner'
+import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { DigestAnalystDataroma } from '../components/digest/DigestAnalystDataroma'
 import { DigestVideoSection } from '../components/digest/DigestVideoSection'
 import type { AnalystItem, PullResult, VideoItem } from '../components/digest/digestTypes'
@@ -45,9 +46,12 @@ function isUnavailable(value: object): value is LocalOnlyUnavailable {
   return 'available' in value && value.available === false
 }
 
+type DigestView = 'videos' | 'creators'
+
 export default function DigestPage() {
   const [videos, setVideos] = useState<VideoItem[]>([])
   const [analysts, setAnalysts] = useState<AnalystItem[]>([])
+  const [activeView, setActiveView] = useState<DigestView>('videos')
   const [loading, setLoading] = useState(true)
   const [localOnly, setLocalOnly] = useState(false)
   const [localOnlyReason, setLocalOnlyReason] = useState('')
@@ -161,12 +165,14 @@ export default function DigestPage() {
         <div className="flex items-center justify-between">
           <Heading level={3}>Analyst Digest</Heading>
           <div className="flex items-center gap-2">
-            <Button
-              label="★ Wallet only"
-              variant={walletFilter ? 'secondary' : 'ghost'}
-              onClick={handleWalletToggle}
-              data-testid="wallet-filter-toggle"
-            />
+            {activeView === 'videos' && (
+              <Button
+                label="★ Wallet only"
+                variant={walletFilter ? 'secondary' : 'ghost'}
+                onClick={handleWalletToggle}
+                data-testid="wallet-filter-toggle"
+              />
+            )}
             <Button
               label={pulling ? 'Pulling…' : 'Pull now'}
               variant="ghost"
@@ -178,6 +184,27 @@ export default function DigestPage() {
           </div>
         </div>
       </Section>
+
+      <div className="px-6 pt-2">
+        <TabList
+          value={activeView}
+          onChange={(value) => setActiveView(value as DigestView)}
+          size="sm"
+          hasDivider
+          aria-label="Analyst digest views"
+        >
+          <Tab
+            value="videos"
+            label="Per-video summaries"
+            data-testid="digest-tab-videos"
+          />
+          <Tab
+            value="creators"
+            label="Creator reports"
+            data-testid="digest-tab-creators"
+          />
+        </TabList>
+      </div>
 
       {pullError && (
         <Banner
@@ -214,10 +241,11 @@ export default function DigestPage() {
               <Spinner />
             </div>
           ) : (
-            <>
+            activeView === 'videos' ? (
               <DigestVideoSection videos={videos} walletFilter={walletFilter} />
-              <DigestAnalystDataroma analysts={analysts} />
-            </>
+            ) : (
+              <DigestAnalystDataroma analysts={analysts} videos={videos} />
+            )
           )}
         </PageContainer>
       </div>

@@ -393,7 +393,10 @@ test('risk view reuses live Portfolio visuals, keeps exact detail secondary and 
   expect(await screen.findByTestId('portfolio-concentration-echart')).toBeInTheDocument()
   expect(screen.getByTestId('portfolio-allocation-echart')).toBeInTheDocument()
   expect(screen.getByTestId('trading-currency-proxy-echart')).toBeInTheDocument()
-  expect(screen.getByText('Listing currency is not economic exposure')).toBeInTheDocument()
+  expect(screen.getByRole('button', {
+    name: 'About trading-currency exposure',
+  })).toBeInTheDocument()
+  expect(screen.queryByText('Listing currency is not economic exposure')).not.toBeInTheDocument()
 
   const detailToggle = screen.getByRole('button', { name: /Exact position table/ })
   expect(detailToggle).toHaveAttribute('aria-expanded', 'false')
